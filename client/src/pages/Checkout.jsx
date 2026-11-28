@@ -318,7 +318,7 @@ export default function Checkout() {
       </form>
 
       {/* Mobile sticky place-order bar */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-ink-100 shadow-[0_-8px_24px_-12px_rgba(26,26,23,.25)] px-4 pt-3 after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-white"
+      <div className="hide-on-kb lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-ink-100 shadow-[0_-8px_24px_-12px_rgba(26,26,23,.25)] px-4 pt-3 after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-24 after:bg-white"
         style={{ paddingBottom: 'calc(.75rem + env(safe-area-inset-bottom))', transform: 'translateZ(0)' }}>
         {saving > 0 && (
           <p className="max-w-xl mx-auto -mt-0.5 mb-2 flex items-center justify-center gap-1.5 rounded-full bg-green-50 text-green-700 text-[11.5px] font-bold py-1 ring-1 ring-green-100">
