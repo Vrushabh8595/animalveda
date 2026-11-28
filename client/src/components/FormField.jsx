@@ -70,3 +70,13 @@ export function useFieldErrors() {
 }
 
 export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim())
+
+// Bot trap: a field people never see (off-screen, skipped by keyboard and
+// screen readers). Spam bots fill it in, and the server then drops the form.
+export function Honeypot({ value, onChange }) {
+  return (
+    <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
+      <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} /></label>
+    </div>
+  )
+}
