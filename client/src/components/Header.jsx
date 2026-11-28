@@ -1,12 +1,13 @@
-import { Link, NavLink, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import Avatar from '@/components/Avatar'
-import { ShoppingCart, Heart, User, Search, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX } from 'lucide-react'
+import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useCart } from '@/store/cart'
 import { useWishlist } from '@/store/wishlist'
 import { useAuth } from '@/store/auth'
 import Logo, { LogoMark } from './Logo'
 import { NotificationBell } from './Notifications'
+import SearchBox from './SearchBox'
 import { soundOn, setSoundOn, playSound } from '@/lib/feedback'
 
 const PHONES = ['7620377278', '8982826363']
@@ -28,9 +29,7 @@ export default function Header() {
   const wish = useWishlist((s) => s.ids.length)
   const user = useAuth((s) => s.user)
   const [open, setOpen] = useState(false)
-  const [q, setQ] = useState('')
   const [promo, setPromo] = useState(0)
-  const nav = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
   const activeCat = pathname.startsWith('/category/') ? pathname.split('/')[2] : pathname === '/products' ? '' : null
@@ -71,11 +70,6 @@ export default function Header() {
     return () => { document.body.style.overflow = '' }
   }, [open])
 
-  const submit = (e) => {
-    e.preventDefault()
-    nav(`/search?q=${encodeURIComponent(q)}`)
-    setOpen(false)
-  }
 
   return (
     <>
@@ -104,14 +98,9 @@ export default function Header() {
               <Logo className="h-[30px] min-[380px]:h-8 sm:h-10" />
             </Link>
 
-            <form onSubmit={submit} className="hidden md:flex items-center flex-1 max-w-xl mx-2">
-              <div className="flex items-center w-full bg-sand-100 rounded-full px-4 ring-1 ring-transparent focus-within:ring-brand-300 focus-within:bg-white transition">
-                <Search size={19} className="text-ink-500" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search dog food, treats, beds…"
-                  className="w-full bg-transparent py-2.5 px-2.5 text-sm outline-none" />
-                <button type="submit" className="text-sm font-bold text-brand-600 shrink-0 pl-2">Search</button>
-              </div>
-            </form>
+            <div className="hidden md:flex items-center flex-1 max-w-xl mx-2">
+              <SearchBox placeholder="Search dog food, treats, beds…" />
+            </div>
 
             <div className="flex items-center ml-auto">
               {/* Cart & pharmacy live in the bottom bar on phones; offers, wishlist and account stay up here */}
@@ -141,11 +130,7 @@ export default function Header() {
           <div className="lg:hidden">
           <div>
           <div className="md:hidden container-x pb-2.5 space-y-2.5">
-            <form onSubmit={submit} className="flex items-center bg-sand-100 rounded-xl px-3 ring-1 ring-ink-100 focus-within:ring-brand-300 focus-within:bg-white transition">
-              <Search size={18} className="text-ink-500 shrink-0" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ‘Dry Food’, ‘Treats’…"
-                className="w-full min-w-0 bg-transparent py-2.5 px-2 outline-none" enterKeyHint="search" />
-            </form>
+            <SearchBox variant="mobile" placeholder="Search ‘Dry Food’, ‘Treats’…" />
           </div>
           <div className="lg:hidden">
             <div className="container-x flex gap-2 overflow-x-auto no-scrollbar pb-2.5">

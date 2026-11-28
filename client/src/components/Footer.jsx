@@ -16,10 +16,9 @@ const ANIMALS = [['🐕', 'Dogs'], ['🐈', 'Cats'], ['🐄', 'Cattle'], ['🐐'
 
 export default function Footer() {
   return (
-    <footer className="mt-10 sm:mt-20 text-white/75">
-      {/* Request CTA band: on phones it sits fully above the dark footer; on
-          bigger screens it overlaps the footer's top edge */}
-      <div className="container-x relative z-10 mb-6 sm:mb-0 sm:-mb-12">
+    <footer className="mt-32 bg-pine-900 text-white/75">
+      {/* Request CTA band */}
+      <div className="container-x relative -mt-16 sm:-mt-12">
         <Link to="/request-medicine"
           className="group flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 rounded-[1.6rem] bg-gradient-to-r from-brand-500 to-brand-600 text-white p-5 sm:px-8 sm:py-6 shadow-[0_20px_40px_-20px_rgba(224,100,2,.8)]">
           <span className="grid place-items-center w-12 h-12 rounded-2xl bg-white/20 shrink-0"><Camera size={22} /></span>
@@ -33,8 +32,7 @@ export default function Footer() {
         </Link>
       </div>
 
-      <div className="bg-pine-900 pt-8 sm:pt-20">
-      <div className="container-x">
+      <div className="container-x pt-8">
         {/* Trust strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pb-10 border-b border-white/10">
           {[[Truck, 'Free delivery', 'On orders over ₹999'], [RotateCcw, 'Easy returns', 'Within 7 days'], [ShieldCheck, 'Secure payments', 'UPI & Cash on delivery'], [Stethoscope, 'Vet-approved', 'Genuine products only']].map(([Icon, h, s]) => (
@@ -124,7 +122,6 @@ export default function Footer() {
             ))}
           </div>
         </div>
-      </div>
       </div>
     </footer>
   )
