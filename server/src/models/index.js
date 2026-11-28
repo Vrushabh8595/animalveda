@@ -165,8 +165,14 @@ const productRequestSchema = new Schema(
     photos: [String], // compressed JPEG data URLs (≤3, ~150–300 KB each)
     name: String,
     phone: String,
+    address: String,
     city: String,
+    state: String,
     pincode: String,
+    locationSource: String, // saved | current | typed
+    lat: Number, // GPS pin when the customer used "current location" (admin-only)
+    lon: Number,
+    accuracy: Number, // metres
     contactVia: { type: String, enum: ['WhatsApp', 'Call'], default: 'WhatsApp' },
     status: { type: String, enum: ['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable'], default: 'New' },
   },
