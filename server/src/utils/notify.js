@@ -78,12 +78,12 @@ export async function notifyNewOrder(order) {
     await Promise.all([
       sendMail({
         to: ADMIN_EMAIL(),
-        subject: `🛒 New order ${order.orderNo}: ${inr(order.total)} (${payLabel(order)})`,
+        subject: `New order ${order.orderNo}: ${inr(order.total)} (${payLabel(order)})`,
         html: emailLayout({ badge: 'New order', heading: `New order from ${order.customerName || 'a customer'}`, intro: `${count} item${count === 1 ? '' : 's'} · ${payLabel(order)}${to ? ` · ${esc(to)}` : ''}`, order, cta: 'Open in admin', ctaUrl: `${SITE()}/admin/orders` }),
       }),
       to && sendMail({
         to,
-        subject: `Order ${order.orderNo} received, thank you! 🐾`,
+        subject: `Your AnimalVeda order ${order.orderNo} is received`,
         html: emailLayout({ badge: 'Order placed', heading: `Thanks, ${(order.customerName || '').split(' ')[0] || 'friend'}! Your order is in.`, intro: 'We have received your order and will confirm it shortly. You will get an email at every step.', order, cta: order.user ? 'Track your order' : 'Visit AnimalVeda', ctaUrl: link }),
       }),
     ])
