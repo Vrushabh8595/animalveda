@@ -253,10 +253,10 @@ const notificationSchema = new Schema(
 const productCostSchema = new Schema(
   {
     product: { type: Schema.Types.ObjectId, ref: 'Product', required: true, unique: true },
-    // Courier partner charge per unit, one way (a return costs it again)
-    courierCharge: { type: Number, default: 0, min: 0 },
-    // Buying price per variant
-    variants: [{ sku: { type: String, required: true }, costPrice: { type: Number, default: 0, min: 0 }, _id: false }],
+    courierCharge: { type: Number, default: 0, min: 0 }, // old per-unit charge, no longer used
+    // Buying price and shipping weight (grams) per variant. The courier charges
+    // once per order by total weight (see utils/courier.js).
+    variants: [{ sku: { type: String, required: true }, costPrice: { type: Number, default: 0, min: 0 }, weight: { type: Number, min: 0 }, _id: false }],
     dummy: { type: Boolean, default: false }, // sample numbers, not entered by the admin yet
   },
   { timestamps: true }
@@ -269,8 +269,12 @@ const orderCostSchema = new Schema(
     orderNo: String,
     orderedAt: { type: Date, index: true },
     goodsCost: { type: Number, default: 0 },
-    courierCost: { type: Number, default: 0 }, // one way, all units
-    lines: [{ product: Schema.Types.ObjectId, sku: String, qty: Number, costPrice: Number, courierCharge: Number, _id: false }],
+    courierCost: { type: Number, default: 0 }, // one charge for the whole parcel, from the rate card
+    weight: Number, // parcel weight in grams
+    weightGuessed: Boolean, // some item had no known weight (500 g assumed)
+    courierActual: { type: Number, default: null }, // what the courier really billed, if the admin entered it
+    basis: String, // 'order' = courier charged once per order (older snapshots were per unit)
+    lines: [{ product: Schema.Types.ObjectId, sku: String, qty: Number, costPrice: Number, courierCharge: Number, weight: Number, _id: false }],
     missing: { type: Boolean, default: false }, // an item had no cost entered
   },
   { versionKey: false }
@@ -327,6 +331,8 @@ const settingsSchema = new Schema(
     shippingFee: { type: Number, default: 59 },
     freeShipAbove: { type: Number, default: 999 },
     authorLoginKey: { type: String, select: false }, // secret part of the author sign-in link
+    // Courier partner rate card: one charge per order by parcel weight
+    courierRates: { slabs: [{ upToKg: Number, charge: Number, _id: false }], extraPerKg: Number },
   },
   { timestamps: true }
 )
