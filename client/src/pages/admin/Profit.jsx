@@ -41,7 +41,7 @@ export default function Profit() {
 
   return (
     <div>
-      <PageHead title="Profit & loss" sub="Only you can see this. Costs come from the cost price and courier charge on each product."
+      <PageHead title="Profit & loss" sub="Only you can see this. Costs come from each product’s cost price and one courier charge per order (by parcel weight)."
         right={tab !== 'courier' && <button onClick={() => q.refetch()} className="btn-ghost !py-2 !px-3.5 text-sm"><RefreshCw size={15} className={q.isFetching ? 'animate-spin' : ''} /> Refresh</button>} />
 
       <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Profit & loss sections">
@@ -107,8 +107,8 @@ export default function Profit() {
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
             <Stat icon={IndianRupee} tone="green" label="Sales (completed orders)" value={inr(t.sales + t.fees)} hint={`${inr(t.sales)} products + ${inr(t.fees)} delivery/COD fees`} />
             <Stat icon={Package} tone="navy" label="Stock cost (what you paid)" value={inr(t.goodsCost)} hint={`${fmtNum(t.orders)} orders`} />
-            <Stat icon={Truck} tone="blue" label="Courier charges" value={inr(t.courierCost)} hint="Delivered orders, one way" />
-            <Stat icon={Undo2} tone="red" label="Loss from returns" value={inr(t.returnsLoss)} hint={`${fmtNum(t.returns)} returned · courier charge × units`} />
+            <Stat icon={Truck} tone="blue" label="Courier charges" value={inr(t.courierCost)} hint="One charge per order, by weight" />
+            <Stat icon={Undo2} tone="red" label="Loss from returns" value={inr(t.returnsLoss)} hint={`${fmtNum(t.returns)} returned orders × their courier charge`} />
             <Stat icon={TrendingUp} tone="green" label="Gross profit (before returns)" value={signed(t.gross)} hint="Sales − stock − courier" />
             <Stat icon={Percent} tone="violet" label="Net margin" value={`${d.margin}%`} hint="Net profit ÷ sales" />
             <Stat icon={Clock} tone="amber" label="Pending orders" value={fmtNum(d.pending.orders)} hint={`${inr(d.pending.value)} not counted yet`} />
@@ -121,12 +121,12 @@ export default function Profit() {
             </Panel>
           )}
 
-          <Panel title="Profit by product" className="mt-4" right={<span className="text-xs text-ink-500">Loss-making first</span>}>
+          <Panel title="Profit by product" className="mt-4" right={<span className="text-xs text-ink-500">Loss-making first · an order’s courier charge is split by item weight</span>}>
             {d.products.length === 0 ? <p className="text-sm text-ink-500 py-6 text-center">No completed or returned orders in this period.</p> : (
               <div className="overflow-x-auto -mx-4 sm:-mx-5">
                 <table className="w-full text-sm min-w-[720px]">
                   <thead className="text-left text-ink-500 bg-ink-50">
-                    <tr>{['Product', 'Sold', 'Sales', 'Stock cost', 'Courier', 'Returned', 'Return loss', 'Profit'].map((h) => <th key={h} className="px-4 py-2.5 font-semibold whitespace-nowrap">{h}</th>)}</tr>
+                    <tr>{['Product', 'Sold', 'Sales', 'Stock cost', 'Courier share', 'Returned', 'Return loss', 'Profit'].map((h) => <th key={h} className="px-4 py-2.5 font-semibold whitespace-nowrap">{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {d.products.map((p) => (

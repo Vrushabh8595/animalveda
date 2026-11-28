@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { useFieldErrors } from '@/components/FormField'
 import { ItemImg } from './ui'
 import { inr } from '@/lib/format'
+import { courierFor, parseWeight, fmtKg } from '@/lib/courier'
 
 const LOW_STOCK = 3
 
@@ -18,15 +19,19 @@ const LIFE = ['puppy', 'adult', 'senior', 'all']
 const SIZES = ['small', 'medium', 'large']
 const TYPES = ['dry', 'wet', 'treats', 'accessory']
 
-const blankVariant = () => ({ sku: '', size: '', flavour: '', price: '', mrp: '', stock: 0, costPrice: '' })
-// Profit per unit after buying cost and courier (one way)
+const blankVariant = () => ({ sku: '', size: '', flavour: '', price: '', mrp: '', stock: 0, costPrice: '', weight: '' })
+// Shipping weight of one unit: entered, else read from the size, else 500 g
+const weightOf = (v) => Number(v.weight) || parseWeight(v.size) || 500
+// The courier charges once per order (by weight). For a per-unit margin, assume
+// this unit is sent on its own: price − cost − that one parcel's courier charge.
+const soloCourier = (v, rates) => (rates ? courierFor(weightOf(v), rates) : 0)
 const unitProfit = (v, courier) => (Number(v.price) || 0) - (Number(v.costPrice) || 0) - (Number(courier) || 0)
 const marginPct = (v, courier) => (Number(v.price) > 0 ? Math.round((unitProfit(v, courier) / Number(v.price)) * 100) : 0)
 const hasCost = (v) => v.costPrice !== '' && v.costPrice != null
 const blankProduct = () => ({
   name: '', slug: '', brand: '', category: '', images: [''], short: '', description: '',
   lifeStage: 'adult', breedSize: 'medium', foodType: 'dry', diet: '', tags: '',
-  rating: 0, reviews: 0, variants: [blankVariant()], courierCharge: '',
+  rating: 0, reviews: 0, variants: [blankVariant()],
 })
 
 export default function AdminProducts() {
@@ -38,11 +43,13 @@ export default function AdminProducts() {
     queryFn: () => api.get('/admin/products'), // includes cost price + courier charge (admin only)
   })
   const categoriesQ = useQuery({ queryKey: ['categories'], queryFn: () => api.get('/products/categories') })
+  const courierQ = useQuery({ queryKey: ['courier'], queryFn: () => api.get('/admin/courier'), staleTime: 60_000 })
+  const rates = courierQ.data?.rates
 
   const products = productsQ.data?.items || []
   const categories = categoriesQ.data || []
   const lowStock = useMemo(() => products.filter((p) => totalStock(p) < LOW_STOCK), [products])
-  const noCost = useMemo(() => products.filter((p) => p.costDummy || p.courierCharge === '' || (p.variants || []).some((v) => !hasCost(v))), [products])
+  const noCost = useMemo(() => products.filter((p) => p.costDummy || (p.variants || []).some((v) => !hasCost(v))), [products])
 
   const save = useMutation({
     mutationFn: (payload) =>
@@ -85,7 +92,7 @@ export default function AdminProducts() {
       {noCost.length > 0 && (
         <div className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-4 flex gap-3">
           <Lock className="text-sky-600 shrink-0 mt-0.5" size={18} />
-          <p className="text-sm text-sky-800"><b>{noCost.length} product{noCost.length > 1 ? 's use' : ' uses'} sample or missing costs.</b> Open each one and enter your real buying price and courier charge, so the Profit &amp; loss page is accurate.</p>
+          <p className="text-sm text-sky-800"><b>{noCost.length} product{noCost.length > 1 ? 's use' : ' uses'} sample or missing costs.</b> Open each one and enter your real buying price, so the Profit &amp; loss page is accurate.</p>
         </div>
       )}
 
@@ -113,7 +120,7 @@ export default function AdminProducts() {
                     <Td className="capitalize">{(p.category || '').replace(/-/g, ' ')}</Td>
                     <Td>{(p.variants || []).map((v) => v.size).filter(Boolean).join(', ') || 'None'}</Td>
                     <Td className="font-semibold">{inr(minPrice(p))}</Td>
-                    <Td><MarginCell p={p} /></Td>
+                    <Td><MarginCell p={p} rates={rates} /></Td>
                     <Td>
                       <span className={cx('font-bold', stock >= 30 ? 'text-green-600' : stock >= LOW_STOCK ? 'text-amber-600' : 'text-red-600')}>{stock}</span>
                     </Td>
@@ -137,6 +144,7 @@ export default function AdminProducts() {
         <ProductForm
           initial={editing === 'new' ? blankProduct() : editing}
           categories={categories}
+          rates={rates}
           saving={save.isPending}
           error={save.isError ? String(save.error.message) : ''}
           onCancel={() => setEditing(null)}
@@ -148,7 +156,7 @@ export default function AdminProducts() {
   )
 }
 
-function ProductForm({ initial, categories, saving, error, onCancel, onSave, onCategoryAdded }) {
+function ProductForm({ initial, categories, rates, saving, error, onCancel, onSave, onCategoryAdded }) {
   const [f, setF] = useState(initial)
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }))
   const setVariant = (i, k, v) => { setF((s) => ({ ...s, variants: s.variants.map((x, j) => (j === i ? { ...x, [k]: v } : x)) })); fe.clear(`v${i}`) }
@@ -172,10 +180,9 @@ function ProductForm({ initial, categories, saving, error, onCancel, onSave, onC
       name: !f.name?.trim() ? 'Enter the product name.' : null,
       category: !f.category ? 'Choose a category.' : null,
       variants: !(f.variants || []).length ? 'Add at least one size / variant.' : null,
-      courierCharge: f.courierCharge === '' || f.courierCharge == null || !(Number(f.courierCharge) >= 0) ? 'Enter the courier partner charge per unit (₹0 if free).' : null,
     }
     ;(f.variants || []).forEach((v, i) => {
-      rules[`v${i}`] = !String(v.sku || '').trim() ? `Variant ${i + 1}: enter a SKU.` : !String(v.size || '').trim() ? `Variant ${i + 1}: enter the size / weight.` : !(Number(v.price) > 0) ? `Variant ${i + 1}: enter a price above 0.` : v.mrp && Number(v.mrp) < Number(v.price) ? `Variant ${i + 1}: MRP can’t be lower than the price.` : !(Number(v.costPrice) > 0) ? `Variant ${i + 1}: enter your buying (cost) price.` : null
+      rules[`v${i}`] = !String(v.sku || '').trim() ? `Variant ${i + 1}: enter a SKU.` : !String(v.size || '').trim() ? `Variant ${i + 1}: enter the size / weight.` : !(Number(v.price) > 0) ? `Variant ${i + 1}: enter a price above 0.` : v.mrp && Number(v.mrp) < Number(v.price) ? `Variant ${i + 1}: MRP can’t be lower than the price.` : !(Number(v.costPrice) > 0) ? `Variant ${i + 1}: enter your buying (cost) price.` : v.weight !== '' && v.weight != null && !(Number(v.weight) >= 1 && Number.isInteger(Number(v.weight))) ? `Variant ${i + 1}: shipping weight must be whole grams (e.g. 1250).` : null
     })
     if (!fe.validate(rules)) return
     const { costDummy: _sample, ...rest } = f // not sent to the server
@@ -191,8 +198,8 @@ function ProductForm({ initial, categories, saving, error, onCancel, onSave, onC
         sku: v.sku, size: v.size, flavour: v.flavour,
         price: Number(v.price) || 0, mrp: Number(v.mrp) || 0, stock: Number(v.stock) || 0,
         costPrice: Number(v.costPrice) || 0,
+        weight: Number(v.weight) > 0 ? Number(v.weight) : '',
       })),
-      courierCharge: Number(f.courierCharge) || 0,
     }
     onSave(payload)
   }
@@ -255,9 +262,12 @@ function ProductForm({ initial, categories, saving, error, onCancel, onSave, onC
                   <Mini className="col-span-4" label="Selling price *" type="number" value={v.price} onChange={(x) => setVariant(i, 'price', x)} />
                   <Mini className="col-span-4" label="MRP" type="number" value={v.mrp} onChange={(x) => setVariant(i, 'mrp', x)} />
                   <Mini className="col-span-4" label="Your cost price * 🔒" type="number" value={v.costPrice} onChange={(x) => setVariant(i, 'costPrice', x)} admin />
-                  {Number(v.price) > 0 && hasCost(v) && (
-                    <p className={`col-span-12 text-[11px] font-semibold ${unitProfit(v, f.courierCharge) < 0 ? 'text-red-600' : 'text-green-700'}`}>
-                      {unitProfit(v, f.courierCharge) < 0 ? 'Loss' : 'Profit'} per unit after courier: {inr(unitProfit(v, f.courierCharge))} ({marginPct(v, f.courierCharge)}%)
+                  <Mini className="col-span-6 sm:col-span-4" label="Shipping weight (g) 🔒" type="number" value={v.weight} onChange={(x) => setVariant(i, 'weight', x)} admin
+                    placeholder={parseWeight(v.size) ? `${parseWeight(v.size)} (from size)` : '500 (assumed)'} />
+                  {Number(v.price) > 0 && hasCost(v) && rates && (
+                    <p className={`col-span-12 sm:col-span-8 self-center text-[11px] font-semibold leading-snug ${unitProfit(v, soloCourier(v, rates)) < 0 ? 'text-red-600' : 'text-green-700'}`}>
+                      {unitProfit(v, soloCourier(v, rates)) < 0 ? 'Loss' : 'Profit'} if sent alone: {inr(unitProfit(v, soloCourier(v, rates)))} ({marginPct(v, soloCourier(v, rates))}%)
+                      <span className="block font-normal text-ink-500">{fmtKg(weightOf(v))} parcel → courier {inr(soloCourier(v, rates))} (charged once per order)</span>
                     </p>
                   )}
                 </div>
@@ -268,17 +278,11 @@ function ProductForm({ initial, categories, saving, error, onCancel, onSave, onC
           <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3">
             <p className="text-sm font-bold text-sky-900 flex items-center gap-1.5"><Lock size={14} /> Admin only: never shown to customers</p>
             {f.costDummy && <p className="mt-1 text-xs font-semibold text-amber-700">These cost numbers are samples. Replace them with your real figures and save.</p>}
-            <div className="grid sm:grid-cols-2 gap-3 mt-2 items-start">
-              <label className="block" data-field="courierCharge">
-                <span className="text-[11px] font-semibold text-ink-500 inline-flex items-center gap-1"><Truck size={12} /> Courier partner charge per unit (₹) *</span>
-                <input type="number" min="0" value={f.courierCharge ?? ''} onChange={(e) => { set('courierCharge', e.target.value); fe.clear('courierCharge') }}
-                  className={`w-full mt-0.5 border rounded-lg px-2.5 py-2 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 bg-white ${fe.errors.courierCharge ? 'border-red-400 ring-2 ring-red-100' : 'border-ink-200'}`} />
-              </label>
-              <p className="text-xs text-sky-900/80 leading-relaxed">What you pay the courier to send one unit. If the order is returned, this charge is lost for each unit, which shows as return loss on the Profit &amp; loss page. You can also change all products’ charges at once in Profit &amp; loss → Courier charges.</p>
-            </div>
+            <p className="mt-2 text-xs text-sky-900/80 leading-relaxed flex gap-1.5"><Truck size={14} className="shrink-0 mt-0.5" />
+              <span>Cost price and shipping weight are never shown to customers. The courier charges <b>once per order</b>, by the parcel’s total weight, using the rate card in Profit &amp; loss → Courier charges. Leave the weight empty to use the weight in the size name.</span></p>
           </div>
 
-          {Object.entries(fe.errors).filter(([k, m]) => m && (k === 'category' || k === 'variants' || k === 'courierCharge' || /^v\d/.test(k))).map(([k, m]) => (
+          {Object.entries(fe.errors).filter(([k, m]) => m && (k === 'category' || k === 'variants' || /^v\d/.test(k))).map(([k, m]) => (
             <p key={k} data-field={k} role="alert" className="text-sm font-semibold text-red-600 bg-red-50 rounded-lg px-3 py-2">{m}</p>
           ))}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
@@ -317,21 +321,20 @@ function Select({ label, value, onChange, options }) {
     </label>
   )
 }
-function Mini({ label, value, onChange, type = 'text', className = '', admin }) {
+function Mini({ label, value, onChange, type = 'text', className = '', admin, placeholder }) {
   return (
     <label className={'block ' + className}>
       <span className={`text-[11px] font-semibold ${admin ? 'text-sky-800' : 'text-ink-500'}`}>{label}</span>
-      <input type={type} value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={`w-full mt-0.5 border rounded-lg px-2.5 py-2 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 ${admin ? 'border-sky-200 bg-sky-50' : 'border-ink-200 bg-white'}`} />
+      <input type={type} value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`w-full mt-0.5 border rounded-lg px-2.5 py-2 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 ${admin ? 'border-sky-200 bg-sky-50' : 'border-ink-200 bg-white'}`} />
     </label>
   )
 }
 
-// Lowest margin across a product's sizes (after courier)
-function MarginCell({ p }) {
+// Lowest margin across a product's sizes, if one unit is sent on its own
+function MarginCell({ p, rates }) {
   const vs = (p.variants || []).filter((v) => Number(v.price) > 0 && hasCost(v))
-  if (!vs.length || p.courierCharge === '') return <span className="text-xs font-semibold text-ink-500">No cost yet</span>
-  const worst = vs.reduce((a, v) => (marginPct(v, p.courierCharge) < marginPct(a, p.courierCharge) ? v : a))
-  const m = marginPct(worst, p.courierCharge)
+  if (!vs.length) return <span className="text-xs font-semibold text-ink-500">No cost yet</span>
+  const m = Math.min(...vs.map((v) => marginPct(v, soloCourier(v, rates))))
   return (
     <span className="inline-flex items-center gap-1.5">
       <b className={m < 0 ? 'text-red-600' : m < 10 ? 'text-amber-600' : 'text-green-700'}>{m}%</b>
