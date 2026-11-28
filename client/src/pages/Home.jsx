@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Truck, ShieldCheck, Leaf, HeartHandshake, Camera } from 'lucide-react'
+import { ArrowRight, Truck, ShieldCheck, Leaf, HeartHandshake, Camera, Copy, Check } from 'lucide-react'
 import { LogoMark } from '@/components/Logo'
 import { products, categories } from '@/data/products'
 import ProductCard from '@/components/ProductCard'
@@ -199,21 +200,61 @@ export default function Home() {
         <ProductRail products={fresh} scroll />
       </section>
 
-      {/* ---------- Newsletter CTA ---------- */}
-      <section className="container-x py-14">
-        <div className="rounded-[2rem] bg-brand-500 text-white p-6 sm:p-12 grid lg:grid-cols-2 gap-6 items-center">
-          <div>
-            <p className="eyebrow !text-white/80 mb-2">Join the pack</p>
-            <h3 className="font-display text-2xl sm:text-4xl font-semibold leading-tight">Get 5% off your first order.</h3>
-            <p className="text-white/85 mt-2">Use code <b className="bg-white/20 px-2 py-0.5 rounded">NewAnimalVeda</b> at checkout. New customers only.</p>
-          </div>
-          <div className="lg:text-right">
-            <Link to="/products" className="inline-flex items-center gap-2 bg-white text-brand-600 font-bold px-6 py-3 rounded-full hover:bg-sand-50 transition">
-              Start shopping <ArrowRight size={18} />
-            </Link>
-          </div>
-        </div>
+      {/* ---------- First-order coupon ---------- */}
+      <section className="container-x pt-14 pb-2">
+        <CouponTicket />
       </section>
+    </div>
+  )
+}
+
+// Looks like a real tear-off coupon: a dark stub with the discount, a dashed
+// perforation with cut-out notches, and the code in a dashed box you can copy.
+const CODE = 'NewAnimalVeda'
+function CouponTicket() {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(CODE) } catch { /* ignore */ }
+    setCopied(true); setTimeout(() => setCopied(false), 1800)
+  }
+  return (
+    <div className="relative max-w-4xl mx-auto flex flex-col sm:flex-row rounded-[1.75rem] bg-white ring-1 ring-ink-100 shadow-[0_24px_50px_-28px_rgba(15,40,60,.45)]">
+      {/* Stub */}
+      <div className="relative sm:w-60 shrink-0 rounded-t-[1.75rem] sm:rounded-tr-none sm:rounded-l-[1.75rem] bg-pine-800 text-white px-6 py-6 sm:py-8 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-1 overflow-hidden">
+        <span aria-hidden="true" className="absolute -left-8 -bottom-10 w-32 h-32 rounded-full bg-pine-600/50" />
+        <span aria-hidden="true" className="absolute -right-6 -top-8 w-24 h-24 rounded-full bg-white/5" />
+        <p className="relative font-display font-semibold leading-none text-6xl sm:text-7xl">5<span className="text-brand-400">%</span></p>
+        <div className="relative sm:text-center">
+          <p className="font-extrabold tracking-[.25em] text-lg sm:text-xl">OFF</p>
+          <p className="text-[11px] font-bold uppercase tracking-[.14em] text-white/70 mt-0.5">Your first order</p>
+        </div>
+      </div>
+
+      {/* Perforation with notches cut out of the ticket */}
+      <div aria-hidden="true" className="relative h-0 sm:h-auto sm:w-0">
+        <span className="absolute left-5 right-5 top-0 sm:left-0 sm:right-auto sm:top-5 sm:bottom-5 border-t-2 sm:border-t-0 sm:border-l-2 border-dashed border-ink-200" />
+        <span className="absolute -left-3 -top-3 sm:left-[-12px] sm:top-[-12px] w-6 h-6 rounded-full bg-sand-50 ring-1 ring-inset ring-ink-100 sm:ring-0" />
+        <span className="absolute -right-3 -top-3 sm:left-[-12px] sm:right-auto sm:top-auto sm:bottom-[-12px] w-6 h-6 rounded-full bg-sand-50" />
+      </div>
+
+      {/* Body */}
+      <div className="flex-1 min-w-0 px-6 py-6 sm:px-9 sm:py-8">
+        <p className="eyebrow mb-1">Welcome coupon</p>
+        <h3 className="font-display text-2xl sm:text-3xl font-semibold leading-tight text-ink-900">New here? Save on your first order.</h3>
+        <p className="text-sm text-ink-500 mt-1.5">Apply this code at checkout. Valid once per customer, on the first order.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={copy} aria-label={`Copy coupon code ${CODE}`}
+            className="group inline-flex items-center gap-3 rounded-xl border-2 border-dashed border-brand-400 bg-brand-50 pl-4 pr-3 py-2.5 hover:bg-brand-100 active:scale-[.98] transition">
+            <span className="font-mono font-bold text-lg tracking-wider text-brand-800">{CODE}</span>
+            <span className={`inline-flex items-center gap-1 text-xs font-extrabold uppercase rounded-lg px-2 py-1 ${copied ? 'bg-green-600 text-white' : 'bg-white text-brand-700 ring-1 ring-brand-200'}`}>
+              {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}
+            </span>
+          </button>
+          <Link to="/products" className="inline-flex items-center gap-2 bg-ink-900 text-white font-bold px-5 py-3 rounded-full hover:bg-pine-800 transition">
+            Start shopping <ArrowRight size={17} />
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { SlidersHorizontal, X, ChevronRight, LayoutGrid, Grid3x3 } from 'lucide-react'
 import { products, categories, filterOptions } from '@/data/products'
 import { CATEGORY_META } from '@/lib/seo'
+import { matchProducts } from '@/lib/search'
 import ProductCard from '@/components/ProductCard'
 
 const sorts = {
@@ -46,10 +47,12 @@ export default function Shop() {
     setF((s) => ({ ...s, [group]: s[group].includes(val) ? s[group].filter((x) => x !== val) : [...s[group], val] }))
   const clearAll = () => { setF({ lifeStage: [], breedSize: [], foodType: [], diet: [] }); setQuick(null); if (deal) navigate('/products') }
 
+  // Same matching as the header suggestions (every word, any order, plurals)
+  const qIds = useMemo(() => new Set(q ? matchProducts(q).map((p) => p.id) : []), [q])
   const list = useMemo(() => {
     let out = products.filter((p) => {
       if (cat && p.category !== cat) return false
-      if (q && !(`${p.name} ${p.short} ${p.brand}`.toLowerCase().includes(q))) return false
+      if (q && !qIds.has(p.id)) return false
       if (quick === 'bestseller' && !p.tags?.includes('bestseller')) return false
       if (quick === 'sale' && !(p.variants[0].mrp > p.variants[0].price)) return false
       if (f.lifeStage.length && !f.lifeStage.includes(p.lifeStage)) return false
@@ -59,7 +62,7 @@ export default function Shop() {
       return true
     })
     return out.sort(sorts[sort])
-  }, [cat, q, f, sort, quick])
+  }, [cat, q, qIds, f, sort, quick])
 
   const catName = categories.find((c) => c.slug === cat)?.name
   const title = CATEGORY_META[cat]?.h1 || catName || (q ? `Results for “${q}”` : deal ? 'Offers & Deals' : 'All Products')
