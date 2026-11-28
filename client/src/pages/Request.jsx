@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, ImagePlus, X, Send, CheckCircle2, Search, Truck, Loader2, ShieldCheck, Phone } from 'lucide-react'
+import { Camera, ImagePlus, X, Send, CheckCircle2, Search, Truck, Loader2, ShieldCheck, Phone, Headset, LocateFixed, MapPin } from 'lucide-react'
 import { api } from '@/lib/api'
 import { playSound, haptic } from '@/lib/feedback'
 import { LogoMark } from '@/components/Logo'
 import { useAuth } from '@/store/auth'
 import { Field, useFieldErrors, errorFeedback } from '@/components/FormField'
 import { usePincode } from '@/lib/usePincode'
+import { locateAddress } from '@/lib/geolocate'
+import { LabelIcon } from '@/components/AddressBook'
 
 const PHONE = '7620377278'
 const NEEDS = ['Medicine', 'Food', 'Custom medicine', 'Supplement', 'Other']
@@ -15,6 +17,11 @@ const ANIMALS = [
   ['Horse', '🐎'], ['Poultry', '🐓'], ['Bird', '🦜'], ['Other', '🐾'],
 ]
 const MAX_PHOTOS = 3
+const STEPS = [[Camera, 'Send photo & details'], [Headset, 'Our team connects with you'], [Search, 'We source & quote'], [Truck, 'Delivered to you']]
+
+// Saved addresses from the account (older accounts only have one "address")
+const savedAddresses = (user) => !user ? [] : Array.isArray(user.addresses) ? user.addresses
+  : user.address ? [{ ...user.address, id: 'saved', label: 'Home', isDefault: true }] : []
 
 // Shrinks a photo to ≤1280px JPEG so uploads stay small on mobile data.
 function compress(file, max = 1280, quality = 0.72) {
@@ -46,8 +53,11 @@ export default function Request() {
   const user = useAuth((s) => s.user)
   const [f, setF] = useState({
     need: 'Medicine', animal: 'Dog', animalOther: '', product: '', brand: '', strength: '', quantity: '', details: '',
-    urgency: 'Normal', name: user?.name || '', phone: user?.phone || '', city: '', pincode: '', contactVia: 'WhatsApp',
+    urgency: 'Normal', name: user?.name || '', phone: user?.phone || '', address: '', city: '', state: '', pincode: '', contactVia: 'WhatsApp',
   })
+  const saved = savedAddresses(user)
+  const [loc, setLoc] = useState({ source: '', id: '', lat: null, lon: null, accuracy: 0 }) // where the address came from
+  const [geo, setGeo] = useState({ status: 'idle', msg: '' })
   const [photos, setPhotos] = useState([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -57,7 +67,23 @@ export default function Request() {
   const fe = useFieldErrors()
   const set = (k) => (v) => { setF((s) => ({ ...s, [k]: v })); fe.clear(k) }
   const otherRef = useRef(null)
-  const pin = usePincode(f.pincode, (d) => setF((s) => ({ ...s, city: d.city })))
+  const pin = usePincode(f.pincode, (d) => setF((s) => ({ ...s, city: s.city || d.city, state: s.state || d.state || '' })))
+
+  // Fill the address from a saved address
+  const useSaved = (a) => {
+    setF((s) => ({ ...s, address: [a.line1, a.landmark].filter(Boolean).join(', '), city: a.city || '', state: a.state || '', pincode: a.pincode || '' }))
+    setLoc({ source: 'saved', id: a.id, lat: null, lon: null, accuracy: 0 }); setGeo({ status: 'idle', msg: '' }); haptic(8)
+  }
+  // Fill the address from the phone's GPS (also keeps the map pin for delivery)
+  const useCurrent = async () => {
+    setGeo({ status: 'busy', msg: '' })
+    try {
+      const g = await locateAddress()
+      setF((s) => ({ ...s, address: g.line1 || s.address, city: g.city || s.city, state: g.state || s.state, pincode: g.pincode || s.pincode }))
+      setLoc({ source: 'current', id: '', lat: g.lat, lon: g.lon, accuracy: g.accuracy })
+      setGeo({ status: 'done', msg: '' }); haptic(10)
+    } catch (e) { setGeo({ status: 'error', msg: e.message || 'Couldn’t get your location. Please type your address.' }) }
+  }
   const isOther = f.animal === 'Other'
   const titleCase = (v) => v.replace(/\s+/g, ' ').replace(/\b\p{L}/gu, (c) => c.toUpperCase())
   const animalName = isOther ? (f.animalOther.trim() ? titleCase(f.animalOther.trim()) : 'animal') : f.animal
@@ -86,7 +112,11 @@ export default function Request() {
       pincode: f.pincode && !/^\d{6}$/.test(f.pincode) ? 'Pincode should be 6 digits.' : null,
     })) return
     setBusy(true)
-    const payload = { ...f, animalOther: isOther ? titleCase(f.animalOther.trim()) : '', photos }
+    const payload = {
+      ...f, animalOther: isOther ? titleCase(f.animalOther.trim()) : '', photos,
+      locationSource: loc.source || (f.address || f.city ? 'typed' : ''),
+      ...(loc.source === 'current' && loc.lat != null ? { lat: Number(loc.lat.toFixed(6)), lon: Number(loc.lon.toFixed(6)), accuracy: loc.accuracy } : {}),
+    }
     let ref = null
     try {
       const res = await api.post('/requests', payload)
@@ -116,7 +146,14 @@ export default function Request() {
         </div>
         <h1 className="font-display text-3xl font-semibold mt-6">Request received!</h1>
         <p className="text-ink-700 mt-2">Reference <b className="font-mono bg-sand-100 px-2 py-0.5 rounded">{done.ref}</b></p>
-        <p className="text-ink-500 mt-3 text-sm">Our team will check availability and {f.contactVia === 'Call' ? 'call' : 'WhatsApp'} you on <b>{f.phone}</b> with price & delivery time{f.urgency === 'Urgent' ? '. We’ll prioritise this one' : ''}.</p>
+        <div className="mt-5 text-left card p-4">
+          <p className="font-extrabold text-sm mb-2">What happens next</p>
+          <ol className="space-y-2 text-sm text-ink-700">
+            <li className="flex gap-2.5"><span className="w-6 h-6 rounded-full bg-pine-800 text-white grid place-items-center text-xs font-bold shrink-0">1</span><span><b>Our team connects with you</b> on {f.contactVia === 'Call' ? 'a call' : 'WhatsApp'} at <b>{f.phone}</b>{f.urgency === 'Urgent' ? ', as a priority' : ''}, to confirm the details.</span></li>
+            <li className="flex gap-2.5"><span className="w-6 h-6 rounded-full bg-pine-800 text-white grid place-items-center text-xs font-bold shrink-0">2</span><span>We source the product and share the price & delivery time.</span></li>
+            <li className="flex gap-2.5"><span className="w-6 h-6 rounded-full bg-pine-800 text-white grid place-items-center text-xs font-bold shrink-0">3</span><span>Once you confirm, we deliver it to you.</span></li>
+          </ol>
+        </div>
         <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
           <Link to="/products" className="btn-primary">Continue shopping</Link>
           <a href={`tel:${PHONE}`} className="btn-ghost"><Phone size={17} /> Call us</a>
@@ -146,8 +183,8 @@ export default function Request() {
           <LogoMark size={120} className="hidden sm:block animate-float drop-shadow-2xl" />
         </div>
         <div className="container-x relative pb-6 sm:pb-8">
-          <ol className="grid grid-cols-3 gap-2 sm:gap-4 max-w-2xl">
-            {[[Camera, 'Send photo & details'], [Search, 'We source & quote'], [Truck, 'Delivered to you']].map(([Icon, t], i) => (
+          <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 max-w-3xl">
+            {STEPS.map(([Icon, t], i) => (
               <li key={t} className="bg-white/5 ring-1 ring-white/10 rounded-2xl p-2.5 sm:p-4" style={{ animation: `fade-up .5s ${0.1 + i * 0.1}s both` }}>
                 <span className="grid place-items-center w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-brand-500 mb-1.5 sm:mb-2"><Icon size={17} /></span>
                 <p className="text-[11px] sm:text-sm font-bold leading-tight"><span className="text-white/50">{i + 1}.</span> {t}</p>
@@ -241,17 +278,49 @@ export default function Request() {
               <Field name="name" required error={fe.errors.name} label="Your name" value={f.name} onChange={set('name')} autoComplete="name" />
               <Field name="phone" required error={fe.errors.phone} label="Phone" hint="10 digit" type="tel" inputMode="numeric" autoComplete="tel-national" prefix="+91"
                 value={f.phone} onChange={(v) => set('phone')(v.replace(/\D/g, '').slice(0, 10))} />
-              <div>
-                <Field name="pincode" error={fe.errors.pincode} label="Pincode" optional inputMode="numeric" value={f.pincode} onChange={(v) => set('pincode')(v.replace(/\D/g, '').slice(0, 6))} autoComplete="postal-code" />
-                {pin.status === 'found' && <p className="text-[11px] font-semibold text-pine-600 mt-1 animate-fade-in">📍 {pin.data.city}, {pin.data.state}</p>}
-                {pin.status === 'notfound' && <p className="text-[11px] font-semibold text-red-600 mt-1">Pincode not found. Please check it</p>}
-              </div>
-              <Field label="City" hint={pin.status === 'found' ? 'auto-filled' : undefined} optional={pin.status !== 'found'} value={f.city} onChange={set('city')} autoComplete="address-level2" />
               <div className="sm:col-span-2">
                 <span className="font-bold text-sm">Contact me on</span>
                 <div className="mt-1 grid grid-cols-2 gap-2 max-w-xs">
                   {['WhatsApp', 'Call'].map((c) => <Pick key={c} block on={f.contactVia === c} onClick={() => set('contactVia')(c)}>{c}</Pick>)}
                 </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Delivery location */}
+          <section className="card p-4 sm:p-6">
+            <h2 className="font-extrabold text-base sm:text-lg">Delivery location</h2>
+            <p className="text-xs text-ink-500 mt-0.5 mb-3">Where should we deliver? Pick a saved address, use your current location, or type it.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={useCurrent} disabled={geo.status === 'busy'}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-bold border-[1.5px] transition active:scale-95 ${loc.source === 'current' ? 'bg-pine-800 border-pine-800 text-white' : 'bg-white border-brand-300 text-brand-700'}`}>
+                {geo.status === 'busy' ? <Loader2 size={16} className="animate-spin" /> : <LocateFixed size={16} />}
+                {geo.status === 'busy' ? 'Finding you…' : 'Use current location'}
+              </button>
+              {saved.map((a) => (
+                <button key={a.id} type="button" onClick={() => useSaved(a)} aria-pressed={loc.source === 'saved' && loc.id === a.id}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-bold border-[1.5px] transition active:scale-95 max-w-full ${loc.source === 'saved' && loc.id === a.id ? 'bg-pine-800 border-pine-800 text-white' : 'bg-white border-ink-200 text-ink-700'}`}>
+                  <LabelIcon label={a.label} size={14} /> <span className="truncate">{a.label || 'Saved'}{a.city ? ` · ${a.city}` : ''}</span>
+                </button>
+              ))}
+            </div>
+            {geo.status === 'error' && <p role="alert" className="text-xs font-semibold text-red-600 mt-2">{geo.msg}</p>}
+            {loc.source === 'current' && (
+              <p className="text-xs font-semibold text-pine-700 mt-2 flex items-center gap-1.5 animate-fade-in">
+                <MapPin size={13} /> Location pinned{loc.accuracy ? ` (within about ${loc.accuracy} m)` : ''}. Please check the address below.
+                <button type="button" onClick={() => setLoc({ source: '', id: '', lat: null, lon: null, accuracy: 0 })} className="text-ink-500 underline ml-1">Remove pin</button>
+              </p>
+            )}
+            {!user && <p className="text-xs text-ink-500 mt-2"><Link to="/login?next=/request-medicine" className="font-bold text-brand-700">Log in</Link> to use your saved addresses.</p>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+              <Field as="textarea" name="address" optional className="sm:col-span-2" label="Address" hint="house / street / area / landmark" rows={2} value={f.address}
+                onChange={(v) => { set('address')(v); if (loc.source === 'saved') setLoc((l) => ({ ...l, source: 'typed', id: '' })) }} autoComplete="street-address" maxLength={300} />
+              <Field label="City" optional value={f.city} onChange={set('city')} autoComplete="address-level2" maxLength={80} />
+              <Field label="State" optional value={f.state} onChange={set('state')} autoComplete="address-level1" maxLength={60} />
+              <div>
+                <Field name="pincode" error={fe.errors.pincode} label="Pincode" optional inputMode="numeric" value={f.pincode} onChange={(v) => set('pincode')(v.replace(/\D/g, '').slice(0, 6))} autoComplete="postal-code" />
+                {pin.status === 'found' && <p className="text-[11px] font-semibold text-pine-600 mt-1 animate-fade-in">📍 {pin.data.city}, {pin.data.state}</p>}
+                {pin.status === 'notfound' && <p className="text-[11px] font-semibold text-red-600 mt-1">Pincode not found. Please check it</p>}
               </div>
             </div>
           </section>
@@ -262,14 +331,14 @@ export default function Request() {
         <aside className="card p-4 sm:p-6 lg:sticky lg:top-32 min-w-0">
           <h2 className="font-extrabold text-lg">Your request</h2>
           <dl className="mt-3 text-sm space-y-1.5">
-            {[['Need', `${f.need} for ${animalName}`], ['Product', f.product || 'None'], ['Photos', `${photos.length} attached`], ['Urgency', f.urgency]].map(([k, v]) => (
+            {[['Need', `${f.need} for ${animalName}`], ['Product', f.product || 'None'], ['Photos', `${photos.length} attached`], ['Urgency', f.urgency], ['Deliver to', loc.source === 'current' ? 'Current location' : f.city || 'Not added']].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3"><dt className="text-ink-500">{k}</dt><dd className="font-semibold text-right truncate">{v}</dd></div>
             ))}
           </dl>
           <button type="submit" disabled={busy} className="btn-primary w-full mt-5 disabled:opacity-70">
             {busy ? <Loader2 size={18} className="animate-spin" /> : <Send size={17} />} {busy ? 'Sending…' : 'Send request'}
           </button>
-          <p className="text-xs text-ink-500 mt-3">No payment now. We’ll confirm price & availability first. Prescription medicines need a valid vet prescription.</p>
+          <p className="text-xs text-ink-500 mt-3">No payment now. Our team will connect with you to confirm price & availability first. Prescription medicines need a valid vet prescription.</p>
         </aside>
       </form>
     </div>

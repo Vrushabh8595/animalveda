@@ -75,8 +75,22 @@ export default function Home() {
         </Link>
       </section>
 
+      {/* ---------- Bestsellers ---------- */}
+      <section className="container-x pt-8 sm:pt-12">
+        <div className="flex items-end justify-between mb-3 sm:mb-7">
+          <div>
+            <p className="eyebrow mb-1">Loved by pups</p>
+            <h2 className="text-xl sm:text-3xl font-semibold">Bestsellers</h2>
+          </div>
+          <Link to="/products" className="text-brand-600 font-bold text-sm flex items-center gap-1 shrink-0">View all <ArrowRight size={16} /></Link>
+        </div>
+        {/* Phones: 2-column grid so more products show at once; desktop: scroll row */}
+        <div className="grid grid-cols-2 gap-3 sm:hidden">{bestsellers.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+        <div className="hidden sm:block"><ProductRail products={bestsellers} scroll /></div>
+      </section>
+
       {/* ---------- Shop by need ---------- */}
-      <section className="container-x pt-8 pb-8 sm:pt-12 sm:pb-12">
+      <section className="container-x pt-8 sm:pt-12">
         <h2 className="text-xl sm:text-3xl font-semibold mb-4 sm:mb-7">Who are we shopping for today?</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {NEED_TILES.map((t) => (
@@ -91,20 +105,6 @@ export default function Home() {
             </Link>
           ))}
         </div>
-      </section>
-
-      {/* ---------- Bestsellers ---------- */}
-      <section className="container-x pb-4">
-        <div className="flex items-end justify-between mb-3 sm:mb-7">
-          <div>
-            <p className="eyebrow mb-1">Loved by pups</p>
-            <h2 className="text-xl sm:text-3xl font-semibold">Bestsellers</h2>
-          </div>
-          <Link to="/products" className="text-brand-600 font-bold text-sm flex items-center gap-1 shrink-0">View all <ArrowRight size={16} /></Link>
-        </div>
-        {/* Phones: 2-column grid so more products show at once; desktop: scroll row */}
-        <div className="grid grid-cols-2 gap-3 sm:hidden">{bestsellers.map((p) => <ProductCard key={p.id} product={p} />)}</div>
-        <div className="hidden sm:block"><ProductRail products={bestsellers} scroll /></div>
       </section>
 
       {/* ---------- Under ₹300: 3-up compact grid on phones ---------- */}
