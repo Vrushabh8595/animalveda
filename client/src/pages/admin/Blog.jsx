@@ -120,7 +120,6 @@ function ReviewDrawer({ id, onClose }) {
 }
 
 const input = 'w-full mt-1 border border-ink-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 bg-white'
-const LOGIN_URL = `${typeof location !== 'undefined' ? location.origin : ''}/author/login`
 
 function Authors() {
   const qc = useQueryClient()
@@ -131,7 +130,7 @@ function Authors() {
   const authors = q.data?.authors || []
   const create = async (e) => {
     e.preventDefault(); setBusy('create'); setMsg(null)
-    try { await api.post('/admin/blog/authors', form); setMsg({ text: `Author created. Share the author login link ${LOGIN_URL} with ${form.email} and their password.` }); setForm(null); q.refetch() }
+    try { await api.post('/admin/blog/authors', form); setMsg({ text: `Author created. Share the private author login link (above) with ${form.email} and their password.` }); setForm(null); q.refetch() }
     catch (x) { setMsg({ err: true, text: x.data?.errors ? Object.values(x.data.errors).join(' ') : x.message }) } finally { setBusy('') }
   }
   const remove = async (a) => {
@@ -182,18 +181,29 @@ function Authors() {
   )
 }
 
-// The one login page every author uses
+// Private author sign-in link. The secret part changes when the admin makes a
+// new link, and the old link (and any guessed URL) stops working.
 function LoginLink() {
+  const q = useQuery({ queryKey: ['author-login-key'], queryFn: () => api.get('/admin/blog/author-login') })
   const [copied, setCopied] = useState(false)
-  const copy = async () => { try { await navigator.clipboard.writeText(LOGIN_URL); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch { /* ignore */ } }
+  const [busy, setBusy] = useState(false)
+  const url = q.data?.key ? `${location.origin}/author/access/${q.data.key}` : ''
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch { /* ignore */ } }
+  const rotate = async () => {
+    if (!confirm('Make a new author login link?\n\nThe current link stops working straight away. Authors who are signed in stay signed in, but next time they need the new link.')) return
+    setBusy(true); try { await api.post('/admin/blog/author-login/rotate'); await q.refetch() } finally { setBusy(false) }
+  }
   return (
     <div className="card p-4 flex flex-wrap items-center gap-3">
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold">Author login link</p>
-        <p className="text-xs text-ink-500">All authors sign in here with the email and password you give them.</p>
-        <p className="mt-1 font-mono text-sm text-ink-900 break-all">{LOGIN_URL}</p>
+        <p className="text-sm font-bold">Private author login link</p>
+        <p className="text-xs text-ink-500">Share it only with your authors. Authors can sign in only from this link, so it can’t be found or guessed.</p>
+        <p className="mt-1 font-mono text-sm text-ink-900 break-all">{q.isLoading ? 'Loading…' : url || 'Couldn’t load the link'}</p>
       </div>
-      <button onClick={copy} className="btn-ghost !py-2 !px-3 text-sm">{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy link'}</button>
+      <div className="flex gap-2">
+        <button onClick={copy} disabled={!url} className="btn-ghost !py-2 !px-3 text-sm">{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy link'}</button>
+        <button onClick={rotate} disabled={busy || !url} className="btn-ghost !py-2 !px-3 text-sm">{busy ? 'Making…' : 'Make new link'}</button>
+      </div>
     </div>
   )
 }
