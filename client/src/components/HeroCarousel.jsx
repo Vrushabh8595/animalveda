@@ -33,6 +33,9 @@ const SLIDES = [
 
 const DURATION = 5.5 // seconds per slide
 
+// Unsplash can resize on the fly: offer a few widths so phones get a small file
+const heroSrcSet = (url) => (/images\.unsplash\.com/.test(url) ? [400, 700, 1000].map((w) => `${url.replace(/([?&])w=\d+/, `$1w=${w}`)} ${w}w`).join(', ') : undefined)
+
 export default function HeroCarousel() {
   const [slide, setSlide] = useState(0)
   const [cycle, setCycle] = useState(0)   // bumps to restart the autoplay timer
@@ -126,7 +129,10 @@ export default function HeroCarousel() {
                 <div className="absolute right-0 bottom-0 w-[46%] h-[78%] sm:w-[48%] sm:h-[92%] sm:right-[4%]">
                   <div className={`absolute inset-0 rounded-t-full ${t.arch}`} />
                   <div className="absolute inset-[6px] bottom-0 rounded-t-full overflow-hidden">
-                    <img src={s.img} alt={s.imgAlt || ""} draggable="false" loading={i === 0 ? 'eager' : 'lazy'}
+                    {/* First slide is usually the page's largest element (LCP): load it first,
+                        and phone-sized on phones */}
+                    <img src={s.img} srcSet={heroSrcSet(s.img)} sizes="(max-width: 640px) 46vw, 40vw" alt={s.imgAlt || ""} draggable="false"
+                      loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} decoding={i === 0 ? 'sync' : 'async'}
                       className="hero-img w-full h-full object-cover" />
                   </div>
                   {/* Sticker */}
