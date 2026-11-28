@@ -5,8 +5,9 @@ import { api } from '@/lib/api'
 import { playSound, haptic } from '@/lib/feedback'
 import { LogoMark } from '@/components/Logo'
 import { useAuth } from '@/store/auth'
-import { Field, useFieldErrors, errorFeedback } from '@/components/FormField'
+import { Field, useFieldErrors, errorFeedback, Honeypot } from '@/components/FormField'
 import { usePincode } from '@/lib/usePincode'
+import { RX, textError, phoneError } from '@/lib/validate'
 import { locateAddress } from '@/lib/geolocate'
 import { LabelIcon } from '@/components/AddressBook'
 
@@ -59,6 +60,7 @@ export default function Request() {
   const [loc, setLoc] = useState({ source: '', id: '', lat: null, lon: null, accuracy: 0 }) // where the address came from
   const [geo, setGeo] = useState({ status: 'idle', msg: '' })
   const [photos, setPhotos] = useState([])
+  const [hp, setHp] = useState('') // bot trap
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState(null)
@@ -107,13 +109,16 @@ export default function Request() {
     if (!fe.validate({
       animalOther: isOther && !f.animalOther.trim() ? 'Tell us which animal this is for.' : null,
       product: !f.product.trim() && photos.length === 0 ? 'Enter the product name, or add a photo of it below.' : null,
-      name: !f.name.trim() ? 'Please add your name.' : null,
-      phone: !f.phone ? 'Enter your phone number so we can reach you.' : !/^[6-9]\d{9}$/.test(f.phone) ? 'Enter a valid 10-digit mobile number.' : null,
-      pincode: f.pincode && !/^\d{6}$/.test(f.pincode) ? 'Pincode should be 6 digits.' : null,
+      name: textError(f.name, 'Name', RX.name, 2, 80, 'Use letters only for your name.'),
+      phone: phoneError(f.phone),
+      address: f.address.trim() ? textError(f.address, 'Address', RX.line, 5, 300, 'Use letters, numbers and , . / # - only.') : null,
+      city: textError(f.city, 'City', RX.place, 2, 80, 'Use letters only for the city.'),
+      state: textError(f.state, 'State', RX.place, 2, 60, 'Use letters only for the state.'),
+      pincode: !f.pincode ? 'Enter your 6-digit pincode.' : !/^[1-9]\d{5}$/.test(f.pincode) || pin.status === 'notfound' ? 'Enter a valid 6-digit pincode.' : null,
     })) return
     setBusy(true)
     const payload = {
-      ...f, animalOther: isOther ? titleCase(f.animalOther.trim()) : '', photos,
+      ...f, animalOther: isOther ? titleCase(f.animalOther.trim()) : '', photos, ...(hp ? { website: hp } : {}),
       locationSource: loc.source || (f.address || f.city ? 'typed' : ''),
       ...(loc.source === 'current' && loc.lat != null ? { lat: Number(loc.lat.toFixed(6)), lon: Number(loc.lon.toFixed(6)), accuracy: loc.accuracy } : {}),
     }
@@ -194,7 +199,8 @@ export default function Request() {
         </div>
       </section>
 
-      <form onSubmit={submit} noValidate className="container-x -mt-1 sm:mt-8 grid lg:grid-cols-[minmax(0,1fr)_340px] gap-5 sm:gap-8 items-start">
+      <form onSubmit={submit} noValidate className="relative container-x -mt-1 sm:mt-8 grid lg:grid-cols-[minmax(0,1fr)_340px] gap-5 sm:gap-8 items-start">
+        <Honeypot value={hp} onChange={setHp} />
         <div className="space-y-4 sm:space-y-5 min-w-0 pt-5 sm:pt-0">
           {/* Photos */}
           <section className="card p-4 sm:p-6">
@@ -313,12 +319,12 @@ export default function Request() {
             )}
             {!user && <p className="text-xs text-ink-500 mt-2"><Link to="/login?next=/request-medicine" className="font-bold text-brand-700">Log in</Link> to use your saved addresses.</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-              <Field as="textarea" name="address" optional className="sm:col-span-2" label="Address" hint="house / street / area / landmark" rows={2} value={f.address}
+              <Field as="textarea" name="address" error={fe.errors.address} optional className="sm:col-span-2" label="Address" hint="house / street / area / landmark" rows={2} value={f.address}
                 onChange={(v) => { set('address')(v); if (loc.source === 'saved') setLoc((l) => ({ ...l, source: 'typed', id: '' })) }} autoComplete="street-address" maxLength={300} />
-              <Field label="City" optional value={f.city} onChange={set('city')} autoComplete="address-level2" maxLength={80} />
-              <Field label="State" optional value={f.state} onChange={set('state')} autoComplete="address-level1" maxLength={60} />
+              <Field name="city" required error={fe.errors.city} label="City" value={f.city} onChange={set('city')} autoComplete="address-level2" maxLength={80} />
+              <Field name="state" required error={fe.errors.state} label="State" value={f.state} onChange={set('state')} autoComplete="address-level1" maxLength={60} />
               <div>
-                <Field name="pincode" error={fe.errors.pincode} label="Pincode" optional inputMode="numeric" value={f.pincode} onChange={(v) => set('pincode')(v.replace(/\D/g, '').slice(0, 6))} autoComplete="postal-code" />
+                <Field name="pincode" required error={fe.errors.pincode} label="Pincode" inputMode="numeric" value={f.pincode} onChange={(v) => set('pincode')(v.replace(/\D/g, '').slice(0, 6))} autoComplete="postal-code" />
                 {pin.status === 'found' && <p className="text-[11px] font-semibold text-pine-600 mt-1 animate-fade-in">📍 {pin.data.city}, {pin.data.state}</p>}
                 {pin.status === 'notfound' && <p className="text-[11px] font-semibold text-red-600 mt-1">Pincode not found. Please check it</p>}
               </div>

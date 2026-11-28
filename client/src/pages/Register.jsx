@@ -3,7 +3,8 @@ import GoogleButton, { OrDivider } from '@/components/GoogleButton'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth, warmUpApi } from '@/store/auth'
-import { Field, useFieldErrors, errorFeedback, isEmail } from '@/components/FormField'
+import { Field, useFieldErrors, errorFeedback, isEmail, Honeypot } from '@/components/FormField'
+import { RX, textError } from '@/lib/validate'
 import { AlertCircle } from 'lucide-react'
 
 export default function Register() {
@@ -12,6 +13,7 @@ export default function Register() {
   useEffect(() => { warmUpApi() }, [])
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' })
   const [err, setErr] = useState('')
+  const [hp, setHp] = useState('') // bot trap
   const fe = useFieldErrors()
   const set = (k) => (v) => { setForm((f) => ({ ...f, [k]: v })); fe.clear(k) }
 
@@ -22,14 +24,14 @@ export default function Register() {
     e.preventDefault()
     setErr('')
     if (!fe.validate({
-      name: form.name.trim().length < 2 ? 'Enter your full name.' : null,
+      name: form.name.trim().length < 2 ? 'Enter your full name.' : textError(form.name, 'Name', RX.name, 2, 60, 'Use letters only for your name.'),
       email: !form.email.trim() ? 'Enter your email.' : !isEmail(form.email) ? 'This email doesn’t look right (e.g. name@gmail.com).' : null,
       phone: form.phone && !/^[6-9]\d{9}$/.test(form.phone) ? 'Enter a valid 10-digit mobile number, or leave it empty.' : null,
       password: !form.password ? 'Create a password.' : form.password.length < 8 ? 'Use at least 8 characters.' : !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password) ? 'Use at least one letter and one number.' : null,
     })) return
     setBusy(true)
     try {
-      await register(form)
+      await register({ ...form, ...(hp ? { website: hp } : {}) })
       nav('/account')
     } catch (e2) {
       const m = e2.message || ''
@@ -49,7 +51,8 @@ export default function Register() {
         <h1 className="text-2xl text-center">Create your account</h1>
         <div className="mt-6"><GoogleButton label="Sign up with Google" /></div>
         <OrDivider />
-        <form onSubmit={submit} noValidate className="space-y-3">
+        <form onSubmit={submit} noValidate className="relative space-y-3">
+          <Honeypot value={hp} onChange={setHp} />
           <p className="text-[11px] text-ink-500 text-right -mb-1"><span className="text-red-500">*</span> required</p>
           <Field name="name" required error={fe.errors.name} label="Full name" autoComplete="name" value={form.name} onChange={set('name')} />
           <Field name="email" required error={fe.errors.email} label="Email" type="email" inputMode="email" autoComplete="email" value={form.email} onChange={set('email')} />

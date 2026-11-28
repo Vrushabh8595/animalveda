@@ -4,7 +4,8 @@ import { QRCodeCanvas } from 'qrcode.react'
 import { Smartphone, Banknote, Copy, Check, MapPin, CreditCard, Lock, ChevronDown, LocateFixed, Loader2, Mail, ShoppingCart, PartyPopper, Plus, Pencil, BookmarkPlus, TicketPercent, X } from 'lucide-react'
 import { AddressCard, MAX_ADDRESSES } from '@/components/AddressBook'
 import { locateAddress } from '@/lib/geolocate'
-import { Field, useFieldErrors, errorFeedback, isEmail } from '@/components/FormField'
+import { Field, useFieldErrors, errorFeedback, isEmail, Honeypot } from '@/components/FormField'
+import { RX, textError } from '@/lib/validate'
 import BlockedNotice from '@/components/BlockedNotice'
 import { useCart, detailCart } from '@/store/cart'
 import { useOrders } from '@/store/orders'
@@ -55,6 +56,7 @@ export default function Checkout() {
   const [err, setErr] = useState('')
   const [no] = useState(() => orderNo())
   const [placing, setPlacing] = useState(false)
+  const [hp, setHp] = useState('') // bot trap
   const [coupon, setCoupon] = useState(null) // { code, percent, label } once applied
   const qc = useQueryClient()
   const placed = useRef(false) // set once the order is placed, so emptying the cart doesn't bounce to /cart
@@ -101,12 +103,12 @@ export default function Checkout() {
     setErr('')
     const checks = {
       email: user ? null : !email.trim() ? 'Enter your email. We send order updates there.' : !isEmail(email) ? 'This email doesn’t look right (e.g. name@gmail.com).' : null,
-      name: addr.name.trim().length < 2 ? 'Enter the name of the person receiving the order.' : null,
+      name: addr.name.trim().length < 2 ? 'Enter the name of the person receiving the order.' : textError(addr.name, 'Name', RX.name, 2, 80, 'Use letters only for the name.'),
       phone: !addr.phone ? 'Enter a phone number for the delivery partner.' : !/^[6-9]\d{9}$/.test(addr.phone) ? 'Enter a valid 10-digit mobile number.' : null,
-      line1: addr.line1.trim().length < 5 ? 'Enter your house / flat no., street and area.' : null,
-      pincode: !addr.pincode ? 'Enter your 6-digit pincode.' : !/^\d{6}$/.test(addr.pincode) || pin.status === 'notfound' ? 'This pincode doesn’t look right. Please check it.' : null,
-      city: !addr.city.trim() ? 'Enter your city.' : null,
-      state: !addr.state.trim() ? 'Enter your state.' : null,
+      line1: addr.line1.trim().length < 5 ? 'Enter your house / flat no., street and area.' : textError(addr.line1, 'Address', RX.line, 5, 250, 'Use letters, numbers and , . / # - only.'),
+      pincode: !addr.pincode ? 'Enter your 6-digit pincode.' : !/^[1-9]\d{5}$/.test(addr.pincode) || pin.status === 'notfound' ? 'This pincode doesn’t look right. Please check it.' : null,
+      city: !addr.city.trim() ? 'Enter your city.' : textError(addr.city, 'City', RX.place, 2, 80, 'Use letters only for the city.'),
+      state: !addr.state.trim() ? 'Enter your state.' : textError(addr.state, 'State', RX.place, 2, 80, 'Use letters only for the state.'),
       utr: method === 'UPI_MANUAL' && !/^\d{12}$/.test(utr) ? (utr ? 'UTR should be exactly 12 digits.' : 'After paying, enter the 12-digit UPI reference (UTR).') : null,
     }
     // A saved address with something missing: open its fields so the error shows
@@ -124,6 +126,7 @@ export default function Checkout() {
         address: addr, paymentMethod: method, ...(method === 'UPI_MANUAL' ? { utr } : {}),
         ...(user ? {} : { email: email.trim().toLowerCase() }),
         ...(coupon ? { coupon: coupon.code } : {}),
+        ...(hp ? { website: hp } : {}),
       })
       if (!user) { try { localStorage.setItem('animalveda-guest-email', email.trim().toLowerCase()) } catch { /* ignore */ } }
       orderNoFinal = res?.order?.orderNo || no
@@ -178,7 +181,8 @@ export default function Checkout() {
       <CheckoutSteps />
       <h1 className="text-2xl sm:text-3xl font-extrabold mb-4 sm:mb-6">Checkout</h1>
 
-      <form id="checkout-form" onSubmit={submit} noValidate className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-4 sm:gap-8 items-start">
+      <form id="checkout-form" onSubmit={submit} noValidate className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-4 sm:gap-8 items-start">
+        <Honeypot value={hp} onChange={setHp} />
         <div className="space-y-4 sm:space-y-6 min-w-0">
           {/* Mobile order summary (collapsible) */}
           <details className="lg:hidden card overflow-hidden group">
@@ -374,8 +378,8 @@ function CouponBox({ coupon, setCoupon, subtotal, email, phone, discount }) {
           <p className="font-bold text-sm mb-2 flex items-center gap-2"><TicketPercent size={16} className="text-brand-700" /> Coupon code</p>
           <div className="flex gap-2">
             <input value={code} onChange={(e) => { setCode(e.target.value); setErr('') }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply() } }} autoFocus
-              placeholder="e.g. NewAnimalVeda" aria-label="Coupon code" maxLength={30} autoCapitalize="characters"
-              className="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 uppercase placeholder:normal-case" />
+              placeholder="e.g. NewAnimalVeda" aria-label="Coupon code" maxLength={30} autoCapitalize="off" autoCorrect="off" spellCheck="false"
+              className="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
             <button type="button" onClick={() => apply()} disabled={busy} className="btn-primary !py-2 !px-4 text-sm shrink-0">{busy ? <Loader2 size={15} className="animate-spin" /> : 'Apply'}</button>
           </div>
           {err && <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600">{err}</p>}
