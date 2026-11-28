@@ -43,3 +43,19 @@ export const emailChangeLimiter = limiter(15 * 60 * 1000, 8, 'Too many attempts.
 // Blog authors: saving drafts and uploading pictures
 export const blogWriteLimiter = limiter(15 * 60 * 1000, 120, 'Too many saves in a short time. Please wait a few minutes.')
 export const blogImageLimiter = limiter(60 * 60 * 1000, 60, 'Too many picture uploads. Please try again later.')
+
+// Bot trap: forms carry a hidden "website" field that people never see or fill.
+// Spam bots fill every field, so a filled one means a bot. The request is
+// dropped quietly (a fake success for forms where that makes sense, so the bot
+// has nothing to learn from).
+export function honeypot(fakeReply) {
+  return (req, res, next) => {
+    const hp = req.body?.website
+    if (typeof hp === 'string' && hp.trim()) {
+      if (fakeReply) return res.status(201).json(fakeReply())
+      return res.status(400).json({ message: 'Something went wrong. Please refresh the page and try again.' })
+    }
+    if (req.body && 'website' in req.body) delete req.body.website
+    next()
+  }
+}
