@@ -26,8 +26,15 @@ const schema = z
     photos: z.array(photo).max(3).default([]),
     name: z.string().trim().min(1).max(80),
     phone: z.string().regex(/^\d{10}$/, 'Enter a valid 10-digit phone'),
+    address: str(300),
     city: str(80),
+    state: str(60),
     pincode: z.string().regex(/^(\d{6})?$/, 'Invalid pincode').optional().default(''),
+    // "Use current location": GPS pin, shown to admins only (as a map link for delivery)
+    locationSource: z.enum(['', 'saved', 'current', 'typed']).optional().default(''),
+    lat: z.number().min(-90).max(90).optional(),
+    lon: z.number().min(-180).max(180).optional(),
+    accuracy: z.number().int().min(0).max(100000).optional(),
     contactVia: z.enum(['WhatsApp', 'Call']).default('WhatsApp'),
   })
   .refine((d) => d.product || d.photos.length, { message: 'Add a product name or a photo', path: ['product'] })
