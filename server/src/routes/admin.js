@@ -2,7 +2,8 @@ import { Router } from 'express'
 import { z } from 'zod'
 import mongoose from 'mongoose'
 import { Product, Category, Order, Settings, ProductRequest, User, PageView, Presence, Notification, Review, OrderCost, ProductCost } from '../models/index.js'
-import { splitCosts, saveCosts, withCosts, costMap, costOfItems } from '../utils/costs.js'
+import { splitCosts, saveCosts, withCosts, costMap, costOfItems, recordOrderCost } from '../utils/costs.js'
+import { getRates, saveRates, DEFAULT_RATES, DEFAULT_GRAMS, parseWeight } from '../utils/courier.js'
 import { authenticate, requireAdmin } from '../middleware/auth.js'
 import { asyncHandler, validate } from '../middleware/error.js'
 import { notifyStatus } from '../utils/notify.js'
@@ -374,43 +375,118 @@ router.patch(
 )
 
 /* ----------------------------- Courier charges ----------------------------- */
-// One list to see and change every product's courier charge (per unit, one way).
-// New orders use the new charge; past orders keep the charge they were placed with.
+// The courier partner charges ONCE per order, by parcel weight (rate card).
+// Each order's charge is saved when it's placed; the admin can replace it with
+// the amount the courier actually billed.
+const oid = z.string().regex(/^[a-f\d]{24}$/i)
 router.get(
-  '/courier-charges',
+  '/courier',
   asyncHandler(async (req, res) => {
-    const items = await Product.find({ isActive: { $ne: false } }).select('name slug images category variants.price').sort({ name: 1 }).limit(1000).lean()
+    const [rates, items] = await Promise.all([
+      getRates(),
+      Product.find({ isActive: { $ne: false } }).select('name images variants.sku variants.size').sort({ name: 1 }).limit(1000).lean(),
+    ])
     const map = await costMap(items.map((p) => p._id))
     res.json({
-      items: items.map((p) => {
+      rates, defaults: DEFAULT_RATES, defaultGrams: DEFAULT_GRAMS,
+      products: items.map((p) => {
         const c = map.get(String(p._id))
-        return { id: String(p._id), name: p.name, image: p.images?.[0] || '', category: p.category, price: p.variants?.[0]?.price ?? null, courierCharge: c ? c.courierCharge : null, sample: !!c?.dummy }
+        return {
+          id: String(p._id), name: p.name, image: p.images?.[0] || '',
+          variants: (p.variants || []).map((v) => ({ sku: v.sku, size: v.size || '', weight: c?.weights?.[v.sku] ?? null, detected: parseWeight(v.size) })),
+        }
       }),
     })
   })
 )
-router.patch(
-  '/courier-charges',
+router.put(
+  '/courier/rates',
   validate(z.object({
-    items: z.array(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i), courierCharge: z.number().min(0).max(100000) }).strict()).min(1).max(1000),
+    slabs: z.array(z.object({ upToKg: z.number().gt(0).max(1000), charge: z.number().min(0).max(100000) }).strict()).min(1).max(20),
+    extraPerKg: z.number().min(0).max(100000),
   }).strict()),
   asyncHandler(async (req, res) => {
-    const ids = req.body.items.map((i) => i.id)
-    const known = new Set((await Product.find({ _id: { $in: ids } }).select('_id').lean()).map((p) => String(p._id)))
-    const ops = req.body.items.filter((i) => known.has(i.id)).map((i) => ({
-      updateOne: { filter: { product: i.id }, update: { $set: { courierCharge: Math.round(i.courierCharge * 100) / 100 } }, upsert: true },
-    }))
+    const kgs = req.body.slabs.map((s) => s.upToKg)
+    if (new Set(kgs).size !== kgs.length) return res.status(400).json({ message: 'Each weight slab must be different.' })
+    res.json({ ok: true, rates: await saveRates(req.body) })
+  })
+)
+router.patch(
+  '/courier/weights',
+  validate(z.object({
+    items: z.array(z.object({ id: oid, sku: z.string().min(1).max(100), weight: z.number().int().min(1).max(1000000).nullable() }).strict()).min(1).max(2000),
+  }).strict()),
+  asyncHandler(async (req, res) => {
+    const ids = [...new Set(req.body.items.map((i) => i.id))]
+    const [products, costs] = await Promise.all([
+      Product.find({ _id: { $in: ids } }).select('variants.sku').lean(),
+      ProductCost.find({ product: { $in: ids } }).lean(),
+    ])
+    const docs = new Map(costs.map((c) => [String(c.product), c]))
+    let updated = 0
+    const ops = []
+    for (const p of products) {
+      const skus = new Set((p.variants || []).map((v) => v.sku))
+      const changes = req.body.items.filter((i) => i.id === String(p._id) && skus.has(i.sku))
+      if (!changes.length) continue
+      const variants = [...(docs.get(String(p._id))?.variants || [])]
+      for (const ch of changes) {
+        const k = variants.findIndex((v) => v.sku === ch.sku)
+        const row = k >= 0 ? { ...variants[k] } : { sku: ch.sku, costPrice: 0 }
+        if (ch.weight == null) delete row.weight; else row.weight = ch.weight
+        if (k >= 0) variants[k] = row; else variants.push(row)
+        updated++
+      }
+      ops.push({ updateOne: { filter: { product: p._id }, update: { $set: { variants } }, upsert: true } })
+    }
     if (ops.length) await ProductCost.bulkWrite(ops)
-    res.json({ ok: true, updated: ops.length })
+    res.json({ ok: true, updated })
+  })
+)
+// Recent orders with their parcel weight and courier charge
+router.get(
+  '/courier/orders',
+  asyncHandler(async (req, res) => {
+    const find = String(req.query.q || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20)
+    const filter = find ? { orderNo: { $regex: find } } : {}
+    const orders = await Order.find(filter).select('orderNo createdAt status items.name items.qty items.size items.product items.variantSku customerName shippingAddress.name total').sort('-createdAt').limit(100).lean()
+    const snaps = new Map((await OrderCost.find({ order: { $in: orders.map((o) => o._id) } }).select('order courierCost courierActual weight weightGuessed').lean()).map((c) => [String(c.order), c]))
+    const todo = orders.filter((o) => !snaps.has(String(o._id)))
+    const cmap = todo.length ? await costMap(todo.flatMap((o) => o.items.map((i) => i.product))) : new Map()
+    const rates = await getRates()
+    res.json({
+      items: orders.map((o) => {
+        const c = snaps.get(String(o._id)) || costOfItems(o.items, cmap, rates)
+        return {
+          id: String(o._id), orderNo: o.orderNo, createdAt: o.createdAt, status: o.status, total: o.total,
+          customer: o.customerName || o.shippingAddress?.name || '',
+          items: o.items.map((i) => `${i.name}${i.size ? ` (${i.size})` : ''} × ${i.qty}`).join(', '),
+          weight: c.weight || 0, weightGuessed: !!c.weightGuessed, estimate: c.courierCost || 0, actual: c.courierActual ?? null,
+        }
+      }),
+    })
+  })
+)
+// Enter (or clear, with null) what the courier actually charged for an order
+router.patch(
+  '/orders/:id/courier',
+  validate(z.object({ charge: z.number().min(0).max(100000).nullable() }).strict()),
+  asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Order not found' })
+    const order = await Order.findById(req.params.id).select('orderNo createdAt items').lean()
+    if (!order) return res.status(404).json({ message: 'Order not found' })
+    if (!(await OrderCost.exists({ order: order._id }))) await recordOrderCost(order)
+    const charge = req.body.charge == null ? null : Math.round(req.body.charge * 100) / 100
+    await OrderCost.updateOne({ order: order._id }, { $set: { courierActual: charge } })
+    res.json({ ok: true, actual: charge })
   })
 )
 
 /* ------------------------------ Profit & loss ------------------------------ */
 // Successful orders: what the customer paid minus what we paid (stock + courier).
-// Returned orders: the courier charge paid for each returned unit is lost
-// (product ₹100, courier ₹10 → ₹10 lost per returned unit); the stock comes back.
+// The courier charges once per order (by parcel weight). If an order is
+// returned, that one courier charge is lost; the stock comes back.
 // Pending orders are shown separately until they complete.
-const RETURN_TRIPS = 1 // courier charges lost per returned unit
 const ymd = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 const istMidnight = (s) => new Date(`${s}T00:00:00+05:30`)
 const addDays = (s, n) => ymd(istMidnight(s).getTime() + n * DAY + 6 * 60 * 60 * 1000)
@@ -451,6 +527,7 @@ router.get(
     const snaps = new Map((await OrderCost.find({ order: { $in: orders.map((o) => o._id) } }).lean()).map((c) => [String(c.order), c]))
     const need = orders.filter((o) => !snaps.has(String(o._id)))
     const map = need.length ? await costMap(need.flatMap((o) => o.items.map((i) => i.product))) : new Map()
+    const rates = need.length ? await getRates() : null
 
     const totals = blank()
     const pending = { orders: 0, value: 0 }
@@ -473,8 +550,9 @@ router.get(
       if (kind === 'cancelled') { cancelled.orders++; continue }
       if (kind === 'pending') { pending.orders++; pending.value += o.total || 0; continue }
       let c = snaps.get(String(o._id))
-      if (!c) { c = costOfItems(o.items, map); estimated++ }
+      if (!c) { c = costOfItems(o.items, map, rates); estimated++ }
       if (c.missing) missingOrders++
+      const courier = c.courierActual ?? c.courierCost ?? 0 // one charge for the whole order
       const key = r.by === 'month' ? ymd(o.createdAt).slice(0, 7) : ymd(o.createdAt)
       const b = buckets.get(key) || blank()
       for (const t of [totals, b]) {
@@ -483,35 +561,39 @@ router.get(
           t.sales += (o.subtotal || 0) - (o.discount || 0) // after coupon discounts
           t.fees += (o.shippingFee || 0) + (o.codFee || 0)
           t.goodsCost += c.goodsCost || 0
-          t.courierCost += c.courierCost || 0
+          t.courierCost += courier
         } else {
           t.returns++
-          t.returnsLoss += RETURN_TRIPS * (c.courierCost || 0)
+          t.returnsLoss += courier
         }
       }
       buckets.set(key, b)
-      for (const it of o.items) {
-        const lc = lineCost(c, it) || { costPrice: 0, courierCharge: 0 }
-        const p = products.get(it.name) || { name: it.name, product: it.product, image: it.image, qty: 0, sales: 0, goodsCost: 0, courierCost: 0, returned: 0, returnsLoss: 0, returnCharge: 0 }
+      // Per-product view: the order's one courier charge is split by each item's share of the weight
+      const lineW = o.items.map((it) => (lineCost(c, it)?.weight || DEFAULT_GRAMS) * (it.qty || 0))
+      const allW = lineW.reduce((a, b) => a + b, 0) || 1
+      o.items.forEach((it, k) => {
+        const lc = lineCost(c, it) || { costPrice: 0 }
+        const share = courier * (lineW[k] / allW)
+        const p = products.get(it.name) || { name: it.name, product: it.product, image: it.image, qty: 0, sales: 0, goodsCost: 0, courierCost: 0, returned: 0, returnsLoss: 0 }
         if (kind === 'success') {
           p.qty += it.qty; p.sales += it.price * it.qty
-          p.goodsCost += (lc.costPrice || 0) * it.qty; p.courierCost += (lc.courierCharge || 0) * it.qty
+          p.goodsCost += (lc.costPrice || 0) * it.qty; p.courierCost += share
         } else {
-          p.returned += it.qty; p.returnsLoss += RETURN_TRIPS * (lc.courierCharge || 0) * it.qty
-          if (lc.courierCharge) p.returnCharge = lc.courierCharge // per unit, at order time
+          p.returned += it.qty; p.returnsLoss += share
         }
         products.set(it.name, p)
-      }
+      })
       if (kind === 'returned') returnsList.push({
-        orderNo: o.orderNo, createdAt: o.createdAt, customer: o.customerName || o.shippingAddress?.name || '', total: o.total,
-        loss: RETURN_TRIPS * (c.courierCost || 0), units: o.items.reduce((n, i) => n + (i.qty || 0), 0),
-        items: o.items.map((i) => `${i.name} × ${i.qty}`).join(', '),
-        lines: o.items.map((i) => { const lc = lineCost(c, i); return { name: i.name, qty: i.qty, charge: lc?.courierCharge || 0, loss: RETURN_TRIPS * (lc?.courierCharge || 0) * i.qty } }),
+        id: String(o._id), orderNo: o.orderNo, createdAt: o.createdAt, customer: o.customerName || o.shippingAddress?.name || '', total: o.total,
+        loss: courier, estimate: c.courierCost || 0, actual: c.courierActual ?? null, weight: c.weight || 0, weightGuessed: !!c.weightGuessed,
+        units: o.items.reduce((n, i) => n + (i.qty || 0), 0),
+        items: o.items.map((i) => `${i.name}${i.size ? ` (${i.size})` : ''} × ${i.qty}`).join(', '),
       })
     }
     const finish = (t) => { t.gross = t.sales + t.fees - t.goodsCost - t.courierCost; t.net = t.gross - t.returnsLoss; return t }
     finish(totals)
-    const productRows = [...products.values()].map((p) => ({ ...p, profit: p.sales - p.goodsCost - p.courierCost - p.returnsLoss }))
+    const r2 = (n) => Math.round(n * 100) / 100
+    const productRows = [...products.values()].map((p) => ({ ...p, courierCost: r2(p.courierCost), returnsLoss: r2(p.returnsLoss), profit: r2(p.sales - p.goodsCost - p.courierCost - p.returnsLoss) }))
       .sort((a, b) => a.profit - b.profit)
     await withImages([{ items: productRows }])
     res.json({
@@ -519,7 +601,7 @@ router.get(
       totals, pending, cancelled,
       margin: totals.sales + totals.fees ? +((totals.net / (totals.sales + totals.fees)) * 100).toFixed(1) : 0,
       series: [...buckets.entries()].map(([date, b]) => ({ date, ...finish(b) })),
-      products: productRows, returns: returnsList.slice(0, 300), returnTrips: RETURN_TRIPS,
+      products: productRows, returns: returnsList.slice(0, 300), courierBasis: 'order',
       missingOrders, estimated,
     })
   })
