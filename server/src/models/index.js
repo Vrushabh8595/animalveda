@@ -326,6 +326,7 @@ const settingsSchema = new Schema(
     codMaxAmount: { type: Number, default: 5000 },
     shippingFee: { type: Number, default: 59 },
     freeShipAbove: { type: Number, default: 999 },
+    authorLoginKey: { type: String, select: false }, // secret part of the author sign-in link
   },
   { timestamps: true }
 )
