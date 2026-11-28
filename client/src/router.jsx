@@ -1,46 +1,76 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import Layout from './components/Layout'
+import RouteError from './components/RouteError'
 import { useAuth } from './store/auth'
 
 import Home from './pages/Home'
 import Shop from './pages/Shop'
 import Product from './pages/Product'
 import Cart from './pages/Cart'
-import Wishlist from './pages/Wishlist'
-import Checkout from './pages/Checkout'
-import OrderSuccess from './pages/OrderSuccess'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import Policy from './pages/Policy'
-import Request from './pages/Request'
-import AuthComplete, { SsoCallback } from './pages/AuthComplete'
 import NotFound from './pages/NotFound'
 
-import AccountLayout from './pages/account/AccountLayout'
-import MyOrders from './pages/account/MyOrders'
-import OrderDetail from './pages/account/OrderDetail'
-import Profile from './pages/account/Profile'
-import AccountNotifications from './pages/account/Notifications'
+// Speed (Core Web Vitals): only the main shopping pages above are in the first
+// download. Every other page is fetched when it is opened, so the home page
+// loads less JavaScript. Google sign-in (Clerk) only loads on sign-in pages.
+function PageLoading() {
+  return <div className="min-h-[50vh] grid place-items-center"><span className="w-9 h-9 rounded-full border-4 border-brand-100 border-t-brand-500 animate-spin" aria-label="Loading" /></div>
+}
+// After a new release, an old open tab may ask for a file that no longer exists:
+// reload once to get the new version instead of showing an error.
+const load = (fn) => () => fn().catch((e) => {
+  try {
+    if (!sessionStorage.getItem('av-chunk-reload')) { sessionStorage.setItem('av-chunk-reload', '1'); window.location.reload(); return new Promise(() => {}) }
+  } catch { /* ignore */ }
+  throw e
+})
+const page = (fn, pick = 'default') => {
+  const C = lazy(load(() => fn().then((m) => ({ default: m[pick] }))))
+  const Page = (props) => <Suspense fallback={<PageLoading />}><C {...props} /></Suspense>
+  return Page
+}
+// Pages with "Continue with Google": load Clerk together with the page
+const clerkPage = (fn, pick = 'default') => page(() => Promise.all([fn(), import('./components/WithClerk')]).then(([m, w]) => {
+  const P = m[pick]; const W = w.default
+  return { default: (props) => <W><P {...props} /></W> }
+}))
+try { sessionStorage.removeItem('av-chunk-reload') } catch { /* ignore */ }
 
-import AdminLayout from './pages/admin/AdminLayout'
-import AdminOverview from './pages/admin/Overview'
-import AdminOrders from './pages/admin/Orders'
-import AdminProducts from './pages/admin/Products'
-import AdminRequests from './pages/admin/Requests'
-import AdminReviews from './pages/admin/Reviews'
-import AdminUsers from './pages/admin/Users'
-import AdminUserDetail from './pages/admin/UserDetail'
-import AdminTraffic from './pages/admin/Traffic'
-import AdminProfit from './pages/admin/Profit'
-import AdminBlog from './pages/admin/Blog'
-import AdminBlogPost from './pages/admin/BlogPost'
-import BlogList from './pages/blog/BlogList'
-import BlogPost from './pages/blog/BlogPost'
-import AuthorLayout from './pages/author/AuthorLayout'
-import AuthorHome from './pages/author/AuthorHome'
-import AuthorPost from './pages/author/AuthorPost'
-import AuthorLogin from './pages/author/AuthorLogin'
-import MyReviews from './pages/account/MyReviews'
+const Wishlist = page(() => import('./pages/Wishlist'))
+const Checkout = page(() => import('./pages/Checkout'))
+const OrderSuccess = page(() => import('./pages/OrderSuccess'))
+const Login = clerkPage(() => import('./pages/Login'))
+const Register = clerkPage(() => import('./pages/Register'))
+const Policy = page(() => import('./pages/Policy'))
+const Request = page(() => import('./pages/Request'))
+const AuthComplete = clerkPage(() => import('./pages/AuthComplete'))
+const SsoCallback = clerkPage(() => import('./pages/AuthComplete'), 'SsoCallback')
+
+const AccountLayout = page(() => import('./pages/account/AccountLayout'))
+const MyOrders = page(() => import('./pages/account/MyOrders'))
+const OrderDetail = page(() => import('./pages/account/OrderDetail'))
+const Profile = page(() => import('./pages/account/Profile'))
+const AccountNotifications = page(() => import('./pages/account/Notifications'))
+const MyReviews = page(() => import('./pages/account/MyReviews'))
+
+const AdminLayout = page(() => import('./pages/admin/AdminLayout'))
+const AdminOverview = page(() => import('./pages/admin/Overview'))
+const AdminOrders = page(() => import('./pages/admin/Orders'))
+const AdminProducts = page(() => import('./pages/admin/Products'))
+const AdminRequests = page(() => import('./pages/admin/Requests'))
+const AdminReviews = page(() => import('./pages/admin/Reviews'))
+const AdminUsers = page(() => import('./pages/admin/Users'))
+const AdminUserDetail = page(() => import('./pages/admin/UserDetail'))
+const AdminTraffic = page(() => import('./pages/admin/Traffic'))
+const AdminProfit = page(() => import('./pages/admin/Profit'))
+const AdminBlog = page(() => import('./pages/admin/Blog'))
+const AdminBlogPost = page(() => import('./pages/admin/BlogPost'))
+const BlogList = page(() => import('./pages/blog/BlogList'))
+const BlogPost = page(() => import('./pages/blog/BlogPost'))
+const AuthorLayout = page(() => import('./pages/author/AuthorLayout'))
+const AuthorHome = page(() => import('./pages/author/AuthorHome'))
+const AuthorPost = page(() => import('./pages/author/AuthorPost'))
+const AuthorLogin = page(() => import('./pages/author/AuthorLogin'))
 
 function Protected({ children, role, loginPath = '/login' }) {
   const user = useAuth((s) => s.user)
@@ -72,6 +102,7 @@ function LegacyPolicy() {
 export const router = createBrowserRouter([
   {
     element: <Layout />,
+    errorElement: <RouteError />,
     children: [
       { path: '/', element: <Home /> },
       { path: '/products', element: <Shop /> },
@@ -114,6 +145,7 @@ export const router = createBrowserRouter([
   {
     path: '/admin',
     element: <Protected role="admin"><AdminLayout /></Protected>,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <AdminOverview /> },
       { path: 'orders', element: <AdminOrders /> },
@@ -129,10 +161,11 @@ export const router = createBrowserRouter([
     ],
   },
   // Private author sign-in link; the key is checked by the server (old /author/login is gone)
-  { path: '/author/access/:key', element: <AuthorLogin /> },
+  { path: '/author/access/:key', element: <AuthorLogin />, errorElement: <RouteError /> },
   {
     path: '/author',
     element: <Protected role={['author', 'admin']} loginPath="/"><AuthorLayout /></Protected>,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <AuthorHome /> },
       { path: 'posts/:id', element: <AuthorPost /> },
