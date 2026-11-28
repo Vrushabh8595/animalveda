@@ -18,7 +18,7 @@ import requestRoutes from './routes/requests.js'
 import storeRoutes from './routes/store.js'
 import notificationRoutes from './routes/notifications.js'
 import reviewRoutes from './routes/reviews.js'
-import { seedDummyCosts } from './utils/costs.js'
+import { seedDummyCosts, upgradeOrderCosts } from './utils/costs.js'
 import blogRoutes from './routes/blog.js'
 import authorRoutes from './routes/author.js'
 import adminBlogRoutes from './routes/adminBlog.js'
@@ -85,6 +85,7 @@ connectDB(process.env.MONGO_URI)
     server.headersTimeout = 20_000
   })
   .then(() => seedDummyCosts()) // one-time sample costs for older products
+  .then(() => upgradeOrderCosts()) // courier: one charge per order (older snapshots were per unit)
   .catch((err) => {
     console.error('Failed to start:', err.message)
     process.exit(1)
