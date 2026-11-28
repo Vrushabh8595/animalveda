@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import { IndianRupee, Package, Truck, Undo2, TrendingUp, TrendingDown, Percent, Clock, AlertTriangle, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react'
+import { IndianRupee, Package, Truck, Undo2, TrendingUp, TrendingDown, Percent, Clock, AlertTriangle, RefreshCw, ChevronLeft, ChevronRight, BarChart3 } from 'lucide-react'
+import { ReturnLoss, CourierCharges } from './ProfitTabs'
 import { api } from '@/lib/api'
 import { inr } from '@/lib/format'
 import { PageHead, Stat, Panel, Loading, ErrorBox, fmtNum, fmtDate, ItemImg } from './ui'
 
+const TABS = [['overview', 'Overview', BarChart3], ['returns', 'Return loss', Undo2], ['courier', 'Courier charges', Truck]]
 const PERIODS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['custom', 'Custom']]
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 const shift = (iso, period, dir) => {
@@ -22,6 +24,9 @@ const label = (iso, by) => by === 'month'
 const signed = (n) => (n < 0 ? '−' + inr(-n) : inr(n))
 
 export default function Profit() {
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'overview'
+  const pickTab = (k) => setParams(k === 'overview' ? {} : { tab: k }, { replace: true })
   const [period, setPeriod] = useState('month')
   const [date, setDate] = useState(today)
   const [from, setFrom] = useState(() => shift(today(), 'month', -1))
@@ -37,8 +42,18 @@ export default function Profit() {
   return (
     <div>
       <PageHead title="Profit & loss" sub="Only you can see this. Costs come from the cost price and courier charge on each product."
-        right={<button onClick={() => q.refetch()} className="btn-ghost !py-2 !px-3.5 text-sm"><RefreshCw size={15} className={q.isFetching ? 'animate-spin' : ''} /> Refresh</button>} />
+        right={tab !== 'courier' && <button onClick={() => q.refetch()} className="btn-ghost !py-2 !px-3.5 text-sm"><RefreshCw size={15} className={q.isFetching ? 'animate-spin' : ''} /> Refresh</button>} />
 
+      <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Profit & loss sections">
+        {TABS.map(([k, l, Icon]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => pickTab(k)}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold border transition ${tab === k ? 'bg-ink-900 text-white border-ink-900' : 'bg-white border-ink-200 text-ink-700 hover:border-ink-400'}`}>
+            <Icon size={15} /> {l}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'courier' ? <CourierCharges /> : (<>
       {/* Period picker */}
       <div className="card p-3 sm:p-4 mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex rounded-xl bg-sand-100 p-1" role="tablist" aria-label="Period">
@@ -63,7 +78,9 @@ export default function Profit() {
         {d && <p className="text-sm font-semibold text-ink-500 sm:ml-auto">{rangeText}</p>}
       </div>
 
-      {q.isLoading ? <Loading label="Working out your profit…" /> : q.isError ? <ErrorBox error={q.error} /> : (
+      {q.isLoading ? <Loading label="Working out your profit…" /> : q.isError ? <ErrorBox error={q.error} /> : tab === 'returns' ? (
+        <div className={q.isFetching ? 'opacity-70 transition-opacity' : ''}><ReturnLoss d={d} rangeText={rangeText} /></div>
+      ) : (
         <div className={q.isFetching ? 'opacity-70 transition-opacity' : ''}>
           {/* Headline */}
           <div className={`card p-5 sm:p-6 mb-4 flex flex-wrap items-center gap-4 ${t.net < 0 ? 'ring-2 ring-red-200' : 'ring-2 ring-green-200'}`}>
@@ -91,7 +108,7 @@ export default function Profit() {
             <Stat icon={IndianRupee} tone="green" label="Sales (completed orders)" value={inr(t.sales + t.fees)} hint={`${inr(t.sales)} products + ${inr(t.fees)} delivery/COD fees`} />
             <Stat icon={Package} tone="navy" label="Stock cost (what you paid)" value={inr(t.goodsCost)} hint={`${fmtNum(t.orders)} orders`} />
             <Stat icon={Truck} tone="blue" label="Courier charges" value={inr(t.courierCost)} hint="Delivered orders, one way" />
-            <Stat icon={Undo2} tone="red" label="Loss from returns" value={inr(t.returnsLoss)} hint={`${fmtNum(t.returns)} returned · courier both ways`} />
+            <Stat icon={Undo2} tone="red" label="Loss from returns" value={inr(t.returnsLoss)} hint={`${fmtNum(t.returns)} returned · courier charge × units`} />
             <Stat icon={TrendingUp} tone="green" label="Gross profit (before returns)" value={signed(t.gross)} hint="Sales − stock − courier" />
             <Stat icon={Percent} tone="violet" label="Net margin" value={`${d.margin}%`} hint="Net profit ÷ sales" />
             <Stat icon={Clock} tone="amber" label="Pending orders" value={fmtNum(d.pending.orders)} hint={`${inr(d.pending.value)} not counted yet`} />
@@ -130,7 +147,7 @@ export default function Profit() {
             )}
           </Panel>
 
-          <Panel title={`Returned orders (${d.returns.length})`} className="mt-4" right={<span className="text-xs text-ink-500">Loss = courier charge × 2</span>}>
+          <Panel title={`Returned orders (${d.returns.length})`} className="mt-4" right={<button onClick={() => pickTab('returns')} className="text-xs font-bold text-brand-700 hover:underline">See return loss details →</button>}>
             {d.returns.length === 0 ? <p className="text-sm text-ink-500 py-6 text-center">No returns in this period. 🎉</p> : (
               <ul className="divide-y divide-ink-100 -my-1">
                 {d.returns.map((r) => (
@@ -150,6 +167,7 @@ export default function Profit() {
           </Panel>
         </div>
       )}
+      </>)}
     </div>
   )
 }

@@ -274,7 +274,7 @@ function ProductForm({ initial, categories, saving, error, onCancel, onSave, onC
                 <input type="number" min="0" value={f.courierCharge ?? ''} onChange={(e) => { set('courierCharge', e.target.value); fe.clear('courierCharge') }}
                   className={`w-full mt-0.5 border rounded-lg px-2.5 py-2 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 bg-white ${fe.errors.courierCharge ? 'border-red-400 ring-2 ring-red-100' : 'border-ink-200'}`} />
               </label>
-              <p className="text-xs text-sky-900/80 leading-relaxed">What you pay the courier to send one unit. A return costs this twice (there and back), which shows as return loss on the Profit &amp; loss page.</p>
+              <p className="text-xs text-sky-900/80 leading-relaxed">What you pay the courier to send one unit. If the order is returned, this charge is lost for each unit, which shows as return loss on the Profit &amp; loss page. You can also change all products’ charges at once in Profit &amp; loss → Courier charges.</p>
             </div>
           </div>
 
