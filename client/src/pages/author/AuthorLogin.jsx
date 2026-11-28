@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AlertCircle, PenLine } from 'lucide-react'
 import Logo from '@/components/Logo'
 import { useAuth, warmUpApi } from '@/store/auth'
 import { Field, useFieldErrors, errorFeedback, isEmail } from '@/components/FormField'
 
-// /author/login: the one sign-in page for all blog authors (email + password from the admin)
+// /author/access/<key>: the private sign-in link for all blog authors (email +
+// password from the admin). The server refuses author sign-ins without the key.
+export const AUTHOR_LINK_KEY = 'animalveda-author-link'
 const CAN_WRITE = ['author', 'admin']
 
 export default function AuthorLogin() {
@@ -13,6 +15,7 @@ export default function AuthorLogin() {
   const logout = useAuth((s) => s.logout)
   const signedIn = useAuth((s) => s.user)
   const nav = useNavigate()
+  const { key = '' } = useParams()
   useEffect(() => { warmUpApi() }, [])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -29,13 +32,14 @@ export default function AuthorLogin() {
     })) return
     setBusy(true)
     try {
-      const user = await login({ email, password })
+      const user = await login({ email, password, authorKey: key })
       if (!CAN_WRITE.includes(user?.role)) {
         await logout()
         setErr('This login is only for blog authors. Customers can log in from the shop.')
         errorFeedback()
         return
       }
+      try { localStorage.setItem(AUTHOR_LINK_KEY, `/author/access/${key}`) } catch { /* ignore */ } // so logging out returns here
       nav('/author', { replace: true })
     } catch (e2) {
       const m = e2.message || ''
