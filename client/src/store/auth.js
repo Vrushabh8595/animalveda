@@ -95,13 +95,13 @@ export const useAuth = create((set, get) => {
       if (mine === seq) set({ ready: true })
     },
 
-    async login({ email, password }) {
-      const { user, token } = await api.post('/auth/login', { email, password })
+    async login({ email, password, authorKey }) {
+      const { user, token } = await api.post('/auth/login', { email, password, ...(authorKey ? { authorKey } : {}) })
       return signedIn(user, token)
     },
 
-    async register({ name, email, phone, password }) {
-      const { user, token } = await api.post('/auth/register', { name, email, phone, password })
+    async register({ name, email, phone, password, website }) {
+      const { user, token } = await api.post('/auth/register', { name, email, phone, password, ...(website ? { website } : {}) })
       return signedIn(user, token)
     },
 
