@@ -128,10 +128,11 @@ export const router = createBrowserRouter([
       { path: 'blog/posts/:id', element: <AdminBlogPost /> },
     ],
   },
-  { path: '/author/login', element: <AuthorLogin /> },
+  // Private author sign-in link; the key is checked by the server (old /author/login is gone)
+  { path: '/author/access/:key', element: <AuthorLogin /> },
   {
     path: '/author',
-    element: <Protected role={['author', 'admin']} loginPath="/author/login"><AuthorLayout /></Protected>,
+    element: <Protected role={['author', 'admin']} loginPath="/"><AuthorLayout /></Protected>,
     children: [
       { index: true, element: <AuthorHome /> },
       { path: 'posts/:id', element: <AuthorPost /> },
