@@ -27,18 +27,20 @@ async function run() {
   // dashboard would otherwise be baked into the bcrypt hash and silently
   // break login (the stored hash would never match the clean typed password).
   const email = (process.env.ADMIN_EMAIL || 'admin@pawstore.in').trim()
-  const rawPassword = process.env.ADMIN_PASSWORD || 'admin123'
-  console.log(
-    'ADMIN seed. Email len ' + email.length +
-    ', password raw len ' + rawPassword.length +
-    ', trimmed len ' + rawPassword.trim().length
-  )
-  const passwordHash = await bcrypt.hash(rawPassword.trim(), 10)
-  await User.findOneAndUpdate(
-    { email },
-    { name: process.env.ADMIN_NAME || 'Store Admin', email, passwordHash, role: 'admin' },
-    { upsert: true, new: true }
-  )
+  // No built-in default password: without ADMIN_PASSWORD the admin step is
+  // skipped (never created with a guessable password). The build still succeeds.
+  const rawPassword = (process.env.ADMIN_PASSWORD || '').trim()
+  if (!rawPassword) {
+    console.warn('ADMIN_PASSWORD is not set - admin account left unchanged')
+  } else {
+    if (rawPassword.length < 12) console.warn('ADMIN_PASSWORD is shorter than 12 characters - please use a longer one')
+    const passwordHash = await bcrypt.hash(rawPassword, 10)
+    await User.findOneAndUpdate(
+      { email },
+      { name: process.env.ADMIN_NAME || 'Store Admin', email, passwordHash, role: 'admin' },
+      { upsert: true, new: true }
+    )
+  }
 
   await Settings.findOneAndUpdate(
     { key: 'global' },
@@ -46,7 +48,7 @@ async function run() {
     { upsert: true }
   )
 
-  console.log('Admin ensured (' + email + '), settings ensured')
+  console.log('Seed done, settings ensured')
   await mongoose.disconnect()
 }
 
