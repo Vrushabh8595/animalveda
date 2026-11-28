@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import mongoose from 'mongoose'
-import { Product, Category, Order, Settings, ProductRequest, User, PageView, Presence, Notification, Review, OrderCost } from '../models/index.js'
+import { Product, Category, Order, Settings, ProductRequest, User, PageView, Presence, Notification, Review, OrderCost, ProductCost } from '../models/index.js'
 import { splitCosts, saveCosts, withCosts, costMap, costOfItems } from '../utils/costs.js'
 import { authenticate, requireAdmin } from '../middleware/auth.js'
 import { asyncHandler, validate } from '../middleware/error.js'
@@ -373,10 +373,44 @@ router.patch(
   })
 )
 
+/* ----------------------------- Courier charges ----------------------------- */
+// One list to see and change every product's courier charge (per unit, one way).
+// New orders use the new charge; past orders keep the charge they were placed with.
+router.get(
+  '/courier-charges',
+  asyncHandler(async (req, res) => {
+    const items = await Product.find({ isActive: { $ne: false } }).select('name slug images category variants.price').sort({ name: 1 }).limit(1000).lean()
+    const map = await costMap(items.map((p) => p._id))
+    res.json({
+      items: items.map((p) => {
+        const c = map.get(String(p._id))
+        return { id: String(p._id), name: p.name, image: p.images?.[0] || '', category: p.category, price: p.variants?.[0]?.price ?? null, courierCharge: c ? c.courierCharge : null, sample: !!c?.dummy }
+      }),
+    })
+  })
+)
+router.patch(
+  '/courier-charges',
+  validate(z.object({
+    items: z.array(z.object({ id: z.string().regex(/^[a-f\d]{24}$/i), courierCharge: z.number().min(0).max(100000) }).strict()).min(1).max(1000),
+  }).strict()),
+  asyncHandler(async (req, res) => {
+    const ids = req.body.items.map((i) => i.id)
+    const known = new Set((await Product.find({ _id: { $in: ids } }).select('_id').lean()).map((p) => String(p._id)))
+    const ops = req.body.items.filter((i) => known.has(i.id)).map((i) => ({
+      updateOne: { filter: { product: i.id }, update: { $set: { courierCharge: Math.round(i.courierCharge * 100) / 100 } }, upsert: true },
+    }))
+    if (ops.length) await ProductCost.bulkWrite(ops)
+    res.json({ ok: true, updated: ops.length })
+  })
+)
+
 /* ------------------------------ Profit & loss ------------------------------ */
 // Successful orders: what the customer paid minus what we paid (stock + courier).
-// Returned orders: the courier was paid twice (there and back) for nothing, the
-// stock comes back. Pending orders are shown separately until they complete.
+// Returned orders: the courier charge paid for each returned unit is lost
+// (product ₹100, courier ₹10 → ₹10 lost per returned unit); the stock comes back.
+// Pending orders are shown separately until they complete.
+const RETURN_TRIPS = 1 // courier charges lost per returned unit
 const ymd = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 const istMidnight = (s) => new Date(`${s}T00:00:00+05:30`)
 const addDays = (s, n) => ymd(istMidnight(s).getTime() + n * DAY + 6 * 60 * 60 * 1000)
@@ -452,22 +486,28 @@ router.get(
           t.courierCost += c.courierCost || 0
         } else {
           t.returns++
-          t.returnsLoss += 2 * (c.courierCost || 0)
+          t.returnsLoss += RETURN_TRIPS * (c.courierCost || 0)
         }
       }
       buckets.set(key, b)
       for (const it of o.items) {
         const lc = lineCost(c, it) || { costPrice: 0, courierCharge: 0 }
-        const p = products.get(it.name) || { name: it.name, product: it.product, image: it.image, qty: 0, sales: 0, goodsCost: 0, courierCost: 0, returned: 0, returnsLoss: 0 }
+        const p = products.get(it.name) || { name: it.name, product: it.product, image: it.image, qty: 0, sales: 0, goodsCost: 0, courierCost: 0, returned: 0, returnsLoss: 0, returnCharge: 0 }
         if (kind === 'success') {
           p.qty += it.qty; p.sales += it.price * it.qty
           p.goodsCost += (lc.costPrice || 0) * it.qty; p.courierCost += (lc.courierCharge || 0) * it.qty
         } else {
-          p.returned += it.qty; p.returnsLoss += 2 * (lc.courierCharge || 0) * it.qty
+          p.returned += it.qty; p.returnsLoss += RETURN_TRIPS * (lc.courierCharge || 0) * it.qty
+          if (lc.courierCharge) p.returnCharge = lc.courierCharge // per unit, at order time
         }
         products.set(it.name, p)
       }
-      if (kind === 'returned') returnsList.push({ orderNo: o.orderNo, createdAt: o.createdAt, customer: o.customerName || o.shippingAddress?.name || '', total: o.total, loss: 2 * (c.courierCost || 0), items: o.items.map((i) => `${i.name} × ${i.qty}`).join(', ') })
+      if (kind === 'returned') returnsList.push({
+        orderNo: o.orderNo, createdAt: o.createdAt, customer: o.customerName || o.shippingAddress?.name || '', total: o.total,
+        loss: RETURN_TRIPS * (c.courierCost || 0), units: o.items.reduce((n, i) => n + (i.qty || 0), 0),
+        items: o.items.map((i) => `${i.name} × ${i.qty}`).join(', '),
+        lines: o.items.map((i) => { const lc = lineCost(c, i); return { name: i.name, qty: i.qty, charge: lc?.courierCharge || 0, loss: RETURN_TRIPS * (lc?.courierCharge || 0) * i.qty } }),
+      })
     }
     const finish = (t) => { t.gross = t.sales + t.fees - t.goodsCost - t.courierCost; t.net = t.gross - t.returnsLoss; return t }
     finish(totals)
@@ -479,7 +519,7 @@ router.get(
       totals, pending, cancelled,
       margin: totals.sales + totals.fees ? +((totals.net / (totals.sales + totals.fees)) * 100).toFixed(1) : 0,
       series: [...buckets.entries()].map(([date, b]) => ({ date, ...finish(b) })),
-      products: productRows, returns: returnsList.slice(0, 100),
+      products: productRows, returns: returnsList.slice(0, 300), returnTrips: RETURN_TRIPS,
       missingOrders, estimated,
     })
   })
