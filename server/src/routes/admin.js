@@ -497,10 +497,21 @@ router.post('/categories', asyncHandler(async (req, res) => res.status(201).json
 
 /* -------------------------------- Settings -------------------------------- */
 router.get('/settings', asyncHandler(async (req, res) => res.json(await Settings.findOne({ key: 'global' }))))
+// Only these store settings can be changed here (never the author link key etc.)
+const settingsSchema = z.object({
+  upiId: z.string().trim().regex(/^[\w.-]{2,64}@[A-Za-z]{2,32}$/, 'Enter a valid UPI ID').optional(),
+  payeeName: z.string().trim().min(2).max(80).optional(),
+  codEnabled: z.boolean().optional(),
+  codFee: z.number().int().min(0).max(1000).optional(),
+  codMaxAmount: z.number().int().min(0).max(1_000_000).optional(),
+  shippingFee: z.number().int().min(0).max(1000).optional(),
+  freeShipAbove: z.number().int().min(0).max(1_000_000).optional(),
+}).strict()
 router.patch(
   '/settings',
+  validate(settingsSchema),
   asyncHandler(async (req, res) => {
-    const s = await Settings.findOneAndUpdate({ key: 'global' }, req.body, { new: true, upsert: true })
+    const s = await Settings.findOneAndUpdate({ key: 'global' }, { $set: req.body }, { new: true, upsert: true })
     res.json(s)
   })
 )

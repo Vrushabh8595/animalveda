@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { BlogPost, BlogCategory, User, Notification } from '../models/index.js'
 import { authenticate, requireAdmin } from '../middleware/auth.js'
 import { asyncHandler, validate } from '../middleware/error.js'
+import { getAuthorKey, rotateAuthorKey } from '../utils/authorKey.js'
 import { postSchema, readyErrors, applyFields, uniqueSlug, CARD, saveImage, ensureAuthorSlug, getCategories, addCategory, checkCategory, clearCategoryCache } from '../utils/blog.js'
 
 // Admin: blog authors and post approval. Nothing goes live without this.
@@ -13,6 +14,10 @@ router.use(authenticate, requireAdmin)
 const oid = (id) => mongoose.isValidObjectId(id)
 
 /* -------------------------------- Categories ------------------------------- */
+// The private author sign-in link (admin only) and replacing it
+router.get('/author-login', asyncHandler(async (req, res) => { res.json({ key: await getAuthorKey() }) }))
+router.post('/author-login/rotate', asyncHandler(async (req, res) => { res.json({ key: await rotateAuthorKey() }) }))
+
 router.get('/categories', asyncHandler(async (req, res) => {
   const [cats, counts] = await Promise.all([getCategories(), BlogPost.aggregate([{ $group: { _id: '$category', n: { $sum: 1 } } }])])
   res.json({ categories: cats.map((c) => ({ ...c, posts: counts.find((x) => x._id === c.slug)?.n || 0 })) })

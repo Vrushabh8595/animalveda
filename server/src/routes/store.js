@@ -4,9 +4,10 @@ import { Product, Order, Settings, PageView, Presence, User } from '../models/in
 import { optionalAuth } from '../middleware/optionalAuth.js'
 import { asyncHandler, validate } from '../middleware/error.js'
 import { notifyNewOrder } from '../utils/notify.js'
-import { orderLimiter, trackLimiter } from '../middleware/security.js'
+import { orderLimiter, trackLimiter, honeypot } from '../middleware/security.js'
 import { recordOrderCost } from '../utils/costs.js'
 import { evaluateCoupon } from '../utils/coupons.js'
+import { textField, mobileField, pincodeField, NAME_RX, LINE_RX, PLACE_RX } from '../utils/profile.js'
 
 export const BLOCKED_MSG = 'Your account has been blocked, so you can’t place orders right now. Please contact our support team to get unblocked and keep shopping with AnimalVeda.'
 
@@ -21,13 +22,13 @@ const genOrderNo = () => 'AV' + Date.now().toString().slice(-7) + Math.floor(Mat
 const orderSchema = z.object({
   items: z.array(z.object({ slug: z.string().max(160), sku: z.string().max(60), qty: z.number().int().min(1).max(MAX_PER_PRODUCT) })).min(1).max(40),
   address: z.object({
-    name: z.string().trim().min(2).max(80),
-    phone: z.string().regex(/^\d{10}$/),
-    line1: z.string().trim().min(3).max(240),
-    city: z.string().trim().min(2).max(80),
-    state: z.string().trim().max(80).optional().default(''),
-    pincode: z.string().regex(/^\d{6}$/),
-  }),
+    name: textField('Name', NAME_RX, 2, 80, 'Use letters only for the name'),
+    phone: mobileField,
+    line1: textField('Address', LINE_RX, 5, 250, 'Use letters, numbers and , . / # - only'),
+    city: textField('City', PLACE_RX, 2, 80, 'Use letters only for the city'),
+    state: textField('State', PLACE_RX, 2, 80, 'Use letters only for the state'),
+    pincode: pincodeField,
+  }).strict(),
   paymentMethod: z.enum(['UPI_MANUAL', 'COD']),
   utr: z.string().regex(/^\d{12}$/).optional(),
   email: z.string().trim().toLowerCase().email().max(120).optional(),
@@ -37,6 +38,7 @@ const orderSchema = z.object({
 router.post(
   '/orders',
   orderLimiter,
+  honeypot(),
   validate(orderSchema),
   asyncHandler(async (req, res) => {
     const { items, address, paymentMethod, utr, email, coupon: couponCode } = req.body

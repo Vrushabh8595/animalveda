@@ -10,7 +10,8 @@ import { asyncHandler, validate } from '../middleware/error.js'
 
 const router = Router()
 
-import { loginLimiter, registerLimiter, profileLimiter, emailChangeLimiter } from '../middleware/security.js'
+import { loginLimiter, registerLimiter, profileLimiter, emailChangeLimiter, honeypot } from '../middleware/security.js'
+import { checkAuthorKey } from '../utils/authorKey.js'
 import { profileSchema, publicUser, nameField, savedAddressSchema, MAX_ADDRESSES, defaultAddress } from '../utils/profile.js'
 import { fetchGooglePhoto, isAllowedPhotoUrl } from '../utils/googlePhoto.js'
 import { sendMail, mailEnabled } from '../utils/mailer.js'
@@ -44,11 +45,12 @@ const registerSchema = z.object({
   password: z.string().min(8, 'Use at least 8 characters').max(128)
     .regex(/[A-Za-z]/, 'Include at least one letter').regex(/\d/, 'Include at least one number'),
 })
-const loginSchema = z.object({ email, password: z.string().min(1).max(128) })
+const loginSchema = z.object({ email, password: z.string().min(1).max(128), authorKey: z.string().max(64).optional() })
 
 router.post(
   '/register',
   registerLimiter,
+  honeypot(),
   validate(registerSchema),
   asyncHandler(async (req, res) => {
     const { name, email, phone, password } = req.body
@@ -69,6 +71,8 @@ router.post(
     const user = await User.findOne({ email })
     const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH)
     if (!user || !ok) return res.status(401).json({ message: 'Invalid email or password' })
+    // Authors may only sign in from their private author link (same reply as a wrong password)
+    if (user.role === 'author' && !(await checkAuthorKey(req.body.authorKey))) return res.status(401).json({ message: 'Invalid email or password' })
     res.cookie('token', signToken(user), cookieOptions())
     res.json({ user: publicUser(user), token: signToken(user) })
   })
@@ -102,6 +106,7 @@ router.post(
       }
     }
     if (user?.role === 'admin') return res.status(403).json({ message: 'Admins must sign in with email and password.' })
+    if (user?.role === 'author') return res.status(403).json({ message: 'Please sign in with your email and password.' })
     if (!user) {
       const name = (claims.name && !String(claims.name).includes('{{') ? String(claims.name) : email.split('@')[0]).slice(0, 80)
       const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), BCRYPT_ROUNDS) // unusable random password
