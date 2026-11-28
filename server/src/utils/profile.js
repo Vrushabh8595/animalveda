@@ -18,6 +18,14 @@ const text = (label, re, min, max, msg) =>
     .refine((v) => NO_CTRL.test(v) && !SUSPICIOUS.test(v), `${label} contains characters that aren’t allowed`)
     .refine((v) => re.test(v), msg)
 
+// Reusable checked text fields (same allow-lists as the profile)
+export const LINE_RX = /^[\p{L}\p{M}\p{N} ,./#()&'’:-]+$/u
+export const PLACE_RX = /^[\p{L}\p{M} .&'-]+$/u
+export const NAME_RX = /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u
+export const textField = text
+export const mobileField = z.string().trim().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number')
+export const pincodeField = z.string().trim().regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit pincode')
+
 export const nameField = text('Name', /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u, 2, 60, 'Use letters only for your name')
 export const phoneField = z.string().trim().regex(/^([6-9]\d{9})?$/, 'Enter a valid 10-digit mobile number')
 

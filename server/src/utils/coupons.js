@@ -26,7 +26,7 @@ export async function evaluateCoupon({ code, subtotal, user, email, phone }) {
   const c = COUPONS[clean(code)]
   if (!c) return { error: 'This coupon code isn’t valid.' }
   if (c.firstOrderOnly && (await hasOrdered({ user, email, phone })))
-    return { error: `${c.code} is only for your first order.` }
+    return { error: `${c.code} works only on a customer’s first order. This account, email or phone number already has an order with us, so the code can’t be used again.` }
   const discount = Math.round((Math.max(0, Number(subtotal) || 0) * c.percent) / 100)
   return { coupon: { code: c.code, percent: c.percent, discount, label: c.label } }
 }
