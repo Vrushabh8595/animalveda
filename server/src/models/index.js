@@ -144,6 +144,15 @@ const orderSchema = new Schema(
       default: 'Pending Verification',
     },
     statusHistory: [{ status: String, note: String, at: { type: Date, default: Date.now } }],
+    // Customer-raised return request. The admin approves it by marking the order Returned.
+    returnRequest: {
+      status: { type: String, enum: ['Requested', 'Approved', 'Declined'] },
+      reason: String,
+      details: String,
+      note: String, // admin note shown to the customer
+      requestedAt: Date,
+      resolvedAt: Date,
+    },
   },
   { timestamps: true }
 )
