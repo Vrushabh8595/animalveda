@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { LayoutDashboard, ShoppingBag, Package, LogOut, Store, Inbox, Users, BarChart3, Menu, X, Star, Wallet, PenLine } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Package, LogOut, Store, Inbox, Users, BarChart3, Menu, X, Star, Wallet, PenLine, ShieldBan } from 'lucide-react'
 import { useAuth } from '@/store/auth'
 import { api } from '@/lib/api'
 import Logo from '@/components/Logo'
@@ -18,6 +18,7 @@ const NAV = [
   ['/admin/blog', 'Blog', PenLine],
   ['/admin/reviews', 'Reviews', Star],
   ['/admin/requests', 'Requests', Inbox],
+  ['/admin/blocked-ips', 'Blocked IPs', ShieldBan],
 ]
 
 export default function AdminLayout() {
