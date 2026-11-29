@@ -138,7 +138,7 @@ export default function Request() {
     setBusy(false)
     playSound('success')
     haptic([30, 50, 30, 50, 70])
-    setDone({ ref })
+    setDone({ ref, phone: String(f.phone || '').replace(/\D/g, '').slice(-10) })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -165,6 +165,8 @@ export default function Request() {
         </div>
         <button onClick={() => { setDone(null); setPhotos([]); setF((s) => ({ ...s, animalOther: '', product: '', brand: '', strength: '', quantity: '', details: '' })) }}
           className="mt-5 text-sm font-bold text-brand-600">Request another product</button>
+        {user && <Link to="/account/requests" className="block mx-auto mt-3 text-sm font-semibold text-ink-700">View my requests →</Link>}
+        {done.ref && <CancelRequest refNo={done.ref} phone={done.phone} />}
       </div>
     )
   }
@@ -358,5 +360,47 @@ function Pick({ on, onClick, children, block }) {
         ${on ? 'bg-pine-800 border-pine-800 text-white' : 'bg-white border-ink-200 text-ink-700'}`}>
       {children}
     </button>
+  )
+}
+
+// Cancel the request just sent (guests prove it is theirs with the phone number)
+const CANCEL_REASONS = ['Sent by mistake', 'Found it somewhere else', 'No longer needed', 'Other']
+function CancelRequest({ refNo, phone }) {
+  const [state, setState] = useState('idle') // idle | open | busy | done
+  const [reason, setReason] = useState('')
+  const [other, setOther] = useState('')
+  const [err, setErr] = useState('')
+  const final = reason === 'Other' ? other.trim() : reason
+  const cancel = async () => {
+    setState('busy'); setErr('')
+    try {
+      await api.post(`/requests/${encodeURIComponent(refNo)}/cancel`, { phone, reason: final })
+      setState('done')
+    } catch (e) { setErr(e.message); setState('open') }
+  }
+  if (state === 'done') return <p className="mt-5 text-sm font-semibold text-ink-700">Request {refNo} has been cancelled.</p>
+  if (state === 'idle') return <button onClick={() => setState('open')} className="block mx-auto mt-3 text-sm font-semibold text-red-600">Cancel this request</button>
+  return (
+    <div className="mt-5 card p-4 text-left">
+      <p className="text-sm font-semibold">Why do you want to cancel request {refNo}?</p>
+      <div className="flex flex-wrap gap-2 mt-2">
+        {CANCEL_REASONS.map((c) => (
+          <button key={c} type="button" onClick={() => setReason(c)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${reason === c ? 'bg-red-600 text-white border-red-600' : 'bg-white border-ink-200'}`}>{c}</button>
+        ))}
+      </div>
+      {reason === 'Other' && (
+        <input value={other} onChange={(e) => setOther(e.target.value)} maxLength={200} placeholder="Tell us why"
+          className="mt-2 w-full rounded-xl border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400" />
+      )}
+      {err && <p role="alert" className="text-sm text-red-600 mt-2">{err}</p>}
+      <div className="flex justify-end gap-2 mt-3">
+        <button type="button" onClick={() => setState('idle')} className="btn-ghost !py-1.5 !px-3 !text-sm">Keep it</button>
+        <button type="button" disabled={final.length < 2 || state === 'busy'} onClick={cancel}
+          className="btn-primary !py-1.5 !px-3 !text-sm !bg-red-600 hover:!bg-red-700 disabled:opacity-50">
+          {state === 'busy' ? 'Cancelling…' : 'Cancel request'}
+        </button>
+      </div>
+    </div>
   )
 }
