@@ -282,11 +282,40 @@ router.patch(
     if (!ORDER_STATUSES.includes(req.body.status)) return res.status(400).json({ message: 'Unknown status' })
     const changed = order.status !== req.body.status // compare BEFORE updating
     order.status = req.body.status
+    // Marking a return-requested order Returned approves the customer's request
+    if (req.body.status === 'Returned' && order.returnRequest?.status === 'Requested') {
+      order.returnRequest.status = 'Approved'
+      order.returnRequest.resolvedAt = new Date()
+    }
     // Delivering a COD order means the cash was collected
     if (req.body.status === 'Delivered' && order.payment.method === 'COD') order.payment.status = 'cod_collected'
     order.statusHistory.push({ status: req.body.status, note: req.body.note })
     await order.save()
     if (changed) notifyStatus(order, req.body.note)
+    res.json(order)
+  })
+)
+
+// Decline a customer's return request (approving = marking the order Returned)
+router.patch(
+  '/orders/:id/return',
+  validate(z.object({ action: z.enum(['decline']), note: z.string().trim().max(200).optional() })),
+  asyncHandler(async (req, res) => {
+    const order = await Order.findById(req.params.id)
+    if (!order) return res.status(404).json({ message: 'Order not found' })
+    if (order.returnRequest?.status !== 'Requested') return res.status(409).json({ message: 'There is no open return request on this order' })
+    order.returnRequest.status = 'Declined'
+    order.returnRequest.resolvedAt = new Date()
+    order.returnRequest.note = req.body.note || undefined
+    order.statusHistory.push({ status: 'Return declined', note: req.body.note })
+    await order.save()
+    if (order.user) {
+      await Notification.create({
+        audience: 'user', user: order.user, type: 'status', orderNo: order.orderNo, status: order.status, image: order.items?.[0]?.image,
+        title: `Return request declined for ${order.orderNo}`,
+        body: req.body.note || 'Please contact us if you have any questions.',
+      }).catch(() => {})
+    }
     res.json(order)
   })
 )
