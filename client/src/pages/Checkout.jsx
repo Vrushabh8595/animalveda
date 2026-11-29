@@ -341,6 +341,9 @@ export default function Checkout() {
 }
 
 // "Have a coupon?" box: checks the code with the server, then the discount shows in the summary
+// First-order coupon, applied with one tap at checkout
+const FIRST_ORDER_CODE = 'NewAnimalVeda'
+
 function CouponBox({ coupon, setCoupon, subtotal, email, phone, discount }) {
   const [open, setOpen] = useState(false)
   const [code, setCode] = useState('')
@@ -368,11 +371,20 @@ function CouponBox({ coupon, setCoupon, subtotal, email, phone, discount }) {
   return (
     <div className="card p-3.5">
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="w-full flex items-center gap-3 text-left">
-          <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0"><TicketPercent size={18} /></span>
-          <span className="flex-1 min-w-0"><span className="block font-bold text-sm">Apply a coupon</span><span className="block text-xs text-ink-500">First order? Use <b className="text-brand-700">NewAnimalVeda</b> for 5% off</span></span>
-          <span className="text-sm font-bold text-brand-700">Apply</span>
-        </button>
+        <div>
+          <div className="flex items-center gap-3">
+            <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0"><TicketPercent size={18} /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block font-bold text-sm">First order? Get 5% off</span>
+              <span className="block text-xs text-ink-500">Code <b className="text-brand-700">{FIRST_ORDER_CODE}</b> is ready to use</span>
+            </span>
+            <button type="button" disabled={busy} onClick={() => apply(FIRST_ORDER_CODE)} className="btn-primary !py-1.5 !px-4 !text-sm shrink-0 disabled:opacity-60">
+              {busy ? 'Applying…' : 'Apply'}
+            </button>
+          </div>
+          {err && <p role="alert" className="text-xs text-red-600 mt-2">{err}</p>}
+          <button type="button" onClick={() => { setErr(''); setOpen(true) }} className="mt-2 text-xs font-semibold text-ink-500 hover:text-brand-700">Have a different code?</button>
+        </div>
       ) : (
         <div>
           <p className="font-bold text-sm mb-2 flex items-center gap-2"><TicketPercent size={16} className="text-brand-700" /> Coupon code</p>
