@@ -129,14 +129,14 @@ const content = {
         '- For safety reasons we cannot accept returns of opened medicines, opened food or treats, or temperature-sensitive products (such as vaccines) unless they arrived damaged or wrong.',
         '- Products sourced specially for you through “Request a medicine” can be returned only if they are damaged or wrong.',
       ]],
-      ['3. How to request a return', [`Call ${PHONES} or email ${EMAIL} with your order number. We will arrange a pickup where available or share the return address.`]],
+      ['3. How to request a return', [`Open the order in My Orders and tap “Return items”, adding a few photos of the product you received. You can also call ${PHONES} or email ${EMAIL} with your order number. We will arrange a pickup where available or share the return address.`]],
       ['4. Refunds', [
         '- Once we receive and check the returned product, we approve the refund within 2 business days.',
         '- UPI payments are refunded to the same UPI account within 5 to 7 business days of approval.',
         '- Cash-on-delivery orders are refunded by UPI or bank transfer to an account you choose.',
         '- Delivery and cash-on-delivery fees are refunded only if the product was damaged, wrong or expired.',
       ]],
-      ['5. Cancellations', ['You can cancel an order free of charge before it is shipped. Call or email us with your order number.']],
+      ['5. Cancellations', ['You can cancel an order any time before it is delivered, from My Orders in your account, or by calling or emailing us with your order number. If it has already shipped and the courier still arrives, please refuse the parcel.']],
     ],
   },
   'shipping-policy': {
