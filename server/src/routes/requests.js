@@ -1,7 +1,9 @@
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
 import { z } from 'zod'
-import { ProductRequest } from '../models/index.js'
+import { ProductRequest, Notification } from '../models/index.js'
+import { authenticate } from '../middleware/auth.js'
+import { optionalAuth } from '../middleware/optionalAuth.js'
 import { asyncHandler, validate } from '../middleware/error.js'
 import { honeypot } from '../middleware/security.js'
 import { textField, mobileField, pincodeField, NAME_RX, LINE_RX, PLACE_RX } from '../utils/profile.js'
@@ -50,10 +52,67 @@ router.post(
   '/',
   limiter,
   honeypot(() => ({ request: { ref: makeRef(), status: 'New' } })),
+  optionalAuth,
   validate(schema),
   asyncHandler(async (req, res) => {
-    const doc = await ProductRequest.create({ ...req.body, ref: makeRef() })
+    const doc = await ProductRequest.create({ ...req.body, ref: makeRef(), user: req.user?._id })
     res.status(201).json({ request: { ref: doc.ref, status: doc.status } })
+  })
+)
+
+/* --------------------------- Customer: own requests --------------------------- */
+const OPEN = ['New', 'Contacted', 'Sourcing', 'Quoted'] // can still be cancelled
+const actionLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false })
+const MINE_FIELDS = 'ref need animal animalOther product brand strength quantity urgency status cancelledBy cancelReason createdAt'
+
+// The signed-in customer's requests (no photos or GPS, to keep it light)
+router.get(
+  '/mine',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const requests = await ProductRequest.find({ user: req.user._id }).select(MINE_FIELDS).sort('-createdAt').limit(100).lean()
+    res.json({ requests })
+  })
+)
+
+// Link requests this browser sent before signing in (ref + phone as proof)
+router.post(
+  '/claim',
+  authenticate,
+  actionLimiter,
+  validate(z.object({ items: z.array(z.object({ ref: z.string().max(20), phone: z.string().regex(/^\d{10}$/) })).min(1).max(20) })),
+  asyncHandler(async (req, res) => {
+    let linked = 0
+    for (const { ref, phone } of req.body.items) {
+      const r = await ProductRequest.updateOne({ ref, phone, user: { $exists: false } }, { $set: { user: req.user._id } })
+      linked += r.modifiedCount
+    }
+    res.json({ linked })
+  })
+)
+
+// Cancel a request. Signed-in owner, or a guest proving ownership with the phone number.
+router.post(
+  '/:ref/cancel',
+  actionLimiter,
+  optionalAuth,
+  validate(z.object({ phone: z.string().regex(/^\d{10}$/).optional(), reason: z.string().trim().max(200).optional() })),
+  asyncHandler(async (req, res) => {
+    const doc = await ProductRequest.findOne({ ref: String(req.params.ref).slice(0, 20) })
+    const owner = doc && ((req.user && doc.user && String(doc.user) === String(req.user._id)) || (req.body.phone && doc.phone === req.body.phone))
+    if (!owner) return res.status(404).json({ message: 'Request not found' })
+    if (doc.status === 'Cancelled') return res.status(409).json({ message: 'This request is already cancelled.' })
+    if (!OPEN.includes(doc.status)) return res.status(409).json({ message: `This request is already ${doc.status.toLowerCase()}, so it can no longer be cancelled. Please contact us.` })
+    doc.status = 'Cancelled'
+    doc.cancelledBy = 'customer'
+    doc.cancelReason = req.body.reason || undefined
+    await doc.save()
+    Notification.create({
+      audience: 'admin', type: 'status', link: '/admin/requests', status: 'Cancelled',
+      title: `Request ${doc.ref} cancelled by customer`,
+      body: `${doc.name || 'The customer'} cancelled their request for ${doc.product || 'a product (photo request)'}${doc.cancelReason ? `. Reason: ${doc.cancelReason}` : ''}.`,
+    }).catch(() => {})
+    res.json({ request: { ref: doc.ref, status: doc.status } })
   })
 )
 
