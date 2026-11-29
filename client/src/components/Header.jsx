@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import Avatar from '@/components/Avatar'
-import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX, Copy, Check } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useCart } from '@/store/cart'
 import { useWishlist } from '@/store/wishlist'
 import { useAuth } from '@/store/auth'
@@ -22,7 +22,9 @@ const catNav = [
   { to: '/category/bedding', label: 'Beds', slug: 'bedding', emoji: '🛏️' },
 ]
 
-const PROMO = ['🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', '🎁 Use NewAnimalVeda for 5% off your first order', '💵 COD & UPI available across India']
+const COUPON = 'NewAnimalVeda'
+const COUPON_SLIDE = 'coupon' // shown as a tap-to-copy code
+const PROMO = ['🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', COUPON_SLIDE, '💵 COD & UPI available across India']
 
 export default function Header() {
   const count = useCart((s) => s.count())
@@ -30,6 +32,7 @@ export default function Header() {
   const user = useAuth((s) => s.user)
   const [open, setOpen] = useState(false)
   const [promo, setPromo] = useState(0)
+  const holdPromo = useRef(false) // pause the rotation while “Copied!” shows
   const { pathname } = useLocation()
   const [params] = useSearchParams()
   const activeCat = pathname.startsWith('/category/') ? pathname.split('/')[2] : pathname === '/products' ? '' : null
@@ -37,7 +40,7 @@ export default function Header() {
 
   useEffect(() => { setOpen(false) }, [pathname, params])
   useEffect(() => {
-    const t = setInterval(() => setPromo((p) => (p + 1) % PROMO.length), 3500)
+    const t = setInterval(() => { if (!holdPromo.current) setPromo((p) => (p + 1) % PROMO.length) }, 3500)
     return () => clearInterval(t)
   }, [])
   // Phones: hide the whole header while scrolling down, bring it back on any
@@ -77,8 +80,13 @@ export default function Header() {
         {/* Utility bar — rotating promo on mobile */}
         <div className="bg-pine-800 text-white/90 text-xs">
           <div className="container-x flex items-center justify-between h-8 sm:h-9 gap-3">
-            <span key={promo} className="animate-fade-in font-semibold truncate sm:hidden">{PROMO[promo]}</span>
-            <span className="hidden sm:inline font-medium">Free delivery over ₹999 · COD & UPI available</span>
+            {PROMO[promo] === COUPON_SLIDE
+              ? <CouponCopy key={promo} className="animate-fade-in flex sm:hidden" onHold={(v) => { holdPromo.current = v }} />
+              : <span key={promo} className="animate-fade-in font-semibold truncate sm:hidden">{PROMO[promo]}</span>}
+            <span className="hidden sm:flex items-center gap-3 font-medium min-w-0">
+              <span className="truncate">Free delivery over ₹999 · COD & UPI available</span>
+              <CouponCopy className="hidden md:flex" />
+            </span>
             <a href={`tel:${PHONES[0]}`} className="hidden sm:flex items-center gap-1.5 font-semibold hover:text-brand-300 shrink-0">
               <Phone size={13} /> Call us: {PHONES[0]}
               <span className="hidden md:inline text-white/50">·</span>
@@ -222,6 +230,40 @@ export default function Header() {
         </div>
       )}
     </>
+  )
+}
+
+// First-order coupon in the top bar: tap to copy the code
+function CouponCopy({ className = '', onHold }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(COUPON)
+    } catch {
+      // Older browsers: copy through a hidden textarea
+      const t = document.createElement('textarea')
+      t.value = COUPON
+      t.setAttribute('readonly', '')
+      t.style.position = 'fixed'
+      t.style.opacity = '0'
+      document.body.appendChild(t)
+      t.select()
+      try { document.execCommand('copy') } catch { /* ignore */ }
+      t.remove()
+    }
+    setCopied(true)
+    onHold?.(true)
+    setTimeout(() => { setCopied(false); onHold?.(false) }, 2000)
+  }
+  return (
+    <button type="button" onClick={copy} aria-label={`Copy coupon code ${COUPON}`}
+      className={`items-center gap-1.5 font-semibold min-w-0 hover:text-white ${className}`}>
+      <span className="truncate">🎁 5% off first order</span>
+      <span className="inline-flex items-center gap-1 rounded border border-dashed border-white/60 bg-white/10 px-1.5 py-px font-mono font-bold tracking-wide shrink-0">
+        {COUPON}{copied ? <Check size={12} /> : <Copy size={12} />}
+      </span>
+      <span className="text-brand-300 shrink-0" aria-live="polite">{copied ? 'Copied!' : 'Tap to copy'}</span>
+    </button>
   )
 }
 
