@@ -59,6 +59,7 @@ const AdminOverview = page(() => import('./pages/admin/Overview'))
 const AdminOrders = page(() => import('./pages/admin/Orders'))
 const AdminProducts = page(() => import('./pages/admin/Products'))
 const AdminRequests = page(() => import('./pages/admin/Requests'))
+const AdminBlockedIps = page(() => import('./pages/admin/BlockedIps'))
 const AdminReviews = page(() => import('./pages/admin/Reviews'))
 const AdminUsers = page(() => import('./pages/admin/Users'))
 const AdminUserDetail = page(() => import('./pages/admin/UserDetail'))
@@ -153,6 +154,7 @@ export const router = createBrowserRouter([
       { path: 'orders', element: <AdminOrders /> },
       { path: 'products', element: <AdminProducts /> },
       { path: 'requests', element: <AdminRequests /> },
+      { path: 'blocked-ips', element: <AdminBlockedIps /> },
       { path: 'reviews', element: <AdminReviews /> },
       { path: 'users', element: <AdminUsers /> },
       { path: 'users/:id', element: <AdminUserDetail /> },
