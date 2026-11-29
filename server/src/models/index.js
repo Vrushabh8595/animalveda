@@ -115,6 +115,7 @@ const orderSchema = new Schema(
     orderNo: { type: String, required: true, unique: true },
     user: { type: Schema.Types.ObjectId, ref: 'User' },
     guestEmail: String, // checkout without login
+    ip: String, // IP the order was placed from (admin-only)
     customerName: String,
     items: [
       { product: { type: Schema.Types.ObjectId, ref: 'Product' }, name: String, slug: String, image: String, variantSku: String, size: String, price: Number, qty: Number },
@@ -188,6 +189,7 @@ const productRequestSchema = new Schema(
     user: { type: Schema.Types.ObjectId, ref: 'User', index: true }, // set when the customer was signed in
     cancelledBy: { type: String, enum: ['customer', 'admin'] },
     cancelReason: String,
+    ip: String, // IP the request was sent from (admin-only)
   },
   { timestamps: true }
 )
@@ -212,6 +214,7 @@ const presenceSchema = new Schema(
     user: { type: Schema.Types.ObjectId, ref: 'User' },
     path: String,
     device: String,
+    ip: String, // visitor's IP address (admin-only, for blocking abuse)
     firstSeen: Date, // set via $setOnInsert (no defaults, so upserts don't conflict)
     lastSeen: { type: Date, index: true },
     views: Number,
@@ -367,3 +370,15 @@ export const BlogImage = model('BlogImage', blogImageSchema)
 export const BlogCategory = model('BlogCategory', blogCategorySchema)
 export const ProductCost = model('ProductCost', productCostSchema)
 export const OrderCost = model('OrderCost', orderCostSchema)
+
+/* ------------------------------- Blocked IPs ------------------------------- */
+// The API refuses every request from these addresses (managed by the admin)
+const blockedIpSchema = new Schema(
+  {
+    ip: { type: String, required: true, unique: true },
+    reason: String,
+    by: { type: Schema.Types.ObjectId, ref: 'User' },
+  },
+  { timestamps: true }
+)
+export const BlockedIp = model('BlockedIp', blockedIpSchema)
