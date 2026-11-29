@@ -184,7 +184,10 @@ const productRequestSchema = new Schema(
     lon: Number,
     accuracy: Number, // metres
     contactVia: { type: String, enum: ['WhatsApp', 'Call'], default: 'WhatsApp' },
-    status: { type: String, enum: ['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable'], default: 'New' },
+    status: { type: String, enum: ['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable', 'Cancelled'], default: 'New' },
+    user: { type: Schema.Types.ObjectId, ref: 'User', index: true }, // set when the customer was signed in
+    cancelledBy: { type: String, enum: ['customer', 'admin'] },
+    cancelReason: String,
   },
   { timestamps: true }
 )
