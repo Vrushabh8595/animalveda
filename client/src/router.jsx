@@ -52,6 +52,7 @@ const OrderDetail = page(() => import('./pages/account/OrderDetail'))
 const Profile = page(() => import('./pages/account/Profile'))
 const AccountNotifications = page(() => import('./pages/account/Notifications'))
 const MyReviews = page(() => import('./pages/account/MyReviews'))
+const MyRequests = page(() => import('./pages/account/MyRequests'))
 
 const AdminLayout = page(() => import('./pages/admin/AdminLayout'))
 const AdminOverview = page(() => import('./pages/admin/Overview'))
@@ -137,6 +138,7 @@ export const router = createBrowserRouter([
           { path: 'profile', element: <Profile /> },
           { path: 'notifications', element: <AccountNotifications /> },
           { path: 'reviews', element: <MyReviews /> },
+          { path: 'requests', element: <MyRequests /> },
         ],
       },
       { path: '*', element: <NotFound /> },
