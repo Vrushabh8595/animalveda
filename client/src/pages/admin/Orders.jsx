@@ -129,6 +129,7 @@ export default function AdminOrders() {
 
 function OrderDrawer({ order: o, onClose, onChanged }) {
   const [note, setNote] = useState('')
+  const [photo, setPhoto] = useState(null) // enlarged return photo
   const verify = useMutation({ mutationFn: (action) => api.patch(`/admin/orders/${o._id}/verify-payment`, { action }), onSuccess: onChanged })
   const status = useMutation({ mutationFn: (s) => api.patch(`/admin/orders/${o._id}/status`, { status: s, note: note.trim() || undefined }), onSuccess: () => { setNote(''); onChanged() } })
   const declineReturn = useMutation({ mutationFn: () => api.patch(`/admin/orders/${o._id}/return`, { action: 'decline', note: note.trim() || undefined }), onSuccess: () => { setNote(''); onChanged() } })
@@ -211,6 +212,21 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
               <p className="font-bold">Return {o.returnRequest.status === 'Requested' ? 'requested by customer' : o.returnRequest.status.toLowerCase()}</p>
               <p className="text-ink-700 mt-1"><b>{o.returnRequest.reason}</b>{o.returnRequest.details ? ` · ${o.returnRequest.details}` : ''}</p>
               <p className="text-[11px] text-ink-500 mt-1">Requested {fmtDateTime(o.returnRequest.requestedAt)}</p>
+              {o.returnRequest.photos?.length > 0 && (
+                <div className="grid grid-cols-3 gap-2 mt-3">
+                  {o.returnRequest.photos.map((src, i) => (
+                    <button key={i} type="button" onClick={() => setPhoto(src)} className="aspect-square rounded-lg overflow-hidden ring-1 ring-ink-200 bg-white hover:ring-brand-400">
+                      <img src={src} alt={`Return photo ${i + 1}`} className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {photo && (
+                <div className="fixed inset-0 z-[100] bg-black/80 grid place-items-center p-4" onClick={(e) => { e.stopPropagation(); setPhoto(null) }} role="dialog" aria-label="Return photo">
+                  <img src={photo} alt="Return photo" className="max-w-full max-h-full rounded-lg" />
+                  <button type="button" aria-label="Close" className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 text-ink-900 grid place-items-center"><X size={20} /></button>
+                </div>
+              )}
               {returnOpen(o) && (
                 <>
                   <div className="flex gap-2 mt-3">
