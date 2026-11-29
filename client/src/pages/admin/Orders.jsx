@@ -15,10 +15,12 @@ const TABS = [
   ['Shipped', 'Shipped'],
   ['Out for Delivery', 'Out for delivery'],
   ['Delivered', 'Delivered'],
+  ['returns', 'Return requests'],
   ['closed', 'Cancelled / returned'],
 ]
 const CLOSED = ['Cancelled', 'Returned', 'Payment Rejected']
-const inTab = (o, tab) => tab === 'all' || (tab === 'closed' ? CLOSED.includes(o.status) : o.status === tab)
+const returnOpen = (o) => o.returnRequest?.status === 'Requested'
+const inTab = (o, tab) => tab === 'all' || (tab === 'returns' ? returnOpen(o) : tab === 'closed' ? CLOSED.includes(o.status) : o.status === tab)
 const isFresh = (o) => o.status === 'Pending Verification' && Date.now() - new Date(o.createdAt) < 6 * 3600e3
 const NEXT = { 'Pending Verification': 'Confirmed', Confirmed: 'Packed', Packed: 'Shipped', Shipped: 'Out for Delivery', 'Out for Delivery': 'Delivered' }
 
@@ -99,6 +101,7 @@ export default function AdminOrders() {
                   <b className="text-ink-900">{o.orderNo}</b>
                   <StatusBadge status={o.status} />
                   <PaymentBadge payment={o.payment} />
+                  {returnOpen(o) && <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-100 rounded-full px-2 py-0.5">Return requested</span>}
                   {isFresh(o) && <span className="text-[10px] font-extrabold uppercase tracking-wider text-white bg-brand-500 rounded-full px-2 py-0.5 animate-pulse">New</span>}
                 </span>
                 <span className="block text-sm text-ink-700 truncate mt-1">{o.items.map((i) => `${i.name} (${i.size}) ×${i.qty}`).join(', ')}</span>
@@ -128,7 +131,8 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
   const [note, setNote] = useState('')
   const verify = useMutation({ mutationFn: (action) => api.patch(`/admin/orders/${o._id}/verify-payment`, { action }), onSuccess: onChanged })
   const status = useMutation({ mutationFn: (s) => api.patch(`/admin/orders/${o._id}/status`, { status: s, note: note.trim() || undefined }), onSuccess: () => { setNote(''); onChanged() } })
-  const busy = verify.isPending || status.isPending
+  const declineReturn = useMutation({ mutationFn: () => api.patch(`/admin/orders/${o._id}/return`, { action: 'decline', note: note.trim() || undefined }), onSuccess: () => { setNote(''); onChanged() } })
+  const busy = verify.isPending || status.isPending || declineReturn.isPending
   const err = verify.error || status.error
   const a = o.shippingAddress || {}
   const email = o.user?.email || o.guestEmail
@@ -198,6 +202,25 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
             <section className="card p-4 bg-white flex items-center gap-3">
               <span className="w-10 h-10 rounded-xl bg-green-50 text-green-600 grid place-items-center"><IndianRupee size={18} /></span>
               <p className="flex-1"><b>Cash on delivery</b><br /><span className="text-ink-500 text-xs">Collect {inr(o.total)} at the door{o.payment.status === 'cod_collected' ? ', collected ✓' : ''}</span></p>
+            </section>
+          )}
+
+          {/* Customer return request */}
+          {o.returnRequest?.status && (
+            <section className={`card p-4 ${returnOpen(o) ? 'bg-amber-50 border-amber-200' : 'bg-white'}`}>
+              <p className="font-bold">Return {o.returnRequest.status === 'Requested' ? 'requested by customer' : o.returnRequest.status.toLowerCase()}</p>
+              <p className="text-ink-700 mt-1"><b>{o.returnRequest.reason}</b>{o.returnRequest.details ? ` · ${o.returnRequest.details}` : ''}</p>
+              <p className="text-[11px] text-ink-500 mt-1">Requested {fmtDateTime(o.returnRequest.requestedAt)}</p>
+              {returnOpen(o) && (
+                <>
+                  <div className="flex gap-2 mt-3">
+                    <button disabled={busy} onClick={() => { if (window.confirm(`Approve the return and mark ${o.orderNo} as Returned? The customer will be notified.`)) status.mutate('Returned') }} className="btn-primary !py-2 flex-1">Approve return</button>
+                    <button disabled={busy} onClick={() => declineReturn.mutate()} className="btn-ghost !py-2 flex-1 !text-red-600 !border-red-200">Decline</button>
+                  </div>
+                  <p className="text-xs text-ink-500 mt-2">To tell the customer why you are declining, type it in the note box below first.</p>
+                  {declineReturn.isError && <p className="text-xs text-red-600 mt-1">{declineReturn.error.message}</p>}
+                </>
+              )}
             </section>
           )}
 
