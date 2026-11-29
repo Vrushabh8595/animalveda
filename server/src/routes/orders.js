@@ -93,7 +93,7 @@ router.post(
   })
 )
 
-router.get('/my', asyncHandler(async (req, res) => res.json(await withImages(await Order.find({ user: req.user._id }).sort('-createdAt').lean()))))
+router.get('/my', asyncHandler(async (req, res) => res.json(await withImages(await Order.find({ user: req.user._id }).select('-returnRequest.photos').sort('-createdAt').lean()))))
 // Link guest orders to the signed-in account. The customer proves ownership
 // with the order number + the delivery phone number from their own receipt.
 router.post(
@@ -138,6 +138,7 @@ router.get(
 const CANCELLABLE = ['Pending Verification', 'Confirmed', 'Packed']
 const RETURN_DAYS = 7
 const RETURN_REASONS = ['Damaged item', 'Wrong item', 'Expired item', 'No longer needed', 'Other']
+const returnPhoto = z.string().regex(/^data:image\/(jpeg|png|webp);base64,/, 'Invalid image').max(700_000, 'Photo is too large')
 const deliveredAt = (o) => [...(o.statusHistory || [])].reverse().find((h) => h.status === 'Delivered')?.at || o.updatedAt
 
 router.post(
@@ -173,7 +174,11 @@ router.post(
 
 router.post(
   '/no/:orderNo/return',
-  validate(z.object({ reason: z.enum(RETURN_REASONS), details: z.string().trim().max(500).optional() })),
+  validate(z.object({
+    reason: z.enum(RETURN_REASONS),
+    details: z.string().trim().max(500).optional(),
+    photos: z.array(returnPhoto).min(1, 'Please add at least one photo of the product').max(3, 'You can add up to 3 photos'),
+  })),
   asyncHandler(async (req, res) => {
     const order = await Order.findOne({ orderNo: req.params.orderNo, user: req.user._id })
     if (!order) return res.status(404).json({ message: 'Order not found' })
@@ -181,14 +186,14 @@ router.post(
     if (order.returnRequest?.status) return res.status(409).json({ message: 'A return has already been requested for this order. Please contact us if you need help.' })
     if (Date.now() - new Date(deliveredAt(order)) > RETURN_DAYS * 24 * 60 * 60 * 1000)
       return res.status(409).json({ message: `Returns can be requested within ${RETURN_DAYS} days of delivery. Please contact us if you need help.` })
-    const { reason, details } = req.body
-    order.returnRequest = { status: 'Requested', reason, details: details || undefined, requestedAt: new Date() }
+    const { reason, details, photos } = req.body
+    order.returnRequest = { status: 'Requested', reason, details: details || undefined, photos, requestedAt: new Date() }
     order.statusHistory.push({ status: 'Return requested', note: details ? `${reason}: ${details}` : reason })
     await order.save()
     notifyAdminOrderEvent(order, {
       badge: 'Return requested',
       title: `Return requested for ${order.orderNo}`,
-      body: `${order.shippingAddress?.name || 'The customer'} wants to return this order. Reason: ${reason}${details ? ` (${details})` : ''}.`,
+      body: `${order.shippingAddress?.name || 'The customer'} wants to return this order. Reason: ${reason}${details ? ` (${details})` : ''}. ${photos.length} photo${photos.length === 1 ? '' : 's'} attached, see the order in admin.`,
     })
     res.json((await withImages([order.toObject()]))[0])
   })
