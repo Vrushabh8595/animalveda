@@ -5,6 +5,7 @@ import mongoose from 'mongoose'
 import { ProductRequest, Notification } from '../models/index.js'
 import { authenticate } from '../middleware/auth.js'
 import { optionalAuth } from '../middleware/optionalAuth.js'
+import { normalizeIp } from '../utils/ipBlock.js'
 import { asyncHandler, validate } from '../middleware/error.js'
 import { honeypot } from '../middleware/security.js'
 import { textField, mobileField, pincodeField, NAME_RX, LINE_RX, PLACE_RX } from '../utils/profile.js'
@@ -56,7 +57,7 @@ router.post(
   optionalAuth,
   validate(schema),
   asyncHandler(async (req, res) => {
-    const doc = await ProductRequest.create({ ...req.body, ref: makeRef(), user: req.user?._id })
+    const doc = await ProductRequest.create({ ...req.body, ref: makeRef(), user: req.user?._id, ip: normalizeIp(req.ip) })
     res.status(201).json({ request: { ref: doc.ref, status: doc.status } })
   })
 )
