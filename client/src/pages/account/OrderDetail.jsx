@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check, XCircle, RotateCcw } from 'lucide-react'
+import { Check, XCircle, RotateCcw, ImagePlus, X } from 'lucide-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrders } from '@/store/orders'
 import { api } from '@/lib/api'
@@ -130,13 +130,45 @@ const CANCELLABLE = ['Pending Verification', 'Confirmed', 'Packed']
 const RETURN_DAYS = 7
 const CANCEL_REASONS = ['Ordered by mistake', 'Want to change items or address', 'Found a better price', 'Delivery is taking too long', 'Other']
 const RETURN_REASONS = ['Damaged item', 'Wrong item', 'Expired item', 'No longer needed', 'Other']
+const MAX_RETURN_PHOTOS = 3
+
+// Shrinks a photo to a ≤1280px JPEG so uploads stay small on mobile data.
+function compressPhoto(file, max = 1280, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * s)
+      c.height = Math.round(img.height * s)
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(url)
+      resolve(c.toDataURL('image/jpeg', quality))
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read this photo')) }
+    img.src = url
+  })
+}
 
 function OrderActions({ order }) {
   const qc = useQueryClient()
   const [mode, setMode] = useState(null) // 'cancel' | 'return'
   const [reason, setReason] = useState('')
   const [details, setDetails] = useState('')
-  const reset = () => { setMode(null); setReason(''); setDetails('') }
+  const [photos, setPhotos] = useState([])
+  const [photoError, setPhotoError] = useState('')
+  const reset = () => { setMode(null); setReason(''); setDetails(''); setPhotos([]); setPhotoError('') }
+  const addPhotos = async (files) => {
+    setPhotoError('')
+    const room = MAX_RETURN_PHOTOS - photos.length
+    const picked = [...files].filter((f) => f.type.startsWith('image/')).slice(0, room)
+    if (files.length > room) setPhotoError(`You can add up to ${MAX_RETURN_PHOTOS} photos.`)
+    try {
+      const done = await Promise.all(picked.map((f) => compressPhoto(f)))
+      setPhotos((p) => [...p, ...done].slice(0, MAX_RETURN_PHOTOS))
+    } catch (e) { setPhotoError(e.message) }
+  }
   const onSuccess = (data) => {
     qc.setQueryData(['my-order', order.orderNo], data)
     qc.invalidateQueries({ queryKey: ['my-orders'] })
@@ -148,7 +180,7 @@ function OrderActions({ order }) {
     onSuccess,
   })
   const ret = useMutation({
-    mutationFn: () => api.post(`${path}/return`, { reason, details: details.trim() || undefined }),
+    mutationFn: () => api.post(`${path}/return`, { reason, details: details.trim() || undefined, photos }),
     onSuccess,
   })
 
@@ -201,12 +233,12 @@ function OrderActions({ order }) {
   const paidUpi = order.payment?.method === 'UPI_MANUAL' && order.payment?.status === 'paid'
   return (
     <section className="card p-5">
-      <form onSubmit={(e) => { e.preventDefault(); if (reason) m.mutate() }}>
+      <form onSubmit={(e) => { e.preventDefault(); if (reason && (isCancel || photos.length)) m.mutate() }}>
         <h2 className="font-bold">{isCancel ? 'Cancel this order?' : 'Request a return'}</h2>
         <p className="text-sm text-ink-500 mt-1">
           {isCancel
             ? paidUpi ? 'Your UPI payment will be refunded to the same account within 5 to 7 working days.' : 'You will not be charged anything.'
-            : 'Unused products in their original packaging can be returned. Opened medicines, food and vaccines can be returned only if they arrived damaged, wrong or expired. For those, please keep photos of the product and the box ready.'}
+            : 'Unused products in their original packaging can be returned. Opened medicines, food and vaccines can be returned only if they arrived damaged, wrong or expired. Please add photos of the product you received.'}
         </p>
         <fieldset className="mt-4 space-y-2">
           <legend className="text-sm font-semibold mb-2">Reason</legend>
@@ -220,12 +252,34 @@ function OrderActions({ order }) {
         <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={2} maxLength={isCancel ? 200 : 500}
           placeholder={isCancel ? 'Anything else you want to tell us? (optional)' : 'Tell us more, e.g. what was damaged (optional)'}
           className="mt-3 w-full rounded-xl border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400" />
+        {!isCancel && (
+          <div className="mt-4">
+            <p className="text-sm font-semibold">Photos of the product <span className="text-red-600">*</span></p>
+            <p className="text-xs text-ink-500 mt-0.5">Add 1 to {MAX_RETURN_PHOTOS} clear photos of the product you received{reason === 'Damaged item' ? ', including the damage and the outer box' : ''}.</p>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {photos.map((src, i) => (
+                <span key={i} className="relative w-20 h-20 rounded-xl overflow-hidden ring-1 ring-ink-200 bg-white">
+                  <img src={src} alt={`Return photo ${i + 1}`} className="w-full h-full object-cover" />
+                  <button type="button" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))} aria-label="Remove photo"
+                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white grid place-items-center"><X size={14} /></button>
+                </span>
+              ))}
+              {photos.length < MAX_RETURN_PHOTOS && (
+                <label className="w-20 h-20 rounded-xl border-2 border-dashed border-ink-200 hover:border-brand-400 text-ink-500 grid place-items-center cursor-pointer text-[11px] font-semibold text-center">
+                  <span><ImagePlus size={20} className="mx-auto mb-0.5" />Add photo</span>
+                  <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { addPhotos(e.target.files); e.target.value = '' }} />
+                </label>
+              )}
+            </div>
+            {photoError && <p className="text-xs text-red-600 mt-1">{photoError}</p>}
+          </div>
+        )}
         {m.isError && <p role="alert" className="text-sm text-red-600 mt-2">{m.error.message}</p>}
         <div className="flex flex-wrap justify-end gap-2 mt-3">
           <button type="button" onClick={() => { reset(); m.reset() }} className="btn-ghost !py-2 !px-4 !text-sm whitespace-nowrap">
             {isCancel ? 'Keep order' : 'Back'}
           </button>
-          <button type="submit" disabled={!reason || m.isPending}
+          <button type="submit" disabled={!reason || (!isCancel && !photos.length) || m.isPending}
             className={`btn-primary !py-2 !px-4 !text-sm whitespace-nowrap disabled:opacity-50 ${isCancel ? '!bg-red-600 hover:!bg-red-700' : ''}`}>
             {m.isPending ? 'Please wait…' : isCancel ? 'Cancel order' : 'Submit request'}
           </button>
