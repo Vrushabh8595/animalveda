@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser'
 import { connectDB } from './config/db.js'
 import { notFound, errorHandler } from './middleware/error.js'
 import { sanitize, apiLimiter } from './middleware/security.js'
+import { ipBlock } from './utils/ipBlock.js'
 
 import authRoutes from './routes/auth.js'
 import productRoutes from './routes/products.js'
@@ -56,6 +57,7 @@ app.use(
   })
 )
 
+app.use('/api', ipBlock) // IPs the admin has blocked get nothing
 app.use('/api', apiLimiter)
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'animalveda-api' }))
 app.use('/api/auth', authRoutes)
