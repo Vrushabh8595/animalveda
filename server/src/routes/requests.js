@@ -96,7 +96,7 @@ router.post(
   '/:ref/cancel',
   actionLimiter,
   optionalAuth,
-  validate(z.object({ phone: z.string().regex(/^\d{10}$/).optional(), reason: z.string().trim().max(200).optional() })),
+  validate(z.object({ phone: z.string().regex(/^\d{10}$/).optional(), reason: z.string().trim().min(2, 'Please tell us why you are cancelling').max(200) })),
   asyncHandler(async (req, res) => {
     const doc = await ProductRequest.findOne({ ref: String(req.params.ref).slice(0, 20) })
     const owner = doc && ((req.user && doc.user && String(doc.user) === String(req.user._id)) || (req.body.phone && doc.phone === req.body.phone))
@@ -105,7 +105,7 @@ router.post(
     if (!OPEN.includes(doc.status)) return res.status(409).json({ message: `This request is already ${doc.status.toLowerCase()}, so it can no longer be cancelled. Please contact us.` })
     doc.status = 'Cancelled'
     doc.cancelledBy = 'customer'
-    doc.cancelReason = req.body.reason || undefined
+    doc.cancelReason = req.body.reason
     await doc.save()
     Notification.create({
       audience: 'admin', type: 'status', link: '/admin/requests', status: 'Cancelled',
