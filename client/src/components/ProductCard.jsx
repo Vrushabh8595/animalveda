@@ -11,6 +11,12 @@ import { useProductRating } from '@/lib/reviews'
 /**
  * size: 'default' (grid / desktop) | 'compact' (3-up mobile grid & tight rails)
  */
+// Shopify's image CDN resizes on the fly: ask for a card-sized file instead of
+// the full-size original (saves several hundred KB per page on phones).
+const isShopify = (u) => /^https:\/\/cdn\.shopify\.com\//.test(u || '')
+const cdnImg = (u, w) => (isShopify(u) ? `${u}${u.includes('?') ? '&' : '?'}width=${w}` : u)
+const cdnSrcSet = (u) => (isShopify(u) ? [300, 500, 700].map((w) => `${cdnImg(u, w)} ${w}w`).join(', ') : undefined)
+
 export default function ProductCard({ product, size = 'default' }) {
   const v = product.variants[0]
   const addToCart = useAddToCart()
@@ -40,7 +46,7 @@ export default function ProductCard({ product, size = 'default' }) {
     <div className="group card overflow-hidden flex flex-col h-full transition duration-200 hover:shadow-[0_16px_40px_-20px_rgba(26,26,23,.3)] lg:hover:-translate-y-0.5 !rounded-2xl sm:!rounded-[1.25rem]">
       <div className="relative bg-sand-100">
         <Link to={`/product/${product.slug}`} className="block aspect-square overflow-hidden">
-          <img ref={imgRef} src={product.images[0]} alt={product.name} loading="lazy"
+          <img ref={imgRef} src={cdnImg(product.images[0], 500)} srcSet={cdnSrcSet(product.images[0])} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" alt={product.name} loading="lazy" decoding="async"
             className="block w-full h-full object-cover text-transparent group-hover:scale-[1.04] transition duration-500" />
         </Link>
         {off > 0 && (
