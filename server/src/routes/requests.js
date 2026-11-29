@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
 import { z } from 'zod'
+import mongoose from 'mongoose'
 import { ProductRequest, Notification } from '../models/index.js'
 import { authenticate } from '../middleware/auth.js'
 import { optionalAuth } from '../middleware/optionalAuth.js'
@@ -70,8 +71,26 @@ router.get(
   '/mine',
   authenticate,
   asyncHandler(async (req, res) => {
-    const requests = await ProductRequest.find({ user: req.user._id }).select(MINE_FIELDS).sort('-createdAt').limit(100).lean()
+    // Photos are loaded per request (below); here we only send how many there are
+    const project = Object.fromEntries(MINE_FIELDS.split(' ').map((f) => [f, 1]))
+    const requests = await ProductRequest.aggregate([
+      { $match: { user: new mongoose.Types.ObjectId(String(req.user._id)) } },
+      { $sort: { createdAt: -1 } },
+      { $limit: 100 },
+      { $project: { ...project, _id: 0, photoCount: { $size: { $ifNull: ['$photos', []] } } } },
+    ])
     res.json({ requests })
+  })
+)
+
+// Photos the customer attached to one of their own requests
+router.get(
+  '/:ref/photos',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const doc = await ProductRequest.findOne({ ref: String(req.params.ref).slice(0, 20), user: req.user._id }).select('photos').lean()
+    if (!doc) return res.status(404).json({ message: 'Request not found' })
+    res.json({ photos: doc.photos || [] })
   })
 )
 
