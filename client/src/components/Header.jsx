@@ -24,7 +24,7 @@ const catNav = [
 
 const COUPON = 'NewAnimalVeda'
 const COUPON_SLIDE = 'coupon' // shown as a tap-to-copy code
-const PROMO = ['🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', COUPON_SLIDE, '💵 COD & UPI available across India']
+const PROMO = [COUPON_SLIDE, '🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', '💵 COD & UPI available across India']
 
 export default function Header() {
   const count = useCart((s) => s.count())
@@ -39,10 +39,17 @@ export default function Header() {
   const accountTo = user ? (user.role === 'admin' ? '/admin' : user.role === 'author' ? '/author' : '/account') : '/login'
 
   useEffect(() => { setOpen(false) }, [pathname, params])
+  // Rotate the promo messages. The coupon code (shown first) stays longer so
+  // there's time to tap and copy it; the rotation waits while "Copied!" shows.
   useEffect(() => {
-    const t = setInterval(() => { if (!holdPromo.current) setPromo((p) => (p + 1) % PROMO.length) }, 3500)
-    return () => clearInterval(t)
-  }, [])
+    let t
+    const next = () => {
+      if (holdPromo.current) t = setTimeout(next, 1000)
+      else setPromo((p) => (p + 1) % PROMO.length)
+    }
+    t = setTimeout(next, PROMO[promo] === COUPON_SLIDE ? 10000 : 3500)
+    return () => clearTimeout(t)
+  }, [promo])
   // Phones: hide the whole header while scrolling down, bring it back on any
   // scroll up. It slides with a transform, so the page layout never changes
   // height mid-scroll (changing height made iOS scrolling jump back and forth).
