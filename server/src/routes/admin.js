@@ -680,10 +680,20 @@ router.get(
 
 router.patch(
   '/requests/:id',
-  validate(z.object({ status: z.enum(['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable']) })),
+  validate(z.object({ status: z.enum(['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable', 'Cancelled']), note: z.string().trim().max(200).optional() })),
   asyncHandler(async (req, res) => {
-    const doc = await ProductRequest.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true })
+    const set = { status: req.body.status }
+    if (req.body.status === 'Cancelled') Object.assign(set, { cancelledBy: 'admin', cancelReason: req.body.note || '' })
+    const doc = await ProductRequest.findByIdAndUpdate(req.params.id, set, { new: true })
     if (!doc) return res.status(404).json({ message: 'Request not found' })
+    // Tell a signed-in customer that we cancelled their request
+    if (req.body.status === 'Cancelled' && doc.user) {
+      Notification.create({
+        audience: 'user', user: doc.user, type: 'status', link: '/account/requests', status: 'Cancelled',
+        title: `Your request ${doc.ref} was cancelled`,
+        body: req.body.note || 'Please contact us if you have any questions.',
+      }).catch(() => {})
+    }
     res.json({ request: doc })
   })
 )
