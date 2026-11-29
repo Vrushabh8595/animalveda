@@ -6,6 +6,7 @@ import { asyncHandler, validate } from '../middleware/error.js'
 import { notifyNewOrder } from '../utils/notify.js'
 import { orderLimiter, trackLimiter, honeypot } from '../middleware/security.js'
 import { recordOrderCost } from '../utils/costs.js'
+import { normalizeIp } from '../utils/ipBlock.js'
 import { evaluateCoupon } from '../utils/coupons.js'
 import { textField, mobileField, pincodeField, NAME_RX, LINE_RX, PLACE_RX } from '../utils/profile.js'
 
@@ -83,6 +84,7 @@ router.post(
     const discount = couponInfo ? Math.round((subtotal * couponInfo.percent) / 100) : 0
     const order = await Order.create({
       orderNo: genOrderNo(),
+      ip: normalizeIp(req.ip),
       user: req.user?._id,
       guestEmail: req.user ? undefined : email,
       customerName: address.name,
@@ -135,7 +137,7 @@ router.post(
     const device = deviceOf(ua)
     let refHost = ''
     try { refHost = ref ? new URL(ref).hostname.replace(/^www\./, '') : '' } catch { /* ignore */ }
-    const set = { lastSeen: new Date(), path, device, ...(req.user ? { user: req.user._id } : {}) }
+    const set = { lastSeen: new Date(), path, device, ip: normalizeIp(req.ip), ...(req.user ? { user: req.user._id } : {}) }
     await Presence.updateOne({ sid }, { $set: set, $setOnInsert: { firstSeen: new Date() }, ...(type === 'view' ? { $inc: { views: 1 } } : {}) }, { upsert: true })
     if (type === 'view') await PageView.create({ sid, path, device, ref: refHost, user: req.user?._id })
     res.status(204).end()
