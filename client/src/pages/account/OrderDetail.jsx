@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Check } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { Check, XCircle, RotateCcw } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrders } from '@/store/orders'
 import { api } from '@/lib/api'
 import { normOrder } from '@/lib/myOrders'
@@ -73,6 +74,9 @@ export default function OrderDetail() {
             </section>
           )}
 
+          {/* Cancel / return (signed-in customer's own order) */}
+          {q.data && <OrderActions order={order} />}
+
           {/* Items */}
           <section className="card p-5">
             <h2 className="font-bold mb-4">Items</h2>
@@ -118,4 +122,115 @@ export default function OrderDetail() {
 
 function Row({ k, v, bold }) {
   return <div className={`flex justify-between ${bold ? 'font-extrabold text-base' : 'text-ink-700 py-0.5'}`}><span>{k}</span><span>{v}</span></div>
+}
+
+// Customers can cancel until the order ships, and request a return within
+// 7 days of delivery. The server enforces the same rules.
+const CANCELLABLE = ['Pending Verification', 'Confirmed', 'Packed']
+const RETURN_DAYS = 7
+const CANCEL_REASONS = ['Ordered by mistake', 'Want to change items or address', 'Found a better price', 'Delivery is taking too long', 'Other']
+const RETURN_REASONS = ['Damaged item', 'Wrong item', 'Expired item', 'No longer needed', 'Other']
+
+function OrderActions({ order }) {
+  const qc = useQueryClient()
+  const [mode, setMode] = useState(null) // 'cancel' | 'return'
+  const [reason, setReason] = useState('')
+  const [details, setDetails] = useState('')
+  const reset = () => { setMode(null); setReason(''); setDetails('') }
+  const onSuccess = (data) => {
+    qc.setQueryData(['my-order', order.orderNo], data)
+    qc.invalidateQueries({ queryKey: ['my-orders'] })
+    reset()
+  }
+  const path = `/orders/no/${encodeURIComponent(order.orderNo)}`
+  const cancel = useMutation({
+    mutationFn: () => api.post(`${path}/cancel`, { reason: details.trim() ? `${reason}: ${details.trim()}` : reason }),
+    onSuccess,
+  })
+  const ret = useMutation({
+    mutationFn: () => api.post(`${path}/return`, { reason, details: details.trim() || undefined }),
+    onSuccess,
+  })
+
+  const rr = order.returnRequest
+  if (rr?.status && order.status === 'Delivered') {
+    const declined = rr.status === 'Declined'
+    return (
+      <section className={`card p-5 ${declined ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'}`}>
+        <p className="font-bold text-ink-900">{declined ? 'Return request declined' : 'Return requested'}</p>
+        <p className="text-sm text-ink-700 mt-1">
+          {declined ? 'We could not accept this return.' : 'We have your request and will contact you to arrange the pickup. Please keep the product in its original packaging.'}
+          {rr.note ? ` Note: ${rr.note}` : ''}
+        </p>
+        <p className="text-xs text-ink-500 mt-2">Reason: {rr.reason}{rr.details ? ` · ${rr.details}` : ''}</p>
+        <Link to="/contact-us" className="inline-block text-sm font-bold text-brand-600 mt-2">Need help? Contact us →</Link>
+      </section>
+    )
+  }
+
+  const deliveredAt = [...(order.statusHistory || [])].reverse().find((h) => h.status === 'Delivered')?.at || order.updatedAt
+  const daysLeft = order.status === 'Delivered' && deliveredAt ? RETURN_DAYS - Math.floor((Date.now() - new Date(deliveredAt)) / 864e5) : 0
+  const canCancel = CANCELLABLE.includes(order.status)
+  const canReturn = order.status === 'Delivered' && daysLeft > 0
+  if (!canCancel && !canReturn) return null
+
+  if (!mode) {
+    return (
+      <section className="card p-5 flex flex-wrap items-center gap-3">
+        <p className="flex-1 min-w-[200px] text-sm text-ink-700">
+          {canCancel
+            ? 'Changed your mind? You can cancel free of charge until the order is shipped.'
+            : `Not happy with your order? You can request a return for ${daysLeft} more day${daysLeft === 1 ? '' : 's'}.`}
+        </p>
+        {canCancel && (
+          <button onClick={() => setMode('cancel')} className="btn-ghost !py-2 !text-red-600 !border-red-200">
+            <XCircle size={16} /> Cancel order
+          </button>
+        )}
+        {canReturn && (
+          <button onClick={() => setMode('return')} className="btn-ghost !py-2">
+            <RotateCcw size={16} /> Return items
+          </button>
+        )}
+      </section>
+    )
+  }
+
+  const isCancel = mode === 'cancel'
+  const m = isCancel ? cancel : ret
+  const paidUpi = order.payment?.method === 'UPI_MANUAL' && order.payment?.status === 'paid'
+  return (
+    <section className="card p-5">
+      <form onSubmit={(e) => { e.preventDefault(); if (reason) m.mutate() }}>
+        <h2 className="font-bold">{isCancel ? 'Cancel this order?' : 'Request a return'}</h2>
+        <p className="text-sm text-ink-500 mt-1">
+          {isCancel
+            ? paidUpi ? 'Your UPI payment will be refunded to the same account within 5 to 7 working days.' : 'You will not be charged anything.'
+            : 'Unused products in their original packaging can be returned. Opened medicines, food and vaccines can be returned only if they arrived damaged, wrong or expired. For those, please keep photos of the product and the box ready.'}
+        </p>
+        <fieldset className="mt-4 space-y-2">
+          <legend className="text-sm font-semibold mb-2">Reason</legend>
+          {(isCancel ? CANCEL_REASONS : RETURN_REASONS).map((r) => (
+            <label key={r} className="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="accent-brand-500" />
+              {r}
+            </label>
+          ))}
+        </fieldset>
+        <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={2} maxLength={isCancel ? 200 : 500}
+          placeholder={isCancel ? 'Anything else you want to tell us? (optional)' : 'Tell us more, e.g. what was damaged (optional)'}
+          className="mt-3 w-full rounded-xl border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400" />
+        {m.isError && <p role="alert" className="text-sm text-red-600 mt-2">{m.error.message}</p>}
+        <div className="flex gap-2 mt-3">
+          <button type="submit" disabled={!reason || m.isPending}
+            className={`btn-primary !py-2 flex-1 disabled:opacity-50 ${isCancel ? '!bg-red-600 hover:!bg-red-700' : ''}`}>
+            {m.isPending ? 'Please wait…' : isCancel ? 'Yes, cancel order' : 'Submit return request'}
+          </button>
+          <button type="button" onClick={() => { reset(); m.reset() }} className="btn-ghost !py-2 flex-1">
+            {isCancel ? 'Keep order' : 'Back'}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
 }
