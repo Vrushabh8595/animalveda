@@ -149,6 +149,7 @@ const orderSchema = new Schema(
       status: { type: String, enum: ['Requested', 'Approved', 'Declined'] },
       reason: String,
       details: String,
+      photos: [String], // compressed JPEG data URLs of the delivered product (1–3)
       note: String, // admin note shown to the customer
       requestedAt: Date,
       resolvedAt: Date,
