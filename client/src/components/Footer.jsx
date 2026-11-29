@@ -44,48 +44,70 @@ export default function Footer() {
         </div>
 
         {/* Main grid */}
-        <div className="py-12 grid gap-x-8 gap-y-10 grid-cols-2 md:grid-cols-4 lg:grid-cols-12">
-          {/* Brand + contact */}
-          <div className="col-span-2 md:col-span-4 lg:col-span-4">
+        <div className="py-12 grid gap-10 grid-cols-2 md:grid-cols-4 lg:grid-cols-[1.4fr_1.1fr_1fr_.8fr_1fr_1.3fr]">
+          <div className="col-span-2 md:col-span-4 lg:col-span-1">
             <Logo light className="h-10" />
             <p className="text-sm text-white/60 max-w-sm mt-4 leading-relaxed">
               Vet medicines, nutrition and everyday care for pets, livestock and every animal you love, delivered across India.
             </p>
-            <div className="mt-6 max-w-sm rounded-2xl bg-white/[0.04] ring-1 ring-white/10 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-white font-bold text-sm">Talk to us</p>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-green-300 whitespace-nowrap">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" /> Open 7 days a week
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-2 mt-3">
-                {PHONES.map((p) => (
-                  <a key={p} href={`tel:${p}`} className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 hover:bg-brand-500 text-white font-semibold text-[13px] px-2 py-2.5 transition whitespace-nowrap">
-                    <Phone size={14} className="shrink-0" /> {p}
-                  </a>
-                ))}
-              </div>
-              <a href="mailto:care@animalveda.com" className="mt-3 flex items-center gap-2 text-sm text-white/80 hover:text-brand-300 transition">
-                <Mail size={14} className="shrink-0" /> care@animalveda.com
-              </a>
-              <p className="mt-2 flex items-start gap-2 text-xs text-white/50 leading-relaxed">
-                <Clock size={14} className="shrink-0 mt-px" /> Missed our call or no reply yet? We usually get back to you within 2 to 3 days.
-              </p>
+            <div className="flex flex-wrap gap-2 mt-5">
+              {ANIMALS.map(([e, a]) => (
+                <span key={a} className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/5 ring-1 ring-white/10 rounded-full px-2.5 py-1">{e} {a}</span>
+              ))}
             </div>
             <SocialButtons />
           </div>
 
-          <FooterCol title="Shop by category" links={categories.map((c) => [c.name, `/category/${c.slug}`, CAT_EMOJI[c.slug] || '🐾'])} />
-          {COLS.map((c) => <FooterCol key={c.h} title={c.h} links={c.links} />)}
-        </div>
+          <div>
+            <h4 className="text-white font-bold mb-4 text-sm">Shop by category</h4>
+            <ul className="space-y-2.5 text-sm">
+              {categories.map((c) => (
+                <li key={c.slug}>
+                  <Link to={`/category/${c.slug}`} className="inline-flex items-center gap-2 hover:text-brand-300 transition">
+                    <span className="text-base leading-none">{CAT_EMOJI[c.slug] || '🐾'}</span>{c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        {/* Animals we serve */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 py-5 border-t border-white/10">
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/40 shrink-0">We care for</span>
-          <div className="flex flex-wrap gap-2">
-            {ANIMALS.map(([em, a]) => (
-              <span key={a} className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 bg-white/5 ring-1 ring-white/10 rounded-full px-3 py-1">{em} {a}</span>
-            ))}
+          {COLS.map((c) => (
+            <div key={c.h}>
+              <h4 className="text-white font-bold mb-4 text-sm">{c.h}</h4>
+              <ul className="space-y-2.5 text-sm">
+                {c.links.map(([label, to]) => (
+                  <li key={label}><Link to={to} className="hover:text-brand-300 transition">{label}</Link></li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <div className="col-span-2 md:col-span-4 lg:col-span-1">
+            <h4 className="text-white font-bold mb-4 text-sm">Get in touch</h4>
+            <div className="inline-flex items-center gap-2 bg-green-500/15 text-green-300 ring-1 ring-green-400/30 rounded-full px-3 py-1 text-xs font-bold mb-4">
+              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" /> Open all 7 days · weekends too
+            </div>
+            <p className="text-xs text-white/55 -mt-2 mb-4 leading-relaxed max-w-xs">Missed us on call or no reply yet? We usually get back to you within 2 to 3 days.</p>
+            <ul className="space-y-3 text-sm">
+              {PHONES.map((p) => (
+                <li key={p}>
+                  <a href={`tel:${p}`} className="flex items-center gap-2.5 hover:text-brand-300 transition">
+                    <span className="w-8 h-8 grid place-items-center rounded-full bg-white/10 shrink-0"><Phone size={14} /></span>
+                    <span className="font-semibold text-white">+91 {p}</span>
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a href="mailto:care@animalveda.com" className="flex items-center gap-2.5 hover:text-brand-300 transition">
+                  <span className="w-8 h-8 grid place-items-center rounded-full bg-white/10 shrink-0"><Mail size={14} /></span>
+                  care@animalveda.com
+                </a>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="w-8 h-8 grid place-items-center rounded-full bg-white/10 shrink-0"><Clock size={14} /></span>
+                <span className="text-white/60 text-xs leading-relaxed">Support & orders: 24 hours a day, 365 days a year<br />Delivering across India</span>
+              </li>
+            </ul>
           </div>
         </div>
       </div>
@@ -96,30 +118,12 @@ export default function Footer() {
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <span className="mr-1">We accept</span>
             {['UPI', 'GPay', 'PhonePe', 'Paytm', 'Cash on delivery'].map((m) => (
-              <span key={m} className="bg-white/5 ring-1 ring-white/15 text-white/80 font-semibold rounded-md px-2 py-1">{m}</span>
+              <span key={m} className="bg-white/10 text-white/80 font-bold rounded-md px-2 py-1">{m}</span>
             ))}
           </div>
         </div>
       </div>
     </footer>
-  )
-}
-
-// One link column (title + links). On phones two columns sit side by side.
-function FooterCol({ title, links }) {
-  return (
-    <div className="lg:col-span-2 min-w-0">
-      <h4 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand-300 mb-4">{title}</h4>
-      <ul className="space-y-2.5 text-sm">
-        {links.map(([label, to, emoji]) => (
-          <li key={label}>
-            <Link to={to} className="inline-flex items-center gap-2 text-white/70 hover:text-white transition">
-              {emoji && <span className="text-sm leading-none w-4 text-center">{emoji}</span>}{label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }
 
@@ -134,18 +138,18 @@ function SocialButtons() {
     } catch (e) { if (e?.name === 'AbortError') return }
     try { await navigator.clipboard.writeText(site); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { window.prompt('Copy this link:', site) }
   }
-  const cls = 'relative inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-brand-500 px-3.5 py-2 text-xs font-bold text-white transition'
+  const cls = 'relative w-9 h-9 grid place-items-center rounded-full bg-white/10 hover:bg-brand-500 transition'
   return (
     <div className="flex gap-2 mt-5">
       <a href={`https://wa.me/91${PHONES[0]}?text=${encodeURIComponent('Hi AnimalVeda! I have a question.')}`} target="_blank" rel="noopener noreferrer" className={cls} aria-label="Chat with us on WhatsApp" title="Chat on WhatsApp">
-        <MessageCircle size={15} /> WhatsApp
+        <MessageCircle size={16} />
       </a>
       <button type="button" onClick={share} className={cls} aria-label="Share AnimalVeda" title={copied ? 'Link copied!' : 'Share this website'}>
-        {copied ? <Check size={15} /> : <Share2 size={15} />} {copied ? 'Copied' : 'Share'}
+        {copied ? <Check size={16} /> : <Share2 size={16} />}
         {copied && <span role="status" className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-white text-pine-900 text-[11px] font-bold px-2 py-1 animate-fade-in">Link copied!</span>}
       </button>
       <a href={`mailto:care@animalveda.com?subject=${encodeURIComponent('Hello AnimalVeda')}`} className={cls} aria-label="Email us" title="Email us">
-        <Mail size={15} /> Email
+        <Mail size={16} />
       </a>
     </div>
   )
