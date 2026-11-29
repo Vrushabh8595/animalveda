@@ -6,6 +6,7 @@ import { asyncHandler, validate } from '../middleware/error.js'
 import { withImages } from '../utils/orderImages.js'
 import { claimLimiter } from '../middleware/security.js'
 import { recordOrderCost } from '../utils/costs.js'
+import { notifyStatus, notifyAdminOrderEvent } from '../utils/notify.js'
 
 const router = Router()
 router.use(authenticate)
@@ -129,6 +130,67 @@ router.get(
     const order = await Order.findOne({ _id: req.params.id, user: req.user._id })
     if (!order) return res.status(404).json({ message: 'Order not found' })
     res.json(order)
+  })
+)
+
+// Customers can cancel until the order ships, and ask for a return within
+// 7 days of delivery (see the Refund & Return Policy).
+const CANCELLABLE = ['Pending Verification', 'Confirmed', 'Packed']
+const RETURN_DAYS = 7
+const RETURN_REASONS = ['Damaged item', 'Wrong item', 'Expired item', 'No longer needed', 'Other']
+const deliveredAt = (o) => [...(o.statusHistory || [])].reverse().find((h) => h.status === 'Delivered')?.at || o.updatedAt
+
+router.post(
+  '/no/:orderNo/cancel',
+  validate(z.object({ reason: z.string().trim().min(2).max(300) })),
+  asyncHandler(async (req, res) => {
+    const note = `Cancelled by customer: ${req.body.reason}`
+    // Conditional update, so a cancel can't slip through after the order ships
+    const order = await Order.findOneAndUpdate(
+      { orderNo: req.params.orderNo, user: req.user._id, status: { $in: CANCELLABLE } },
+      { $set: { status: 'Cancelled' }, $push: { statusHistory: { status: 'Cancelled', note } } },
+      { new: true }
+    )
+    if (!order) {
+      const mine = await Order.findOne({ orderNo: req.params.orderNo, user: req.user._id }).select('status').lean()
+      if (!mine) return res.status(404).json({ message: 'Order not found' })
+      if (mine.status === 'Cancelled') return res.status(409).json({ message: 'This order is already cancelled.' })
+      return res.status(409).json({ message: 'This order has already shipped, so it can no longer be cancelled. You can request a return once it is delivered.' })
+    }
+    // Put the stock back
+    await Promise.all(order.items.map((it) =>
+      Product.updateOne({ _id: it.product, 'variants.sku': it.variantSku }, { $inc: { 'variants.$.stock': it.qty } })))
+    const paid = order.payment.status === 'paid'
+    notifyStatus(order, note)
+    notifyAdminOrderEvent(order, {
+      badge: 'Order cancelled',
+      title: `Order ${order.orderNo} cancelled by customer`,
+      body: `${order.shippingAddress?.name || 'The customer'} cancelled this order. Reason: ${req.body.reason}.${paid ? ' The UPI payment was verified, so a refund is due.' : ''}`,
+    })
+    res.json((await withImages([order.toObject()]))[0])
+  })
+)
+
+router.post(
+  '/no/:orderNo/return',
+  validate(z.object({ reason: z.enum(RETURN_REASONS), details: z.string().trim().max(500).optional() })),
+  asyncHandler(async (req, res) => {
+    const order = await Order.findOne({ orderNo: req.params.orderNo, user: req.user._id })
+    if (!order) return res.status(404).json({ message: 'Order not found' })
+    if (order.status !== 'Delivered') return res.status(409).json({ message: 'You can request a return only after the order is delivered.' })
+    if (order.returnRequest?.status) return res.status(409).json({ message: 'A return has already been requested for this order. Please contact us if you need help.' })
+    if (Date.now() - new Date(deliveredAt(order)) > RETURN_DAYS * 24 * 60 * 60 * 1000)
+      return res.status(409).json({ message: `Returns can be requested within ${RETURN_DAYS} days of delivery. Please contact us if you need help.` })
+    const { reason, details } = req.body
+    order.returnRequest = { status: 'Requested', reason, details: details || undefined, requestedAt: new Date() }
+    order.statusHistory.push({ status: 'Return requested', note: details ? `${reason}: ${details}` : reason })
+    await order.save()
+    notifyAdminOrderEvent(order, {
+      badge: 'Return requested',
+      title: `Return requested for ${order.orderNo}`,
+      body: `${order.shippingAddress?.name || 'The customer'} wants to return this order. Reason: ${reason}${details ? ` (${details})` : ''}.`,
+    })
+    res.json((await withImages([order.toObject()]))[0])
   })
 )
 
