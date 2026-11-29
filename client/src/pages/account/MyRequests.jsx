@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Camera, PackageSearch } from 'lucide-react'
+import { Camera, PackageSearch, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import RefreshButton from './RefreshButton'
 
@@ -85,6 +85,8 @@ function RequestCard({ r }) {
         <span className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${TONE[r.status] || TONE.New}`}>{r.status}</span>
       </div>
 
+      {r.photoCount > 0 && <RequestPhotos refNo={r.ref} count={r.photoCount} />}
+
       {r.status === 'Cancelled' && (
         <p className="text-sm text-ink-700 bg-sand-50 rounded-xl px-3 py-2 mt-3">
           {r.cancelledBy === 'admin'
@@ -124,6 +126,39 @@ function RequestCard({ r }) {
               {cancel.isPending ? 'Cancelling…' : 'Cancel request'}
             </button>
           </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Photos the customer attached, loaded when the card shows. Tap one to see it full size.
+function RequestPhotos({ refNo, count }) {
+  const [zoom, setZoom] = useState(null)
+  const q = useQuery({
+    queryKey: ['request-photos', refNo],
+    queryFn: () => api.get(`/requests/${encodeURIComponent(refNo)}/photos`),
+    staleTime: Infinity,
+  })
+  const photos = q.data?.photos || []
+  return (
+    <div className="mt-3">
+      <p className="text-xs font-semibold text-ink-500 mb-1.5">Your photo{count === 1 ? '' : 's'}</p>
+      <div className="flex gap-2">
+        {q.isLoading
+          ? Array.from({ length: count }, (_, i) => <span key={i} className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-ink-100 animate-pulse" />)
+          : photos.map((src, i) => (
+            <button key={i} type="button" onClick={() => setZoom(src)} aria-label={`View photo ${i + 1}`}
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden ring-1 ring-ink-100 bg-white hover:ring-brand-300">
+              <img src={src} alt={`Request photo ${i + 1}`} className="w-full h-full object-cover" />
+            </button>
+          ))}
+        {q.isError && <span className="text-xs text-ink-500">Couldn’t load photos.</span>}
+      </div>
+      {zoom && (
+        <div className="fixed inset-0 z-[60] bg-black/85 grid place-items-center p-4" role="dialog" aria-label="Photo" onClick={() => setZoom(null)}>
+          <button type="button" aria-label="Close" className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 text-ink-900 grid place-items-center"><X size={20} /></button>
+          <img src={zoom} alt="Request photo" className="max-w-full max-h-full rounded-xl" />
         </div>
       )}
     </div>
