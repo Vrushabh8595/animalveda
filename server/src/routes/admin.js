@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import mongoose from 'mongoose'
-import { Product, Category, Order, Settings, ProductRequest, User, PageView, Presence, Notification, Review, OrderCost, ProductCost } from '../models/index.js'
+import { Product, Category, Order, Settings, ProductRequest, User, PageView, Presence, Notification, Review, OrderCost, ProductCost, BlockedIp } from '../models/index.js'
 import { splitCosts, saveCosts, withCosts, costMap, costOfItems, recordOrderCost } from '../utils/costs.js'
 import { getRates, saveRates, DEFAULT_RATES, DEFAULT_GRAMS, parseWeight } from '../utils/courier.js'
 import { authenticate, requireAdmin } from '../middleware/auth.js'
@@ -9,6 +9,8 @@ import { asyncHandler, validate } from '../middleware/error.js'
 import { notifyStatus } from '../utils/notify.js'
 import { sendMail, mailProvider } from '../utils/mailer.js'
 import { withImages } from '../utils/orderImages.js'
+import net from 'node:net'
+import { normalizeIp, refreshBlockedIps } from '../utils/ipBlock.js'
 
 const router = Router()
 router.use(authenticate, requireAdmin)
@@ -667,6 +669,47 @@ router.patch(
   })
 )
 
+
+/* ------------------------------- Blocked IPs ------------------------------- */
+// Blocked addresses + visitors seen in the last 24 hours (with their IP)
+router.get(
+  '/blocked-ips',
+  asyncHandler(async (req, res) => {
+    const [blocked, recent] = await Promise.all([
+      BlockedIp.find().sort('-createdAt').lean(),
+      Presence.find({ lastSeen: { $gte: new Date(Date.now() - DAY) }, ip: { $exists: true, $ne: '' } })
+        .sort('-lastSeen').limit(300).populate('user', 'name email role').lean(),
+    ])
+    res.json({ yourIp: normalizeIp(req.ip), blocked, recent: recent.map(({ sid, ...r }) => r) })
+  })
+)
+
+router.post(
+  '/blocked-ips',
+  validate(z.object({ ip: z.string().trim().min(3).max(64), reason: z.string().trim().max(200).optional() })),
+  asyncHandler(async (req, res) => {
+    const ip = normalizeIp(req.body.ip)
+    if (!net.isIP(ip)) return res.status(400).json({ message: 'Enter a valid IP address, for example 49.36.12.8' })
+    if (ip === normalizeIp(req.ip)) return res.status(400).json({ message: 'That is your own IP address. Blocking it would lock you out of the admin panel.' })
+    const doc = await BlockedIp.findOneAndUpdate(
+      { ip },
+      { $setOnInsert: { ip, by: req.user._id }, $set: { reason: req.body.reason || '' } },
+      { upsert: true, new: true }
+    )
+    await refreshBlockedIps()
+    res.status(201).json(doc)
+  })
+)
+
+router.delete(
+  '/blocked-ips/:id',
+  asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid id' })
+    await BlockedIp.findByIdAndDelete(req.params.id)
+    await refreshBlockedIps()
+    res.json({ ok: true })
+  })
+)
 
 /* ---------------------------- Product requests ---------------------------- */
 router.get(
