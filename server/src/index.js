@@ -42,7 +42,7 @@ if ((process.env.JWT_SECRET || '').length < 32) {
 const jsonSmall = express.json({ limit: '1mb' })
 const jsonLarge = express.json({ limit: '3mb' })
 // Blog picture uploads also need the larger limit.
-const LARGE = /^\/api\/(requests|author\/images|admin\/blog\/images)/
+const LARGE = /^\/api\/(requests|author\/images|admin\/blog\/images|orders\/no\/[^/]+\/return)/
 app.use((req, res, next) => (LARGE.test(req.path) ? jsonLarge : jsonSmall)(req, res, next))
 app.use(cookieParser())
 app.use(sanitize)
