@@ -37,10 +37,17 @@ function Location({ r }) {
   )
 }
 
-const STATUSES = ['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable']
+const STATUSES = ['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable', 'Cancelled']
+const OPEN = ['New', 'Contacted', 'Sourcing', 'Quoted']
+const CANCEL_REASONS = ['Product not available', 'Customer asked to cancel', 'Could not reach the customer', 'Other']
+// Message the customer sees (in-app alert) and that we send on WhatsApp
+const sorryText = (r, reason) => reason === 'Product not available'
+  ? `Sorry, ${r.product || 'the product you asked for'} is not available right now, so we have cancelled your request ${r.ref}. Please send another request or call us if you need something similar.`
+  : `Your request ${r.ref}${r.product ? ` for ${r.product}` : ''} has been cancelled. Reason: ${reason}.`
 const TONE = {
   New: 'bg-brand-100 text-brand-800', Contacted: 'bg-pine-100 text-pine-800', Sourcing: 'bg-amber-100 text-amber-800',
   Quoted: 'bg-violet-100 text-violet-800', Fulfilled: 'bg-green-100 text-green-800', Unavailable: 'bg-ink-100 text-ink-700',
+  Cancelled: 'bg-red-100 text-red-700',
 }
 
 export default function Requests() {
@@ -53,6 +60,7 @@ export default function Requests() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['requests'] }),
   })
   const list = q.data?.requests || []
+  const [cancelling, setCancelling] = useState(null) // request _id with the cancel panel open
 
   return (
     <div>
@@ -84,7 +92,16 @@ export default function Requests() {
                 {r.urgency === 'Urgent' && <span className="text-xs font-bold text-red-600">⚡ Urgent</span>}
               </div>
             </div>
-            {r.details && <p className="text-sm text-ink-700 bg-sand-50 rounded-xl p-3 mt-3 whitespace-pre-wrap">{r.details}</p>}
+            {r.status === 'Cancelled' && (
+                <div className="text-sm text-red-700 bg-red-50 rounded-xl px-3 py-2 mt-3">
+                  <b>Cancelled {r.cancelledBy === 'customer' ? 'by the customer' : r.cancelledBy === 'admin' ? 'by admin' : ''}</b>{r.cancelReason ? `: ${r.cancelReason}` : ''}
+                  {r.cancelledBy === 'admin' && (
+                    <a href={`https://wa.me/91${r.phone}?text=${encodeURIComponent(sorryText(r, r.cancelReason))}`} target="_blank" rel="noreferrer"
+                      className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-green-700"><MessageCircle size={13} /> Send the sorry message on WhatsApp</a>
+                  )}
+                </div>
+              )}
+              {r.details && <p className="text-sm text-ink-700 bg-sand-50 rounded-xl p-3 mt-3 whitespace-pre-wrap">{r.details}</p>}
             {r.photos?.length > 0 && (
               <div className="flex gap-2 mt-3">
                 {r.photos.map((src, i) => (
@@ -97,11 +114,15 @@ export default function Requests() {
               <span className="text-sm font-semibold mr-auto">{r.name} · {r.phone}{r.city ? ` · ${r.city}` : ''} {r.pincode}</span>
               <a href={`tel:${r.phone}`} className="btn-ghost !py-1.5 !px-3 text-sm"><Phone size={14} /> Call</a>
               <a href={`https://wa.me/91${r.phone}`} target="_blank" rel="noreferrer" className="btn-ghost !py-1.5 !px-3 text-sm"><MessageCircle size={14} /> WhatsApp</a>
-              <select value={r.status} onChange={(e) => upd.mutate({ id: r._id, status: e.target.value })}
+              {OPEN.includes(r.status) && cancelling !== r._id && (
+                  <button onClick={() => setCancelling(r._id)} className="btn-ghost !py-1.5 !px-3 text-sm !text-red-600 !border-red-200"><X size={14} /> Cancel</button>
+                )}
+                <select value={r.status} onChange={(e) => e.target.value === 'Cancelled' ? setCancelling(r._id) : upd.mutate({ id: r._id, status: e.target.value })}
                 className="border border-ink-200 rounded-full px-3 py-1.5 text-sm font-semibold bg-white">
                 {STATUSES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </div>
+            {cancelling === r._id && <CancelPanel r={r} onClose={() => setCancelling(null)} onDone={() => { setCancelling(null); qc.invalidateQueries({ queryKey: ['requests'] }) }} />}
           </div>
         ))}
       </div>
@@ -112,6 +133,46 @@ export default function Requests() {
           <img src={zoom} alt="" className="max-w-full max-h-full rounded-xl" />
         </div>
       )}
+    </div>
+  )
+}
+
+// Cancel a request with a reason. The customer gets an in-app alert (if they were
+// signed in), and a WhatsApp message opens ready to send.
+function CancelPanel({ r, onClose, onDone }) {
+  const [reason, setReason] = useState('')
+  const [other, setOther] = useState('')
+  const final = reason === 'Other' ? other.trim() : reason
+  const msg = final ? sorryText(r, final) : ''
+  const cancel = useMutation({
+    mutationFn: () => api.patch(`/admin/requests/${r._id}`, { status: 'Cancelled', note: final, message: msg }),
+    onSuccess: () => {
+      window.open(`https://wa.me/91${r.phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener')
+      onDone()
+    },
+  })
+  return (
+    <div className="mt-3 rounded-xl bg-red-50 ring-1 ring-red-100 p-3">
+      <p className="font-bold text-sm">Cancel request {r.ref}</p>
+      <div className="flex flex-wrap gap-2 mt-2">
+        {CANCEL_REASONS.map((c) => (
+          <button key={c} type="button" onClick={() => setReason(c)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${reason === c ? 'bg-red-600 text-white border-red-600' : 'bg-white border-ink-200'}`}>{c}</button>
+        ))}
+      </div>
+      {reason === 'Other' && (
+        <input value={other} onChange={(e) => setOther(e.target.value)} maxLength={150} placeholder="Reason"
+          className="mt-2 w-full rounded-xl border border-ink-200 px-3 py-2 text-sm outline-none focus:border-red-400" />
+      )}
+      {msg && <p className="text-xs text-ink-700 bg-white rounded-lg p-2.5 mt-2"><b>Message to customer:</b> {msg}</p>}
+      {cancel.isError && <p className="text-xs text-red-600 mt-1">{cancel.error.message}</p>}
+      <div className="flex flex-wrap justify-end gap-2 mt-3">
+        <button type="button" onClick={onClose} className="btn-ghost !py-1.5 !px-3 !text-sm">Keep request</button>
+        <button type="button" disabled={final.length < 2 || cancel.isPending} onClick={() => cancel.mutate()}
+          className="btn-primary !py-1.5 !px-3 !text-sm !bg-red-600 hover:!bg-red-700 disabled:opacity-50">
+          {cancel.isPending ? 'Cancelling…' : 'Cancel & message on WhatsApp'}
+        </button>
+      </div>
     </div>
   )
 }
