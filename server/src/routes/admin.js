@@ -680,8 +680,9 @@ router.get(
 
 router.patch(
   '/requests/:id',
-  validate(z.object({ status: z.enum(['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable', 'Cancelled']), note: z.string().trim().max(200).optional() })),
+  validate(z.object({ status: z.enum(['New', 'Contacted', 'Sourcing', 'Quoted', 'Fulfilled', 'Unavailable', 'Cancelled']), note: z.string().trim().max(200).optional(), message: z.string().trim().max(500).optional() })),
   asyncHandler(async (req, res) => {
+    if (req.body.status === 'Cancelled' && (req.body.note || '').length < 2) return res.status(400).json({ message: 'Please choose a reason for cancelling' })
     const set = { status: req.body.status }
     if (req.body.status === 'Cancelled') Object.assign(set, { cancelledBy: 'admin', cancelReason: req.body.note || '' })
     const doc = await ProductRequest.findByIdAndUpdate(req.params.id, set, { new: true })
@@ -690,8 +691,8 @@ router.patch(
     if (req.body.status === 'Cancelled' && doc.user) {
       Notification.create({
         audience: 'user', user: doc.user, type: 'status', link: '/account/requests', status: 'Cancelled',
-        title: `Your request ${doc.ref} was cancelled`,
-        body: req.body.note || 'Please contact us if you have any questions.',
+        title: req.body.note === 'Product not available' ? `Sorry, ${doc.product || 'your product'} is not available` : `Your request ${doc.ref} was cancelled`,
+        body: req.body.message || `Reason: ${req.body.note}. Please contact us if you have any questions.`,
       }).catch(() => {})
     }
     res.json({ request: doc })
