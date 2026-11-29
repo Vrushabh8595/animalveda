@@ -183,12 +183,12 @@ function OrderActions({ order }) {
             : `Not happy with your order? You can request a return for ${daysLeft} more day${daysLeft === 1 ? '' : 's'}.`}
         </p>
         {canCancel && (
-          <button onClick={() => setMode('cancel')} className="btn-ghost !py-2 !text-red-600 !border-red-200">
+          <button onClick={() => setMode('cancel')} className="btn-ghost !py-2 !px-4 !text-sm whitespace-nowrap !text-red-600 !border-red-200">
             <XCircle size={16} /> Cancel order
           </button>
         )}
         {canReturn && (
-          <button onClick={() => setMode('return')} className="btn-ghost !py-2">
+          <button onClick={() => setMode('return')} className="btn-ghost !py-2 !px-4 !text-sm whitespace-nowrap">
             <RotateCcw size={16} /> Return items
           </button>
         )}
@@ -221,13 +221,13 @@ function OrderActions({ order }) {
           placeholder={isCancel ? 'Anything else you want to tell us? (optional)' : 'Tell us more, e.g. what was damaged (optional)'}
           className="mt-3 w-full rounded-xl border border-ink-200 px-3 py-2 text-sm outline-none focus:border-brand-400" />
         {m.isError && <p role="alert" className="text-sm text-red-600 mt-2">{m.error.message}</p>}
-        <div className="flex gap-2 mt-3">
-          <button type="submit" disabled={!reason || m.isPending}
-            className={`btn-primary !py-2 flex-1 disabled:opacity-50 ${isCancel ? '!bg-red-600 hover:!bg-red-700' : ''}`}>
-            {m.isPending ? 'Please wait…' : isCancel ? 'Yes, cancel order' : 'Submit return request'}
-          </button>
-          <button type="button" onClick={() => { reset(); m.reset() }} className="btn-ghost !py-2 flex-1">
+        <div className="flex flex-wrap justify-end gap-2 mt-3">
+          <button type="button" onClick={() => { reset(); m.reset() }} className="btn-ghost !py-2 !px-4 !text-sm whitespace-nowrap">
             {isCancel ? 'Keep order' : 'Back'}
+          </button>
+          <button type="submit" disabled={!reason || m.isPending}
+            className={`btn-primary !py-2 !px-4 !text-sm whitespace-nowrap disabled:opacity-50 ${isCancel ? '!bg-red-600 hover:!bg-red-700' : ''}`}>
+            {m.isPending ? 'Please wait…' : isCancel ? 'Cancel order' : 'Submit request'}
           </button>
         </div>
       </form>
