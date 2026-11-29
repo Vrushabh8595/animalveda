@@ -124,9 +124,10 @@ function Row({ k, v, bold }) {
   return <div className={`flex justify-between ${bold ? 'font-extrabold text-base' : 'text-ink-700 py-0.5'}`}><span>{k}</span><span>{v}</span></div>
 }
 
-// Customers can cancel until the order ships, and request a return within
+// Customers can cancel any time before delivery, and request a return within
 // 7 days of delivery. The server enforces the same rules.
-const CANCELLABLE = ['Pending Verification', 'Confirmed', 'Packed']
+const CANCELLABLE = ['Pending Verification', 'Confirmed', 'Packed', 'Shipped', 'Out for Delivery']
+const ON_THE_WAY = ['Shipped', 'Out for Delivery']
 const RETURN_DAYS = 7
 const CANCEL_REASONS = ['Ordered by mistake', 'Want to change items or address', 'Found a better price', 'Delivery is taking too long', 'Other']
 const RETURN_REASONS = ['Damaged item', 'Wrong item', 'Expired item', 'No longer needed', 'Other']
@@ -211,7 +212,9 @@ function OrderActions({ order }) {
       <section className="card p-5 flex flex-wrap items-center gap-3">
         <p className="flex-1 min-w-[200px] text-sm text-ink-700">
           {canCancel
-            ? 'Changed your mind? You can cancel free of charge until the order is shipped.'
+            ? ON_THE_WAY.includes(order.status)
+              ? 'Your order is on its way. Changed your mind? You can still cancel it before delivery.'
+              : 'Changed your mind? You can cancel this order any time before it is delivered.'
             : `Not happy with your order? You can request a return for ${daysLeft} more day${daysLeft === 1 ? '' : 's'}.`}
         </p>
         {canCancel && (
@@ -237,7 +240,10 @@ function OrderActions({ order }) {
         <h2 className="font-bold">{isCancel ? 'Cancel this order?' : 'Request a return'}</h2>
         <p className="text-sm text-ink-500 mt-1">
           {isCancel
-            ? paidUpi ? 'Your UPI payment will be refunded to the same account within 5 to 7 working days.' : 'You will not be charged anything.'
+            ? [
+                ON_THE_WAY.includes(order.status) ? 'Your order is already on its way. If the courier still arrives, please refuse the parcel.' : '',
+                paidUpi ? 'Your UPI payment will be refunded to the same account within 5 to 7 working days.' : 'You will not be charged anything.',
+              ].filter(Boolean).join(' ')
             : 'Unused products in their original packaging can be returned. Opened medicines, food and vaccines can be returned only if they arrived damaged, wrong or expired. Please add photos of the product you received.'}
         </p>
         <fieldset className="mt-4 space-y-2">
