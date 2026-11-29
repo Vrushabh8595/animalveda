@@ -113,3 +113,20 @@ export async function notifyStatus(order, note) {
     console.error('[notify] status:', e.message)
   }
 }
+
+// A customer cancelled an order or asked to return it: alert the admin in-app and by email.
+export async function notifyAdminOrderEvent(order, { badge, title, body }) {
+  try {
+    await Notification.create({
+      audience: 'admin', type: 'status', orderNo: order.orderNo, amount: order.total, image: order.items?.[0]?.image, status: order.status,
+      title, body,
+    })
+    await sendMail({
+      to: ADMIN_EMAIL(),
+      subject: title,
+      html: emailLayout({ badge, heading: title, intro: esc(body), order, cta: 'Open in admin', ctaUrl: `${SITE()}/admin/orders?open=${encodeURIComponent(order.orderNo)}` }),
+    })
+  } catch (e) {
+    console.error('[notify] admin order event', e.message)
+  }
+}
