@@ -201,3 +201,11 @@ select:disabled { cursor: not-allowed; opacity: .7; }
 
 /* Hide bottom bars while the phone keyboard is open (see lib/keyboard.js) */
 html.kb-open .hide-on-kb { display: none !important; }
+
+/* Bottom-nav Request button (phones): a slow, quiet "breathing" so it draws
+   the eye without shouting. Stops for users who prefer reduced motion. */
+@keyframes request-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes request-halo { 0% { transform: scale(1); opacity: .32; } 70%, 100% { transform: scale(1.4); opacity: 0; } }
+.request-breathe { animation: request-breathe 3.4s ease-in-out infinite; }
+.request-halo { animation: request-halo 3.4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .request-breathe, .request-halo { animation: none; } .request-halo { opacity: 0; } }
