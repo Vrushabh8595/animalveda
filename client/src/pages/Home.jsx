@@ -40,6 +40,9 @@ export default function Home() {
 
   return (
     <div>
+      {/* The one H1 for the page: the hero slides use H2s and rotate, so this gives
+          search engines and screen readers a stable page heading. */}
+      <h1 className="sr-only">AnimalVeda: Pet &amp; Animal Medicine, Food and Care Online</h1>
       <HeroCarousel />
 
       {/* ---------- Category circles overlapping the banner ---------- */}
