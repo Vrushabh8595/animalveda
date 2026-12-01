@@ -202,10 +202,23 @@ select:disabled { cursor: not-allowed; opacity: .7; }
 /* Hide bottom bars while the phone keyboard is open (see lib/keyboard.js) */
 html.kb-open .hide-on-kb { display: none !important; }
 
-/* Bottom-nav Request button (phones): a slow, quiet "breathing" so it draws
-   the eye without shouting. Stops for users who prefer reduced motion. */
-@keyframes request-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+/* Bottom-nav Request button (phones): every few seconds the paw gives a small
+   wave and two little paw prints step away from it, over a soft halo. Quiet on
+   purpose, and it stops for users who prefer reduced motion. */
+@keyframes request-wave {
+  0%, 60%, 100% { transform: rotate(0) translateY(0) scale(1); }
+  67% { transform: rotate(-13deg) translateY(-2px) scale(1.07); }
+  75% { transform: rotate(11deg) translateY(-2px) scale(1.07); }
+  83% { transform: rotate(-7deg) translateY(-1px) scale(1.04); }
+  91% { transform: rotate(3deg) translateY(0) scale(1.01); }
+}
+@keyframes request-step {
+  0%, 56% { opacity: 0; transform: translate(0, 6px) scale(.4) rotate(var(--tilt, 0deg)); }
+  68% { opacity: .95; transform: translate(0, 0) scale(1) rotate(var(--tilt, 0deg)); }
+  90%, 100% { opacity: 0; transform: translate(var(--dx, 0px), -11px) scale(.8) rotate(var(--tilt, 0deg)); }
+}
 @keyframes request-halo { 0% { transform: scale(1); opacity: .32; } 70%, 100% { transform: scale(1.4); opacity: 0; } }
-.request-breathe { animation: request-breathe 3.4s ease-in-out infinite; }
-.request-halo { animation: request-halo 3.4s ease-out infinite; }
-@media (prefers-reduced-motion: reduce) { .request-breathe, .request-halo { animation: none; } .request-halo { opacity: 0; } }
+.request-wave { animation: request-wave 4.2s ease-in-out infinite; transform-origin: 50% 80%; }
+.request-step { opacity: 0; animation: request-step 4.2s ease-out infinite; pointer-events: none; }
+.request-halo { animation: request-halo 4.2s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .request-wave, .request-step, .request-halo { animation: none; } .request-halo { opacity: 0; } }
