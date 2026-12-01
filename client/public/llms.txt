@@ -1,0 +1,43 @@
+# AnimalVeda
+
+> AnimalVeda (https://animalveda.com) is an online store in India for pet and animal medicine, food, treats and care products. Customers can also request a medicine or product that is not listed by sending a photo and details.
+
+## What the store offers
+
+- Vet medicines and health care products for pets and animals
+- Dry food, wet food and treats
+- Apparel, beds, collars and leashes
+- Custom requests: send a photo of a medicine or product and the team sources it
+- Payment by cash on delivery (COD) or UPI
+
+## Main pages
+
+- [Home](https://animalveda.com/): store overview and current offers
+- [All products](https://animalveda.com/products): full catalogue
+- [Offers](https://animalveda.com/offers): current deals
+- [Request a medicine or product](https://animalveda.com/request-medicine): ask for an item that is not listed
+- [Blog](https://animalveda.com/blog): pet and animal care articles
+
+## Categories
+
+- [Pet medicines and health care](https://animalveda.com/category/health)
+- [Dry food](https://animalveda.com/category/dry-food)
+- [Wet food](https://animalveda.com/category/wet-food)
+- [Treats](https://animalveda.com/category/treats)
+- [Apparel](https://animalveda.com/category/apparel)
+- [Beds](https://animalveda.com/category/bedding)
+- [Collars and leashes](https://animalveda.com/category/collars-leashes)
+
+## Company and policies
+
+- [About us](https://animalveda.com/about-us)
+- [Contact us](https://animalveda.com/contact-us)
+- [Shipping policy](https://animalveda.com/shipping-policy)
+- [Refund policy](https://animalveda.com/refund-policy)
+- [Privacy policy](https://animalveda.com/privacy-policy)
+- [Terms and conditions](https://animalveda.com/terms-and-conditions)
+
+## Sitemaps
+
+- https://animalveda.com/sitemap.xml
+- https://animalveda.com/blog-sitemap.xml
