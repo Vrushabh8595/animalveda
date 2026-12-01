@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Home, LayoutGrid, BriefcaseMedical, ShoppingCart } from 'lucide-react'
+import { Home, LayoutGrid, BriefcaseMedical, ShoppingCart, PawPrint } from 'lucide-react'
 import { useCart } from '@/store/cart'
 import { LogoMark } from './Logo'
 import { haptic } from '@/lib/feedback'
@@ -38,8 +38,15 @@ export default function BottomNav() {
           <Link key={label} to={to} aria-current={active ? 'page' : undefined} onClick={() => haptic(10)}
             className="relative flex flex-col items-center justify-end pb-1.5 text-[10.5px] font-bold text-pine-800">
             <span className={`absolute -top-5 grid place-items-center w-[58px] h-[58px] rounded-full bg-white p-[3px] shadow-[0_8px_20px_-6px_rgba(17,37,58,.55)] transition active:scale-90 ${active ? 'ring-4 ring-brand-400' : 'ring-4 ring-white'}`}>
-              {!active && <span aria-hidden="true" className="request-halo absolute inset-0 -z-10 rounded-full bg-brand-500" />}
-              <LogoMark size={52} className={active ? 'animate-pop' : 'request-breathe'} />
+              {/* Idle attention-getter: a soft halo, the paw waves, and two paw prints step away */}
+              {!active && (
+                <>
+                  <span aria-hidden="true" className="request-halo absolute inset-0 -z-10 rounded-full bg-brand-500" />
+                  <PawPrint aria-hidden="true" size={13} className="request-step absolute -left-4 top-1 text-brand-500 fill-brand-500/40" style={{ '--tilt': '-26deg', '--dx': '-5px' }} />
+                  <PawPrint aria-hidden="true" size={11} className="request-step absolute -left-2 -top-4 text-brand-500 fill-brand-500/40" style={{ '--tilt': '-8deg', '--dx': '-3px', animationDelay: '.38s' }} />
+                </>
+              )}
+              <LogoMark size={52} className={active ? 'animate-pop' : 'request-wave'} />
               <span className="absolute -right-0.5 -top-0.5 w-5 h-5 rounded-full bg-pine-800 text-white text-[11px] font-black grid place-items-center ring-2 ring-white">+</span>
             </span>
             <span className={active ? 'text-brand-600' : ''}>{label}</span>
