@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { seoFor, indexablePaths, SITE_URL } from './src/lib/seo.js'
+import { products, categories } from './src/data/products.js'
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist')
 const template = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -17,6 +18,38 @@ const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 const HERO_IMG = 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=1000&q=70'
 const heroSrcSet = [400, 700, 1000].map((w) => `${HERO_IMG.replace(/([?&])w=\d+/, `$1w=${w}`)} ${w}w`).join(', ')
 const HERO_PRELOAD = `<link rel="preload" as="image" href="${esc(HERO_IMG)}" imagesrcset="${esc(heroSrcSet)}" imagesizes="(max-width: 640px) 46vw, 40vw" fetchpriority="high" />`
+
+// Static page body for crawlers that do not run JavaScript (most AI crawlers).
+// It sits in a <noscript> inside #root: visitors never see it, React replaces
+// it when the app mounts, and no-JS readers get real content instead of an
+// empty page.
+const fromPrice = (p) => (p.variants && p.variants[0] && p.variants[0].price ? `From Rs. ${p.variants[0].price}` : '')
+const productLi = (p) => `<li><a href="/product/${esc(p.slug)}">${esc(p.name)}</a>${p.short ? `: ${esc(p.short)}` : ''} ${esc(fromPrice(p))}</li>`
+const siteNav = `<nav><a href="/">Home</a> | <a href="/products">All products</a> | ${categories.map((c) => `<a href="/category/${esc(c.slug)}">${esc(c.name)}</a>`).join(' | ')} | <a href="/blog">Blog</a> | <a href="/request-medicine">Request a medicine</a> | <a href="/contact-us">Contact us</a></nav>`
+
+function staticBody(path, s) {
+  const product = path.startsWith('/product/') ? products.find((p) => `/product/${p.slug}` === path) : null
+  const category = path.startsWith('/category/') ? categories.find((c) => `/category/${c.slug}` === path) : null
+  let main
+  if (product) {
+    main = [
+      `<h1>${esc(product.name)}</h1>`,
+      `<p>${product.brand ? `Brand: ${esc(product.brand)}. ` : ''}${esc(fromPrice(product))}</p>`,
+      product.short ? `<p>${esc(product.short)}</p>` : '',
+      product.description ? `<p>${esc(product.description)}</p>` : '',
+      typeof product.ingredients === 'string' ? `<h2>Ingredients</h2><p>${esc(product.ingredients)}</p>` : '',
+      typeof product.feeding === 'string' ? `<h2>Feeding guide</h2><p>${esc(product.feeding)}</p>` : '',
+    ].join('')
+  } else if (category) {
+    const list = products.filter((p) => p.category === category.slug)
+    main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p><ul>${list.map(productLi).join('')}</ul>`
+  } else if (path === '/' || path === '/products' || path === '/offers') {
+    main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p><h2>Products</h2><ul>${products.map(productLi).join('')}</ul>`
+  } else {
+    main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p>`
+  }
+  return `<noscript data-prerender>${siteNav}<main>${main}</main></noscript>`
+}
 
 function render(path) {
   const s = seoFor(path)
@@ -39,6 +72,7 @@ function render(path) {
     .replace(/<title>[\s\S]*?<\/title>/, '')
     .replace(/<meta name="description"[^>]*>/, '')
     .replace('</head>', `    ${head}\n  </head>`)
+    .replace('<div id="root"></div>', `<div id="root">${staticBody(path, s)}</div>`)
 }
 
 const paths = indexablePaths()
