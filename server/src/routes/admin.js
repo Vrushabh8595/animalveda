@@ -11,9 +11,14 @@ import { sendMail, mailProvider } from '../utils/mailer.js'
 import { withImages } from '../utils/orderImages.js'
 import net from 'node:net'
 import { normalizeIp, refreshBlockedIps } from '../utils/ipBlock.js'
+import { getAdminKey, rotateAdminKey } from '../utils/adminKey.js'
 
 const router = Router()
 router.use(authenticate, requireAdmin)
+
+// The private admin sign-in link (admin only) and replacing it
+router.get('/login-link', asyncHandler(async (req, res) => { res.json({ key: await getAdminKey() }) }))
+router.post('/login-link/rotate', asyncHandler(async (req, res) => { res.json({ key: await rotateAdminKey() }) }))
 
 /* --------------------------------- Stats ---------------------------------- */
 router.get(
