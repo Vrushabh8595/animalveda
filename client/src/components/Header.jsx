@@ -265,7 +265,7 @@ function CouponCopy({ className = '', onHold }) {
   return (
     <button type="button" onClick={copy} aria-label={`Copy coupon code ${COUPON}`}
       className={`items-center gap-1.5 font-semibold min-w-0 hover:text-white ${className}`}>
-      <span className="truncate">🎁 5% off first order</span>
+      <span className="truncate">🎁 10% off first order</span>
       <span className="inline-flex items-center gap-1 rounded border border-dashed border-white/60 bg-white/10 px-1.5 py-px font-mono font-bold tracking-wide shrink-0">
         {COUPON}{copied ? <Check size={12} /> : <Copy size={12} />}
       </span>
