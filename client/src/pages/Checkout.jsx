@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { QRCodeCanvas } from 'qrcode.react'
-import { Smartphone, Banknote, Copy, Check, MapPin, CreditCard, Lock, ChevronDown, LocateFixed, Loader2, Mail, ShoppingCart, PartyPopper, Plus, Pencil, BookmarkPlus, TicketPercent, X } from 'lucide-react'
+import { Smartphone, Banknote, Copy, Check, MapPin, CreditCard, Lock, ChevronDown, LocateFixed, Loader2, Mail, ShoppingCart, PartyPopper, Plus, Pencil, BookmarkPlus, TicketPercent, X, Gift } from 'lucide-react'
 import { AddressCard, MAX_ADDRESSES } from '@/components/AddressBook'
 import { locateAddress } from '@/lib/geolocate'
 import { Field, useFieldErrors, errorFeedback, isEmail, Honeypot } from '@/components/FormField'
@@ -12,7 +12,8 @@ import { useOrders } from '@/store/orders'
 import { playSound, haptic } from '@/lib/feedback'
 import { usePincode } from '@/lib/usePincode'
 import { api } from '@/lib/api'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, useQuery } from '@tanstack/react-query'
+import { savedReferral, forgetReferral } from '@/lib/referral'
 import { useAuth } from '@/store/auth'
 import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, COD_FEE, orderNo, upiLink, UPI } from '@/lib/format'
 
@@ -125,9 +126,11 @@ export default function Checkout() {
         items: items.map((it) => ({ slug: it.product.slug, sku: it.sku, qty: it.qty })),
         address: addr, paymentMethod: method, ...(method === 'UPI_MANUAL' ? { utr } : {}),
         ...(user ? {} : { email: email.trim().toLowerCase() }),
-        ...(coupon ? { coupon: coupon.code } : {}),
+        ...(coupon ? (coupon.kind === 'reward' ? { useReward: true } : { coupon: coupon.code }) : {}),
         ...(hp ? { website: hp } : {}),
       })
+      if (coupon?.kind === 'referral') forgetReferral()
+      if (coupon?.kind === 'reward') qc.invalidateQueries({ queryKey: ['my-referral'] })
       if (!user) { try { localStorage.setItem('animalveda-guest-email', email.trim().toLowerCase()) } catch { /* ignore */ } }
       orderNoFinal = res?.order?.orderNo || no
       qc.invalidateQueries({ queryKey: ['my-orders'] })
@@ -265,7 +268,7 @@ export default function Checkout() {
           </section>
 
           {/* Coupon (mobile; desktop has it in the side panel) */}
-          <div className="lg:hidden"><CouponBox coupon={coupon} setCoupon={setCoupon} subtotal={subtotal} email={user ? undefined : email} phone={/^\d{10}$/.test(addr.phone) ? addr.phone : undefined} discount={discount} /></div>
+          <div className="lg:hidden"><CouponBox user={user} coupon={coupon} setCoupon={setCoupon} subtotal={subtotal} email={user ? undefined : email} phone={/^\d{10}$/.test(addr.phone) ? addr.phone : undefined} discount={discount} /></div>
 
           {/* Payment */}
           <section className="card p-4 sm:p-6">
@@ -307,7 +310,7 @@ export default function Checkout() {
         {/* Desktop summary */}
         <aside className="hidden lg:block card p-5 lg:sticky lg:top-32 min-w-0">
           <h2 className="font-extrabold text-lg mb-4">Your order</h2>
-          <div className="mb-4"><CouponBox coupon={coupon} setCoupon={setCoupon} subtotal={subtotal} email={user ? undefined : email} phone={/^\d{10}$/.test(addr.phone) ? addr.phone : undefined} discount={discount} /></div>
+          <div className="mb-4"><CouponBox user={user} coupon={coupon} setCoupon={setCoupon} subtotal={subtotal} email={user ? undefined : email} phone={/^\d{10}$/.test(addr.phone) ? addr.phone : undefined} discount={discount} /></div>
           <Summary items={items} subtotal={subtotal} shipping={shipping} codFee={codFee} total={total} mrpTotal={mrpTotal} saving={saving} coupon={coupon} discount={discount} />
           {err && <p role="alert" className="text-sm text-red-600 mt-3">{err}</p>}
           <button type="submit" disabled={placing} className="btn-primary w-full mt-4 disabled:opacity-70">
@@ -340,45 +343,57 @@ export default function Checkout() {
   )
 }
 
-// "Have a coupon?" box: checks the code with the server, then the discount shows in the summary
-// First-order coupon, applied with one tap at checkout
+// Discount box: ONE discount per order. A coupon code (NewAnimalVeda), a
+// friend's referral code (from a share link or typed in), or the customer's
+// own referral reward. The server checks it again when the order is placed.
 const FIRST_ORDER_CODE = 'NewAnimalVeda'
 
-function CouponBox({ coupon, setCoupon, subtotal, email, phone, discount }) {
+function CouponBox({ user, coupon, setCoupon, subtotal, email, phone, discount }) {
   const [open, setOpen] = useState(false)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const apply = async (value = code) => {
-    const c = value.trim()
-    if (!c) { setErr('Enter a coupon code.'); return }
+  const friendCode = savedReferral()
+  const ref = useQuery({ queryKey: ['my-referral'], queryFn: () => api.get('/auth/me/referral'), enabled: !!user, staleTime: 30_000 })
+  const credits = ref.data?.credits || 0
+  const check = async (body) => {
     setBusy(true); setErr('')
     try {
-      const r = await api.post('/store/coupon', { code: c, subtotal, ...(email && isEmail(email) ? { email: email.trim().toLowerCase() } : {}), ...(phone ? { phone } : {}) })
+      const r = await api.post('/store/coupon', { ...body, subtotal, ...(email && isEmail(email) ? { email: email.trim().toLowerCase() } : {}), ...(phone ? { phone } : {}) })
       setCoupon(r.coupon); setCode(''); setOpen(false); playSound('success'); haptic(15)
     } catch (e) { setErr(e.message || 'Couldn’t check this code. Please try again.'); errorFeedback() } finally { setBusy(false) }
   }
+  const apply = (value = code) => { const c = value.trim(); if (!c) { setErr('Enter a coupon or referral code.'); return } check({ code: c }) }
+  const applyReward = () => check({ useReward: true })
+
   if (coupon) return (
     <div className="card p-3.5 flex items-center gap-3 !border-green-200 bg-green-50">
-      <span className="w-9 h-9 rounded-full bg-green-100 text-green-700 grid place-items-center shrink-0"><TicketPercent size={18} /></span>
+      <span className="w-9 h-9 rounded-full bg-green-100 text-green-700 grid place-items-center shrink-0">{coupon.kind === 'coupon' ? <TicketPercent size={18} /> : <Gift size={18} />}</span>
       <div className="flex-1 min-w-0">
-        <p className="font-bold text-sm text-green-800">{coupon.code} applied</p>
+        <p className="font-bold text-sm text-green-800">{coupon.kind === 'reward' ? 'Referral reward applied' : `${coupon.code} applied`}</p>
         <p className="text-xs text-green-700">{coupon.label}: you save {inr(discount)}</p>
       </div>
-      <button type="button" onClick={() => setCoupon(null)} className="p-1.5 rounded-lg text-green-800 hover:bg-green-100" aria-label="Remove coupon"><X size={16} /></button>
+      <button type="button" onClick={() => setCoupon(null)} className="p-1.5 rounded-lg text-green-800 hover:bg-green-100" aria-label="Remove discount"><X size={16} /></button>
     </div>
   )
+
+  // What to offer with one tap: your reward, a friend's code from a link, or the first-order coupon
+  const offer = credits > 0
+    ? { icon: <Gift size={18} />, title: `Use my referral reward: 10% off`, sub: `You have ${credits} reward${credits === 1 ? '' : 's'}`, go: applyReward }
+    : friendCode
+      ? { icon: <Gift size={18} />, title: 'Your friend’s code: 10% off', sub: <>Referral code <b className="text-brand-700">{friendCode}</b> (first order)</>, go: () => apply(friendCode) }
+      : { icon: <TicketPercent size={18} />, title: 'First order? Get 10% off', sub: <>Code <b className="text-brand-700">{FIRST_ORDER_CODE}</b> is ready to use</>, go: () => apply(FIRST_ORDER_CODE) }
   return (
     <div className="card p-3.5">
       {!open ? (
         <div>
           <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0"><TicketPercent size={18} /></span>
+            <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{offer.icon}</span>
             <span className="flex-1 min-w-0">
-              <span className="block font-bold text-sm">First order? Get 5% off</span>
-              <span className="block text-xs text-ink-500">Code <b className="text-brand-700">{FIRST_ORDER_CODE}</b> is ready to use</span>
+              <span className="block font-bold text-sm">{offer.title}</span>
+              <span className="block text-xs text-ink-500">{offer.sub}</span>
             </span>
-            <button type="button" disabled={busy} onClick={() => apply(FIRST_ORDER_CODE)} className="btn-primary !py-1.5 !px-4 !text-sm shrink-0 disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={offer.go} className="btn-primary !py-1.5 !px-4 !text-sm shrink-0 disabled:opacity-60">
               {busy ? 'Applying…' : 'Apply'}
             </button>
           </div>
@@ -387,15 +402,20 @@ function CouponBox({ coupon, setCoupon, subtotal, email, phone, discount }) {
         </div>
       ) : (
         <div>
-          <p className="font-bold text-sm mb-2 flex items-center gap-2"><TicketPercent size={16} className="text-brand-700" /> Coupon code</p>
+          <p className="font-bold text-sm mb-2 flex items-center gap-2"><TicketPercent size={16} className="text-brand-700" /> Coupon or referral code</p>
           <div className="flex gap-2">
             <input value={code} onChange={(e) => { setCode(e.target.value); setErr('') }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply() } }} autoFocus
-              placeholder="e.g. NewAnimalVeda" aria-label="Coupon code" maxLength={30} autoCapitalize="off" autoCorrect="off" spellCheck="false"
+              placeholder="e.g. NewAnimalVeda" aria-label="Coupon or referral code" maxLength={30} autoCapitalize="off" autoCorrect="off" spellCheck="false"
               className="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
             <button type="button" onClick={() => apply()} disabled={busy} className="btn-primary !py-2 !px-4 text-sm shrink-0">{busy ? <Loader2 size={15} className="animate-spin" /> : 'Apply'}</button>
           </div>
           {err && <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600">{err}</p>}
-          <button type="button" onClick={() => apply('NewAnimalVeda')} disabled={busy} className="mt-2 text-xs font-semibold text-brand-700 hover:underline">Use NewAnimalVeda (5% off first order)</button>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {credits > 0 && <button type="button" onClick={applyReward} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use my referral reward (10% off)</button>}
+            {friendCode && <button type="button" onClick={() => apply(friendCode)} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use friend’s code {friendCode} (10% off first order)</button>}
+            <button type="button" onClick={() => apply(FIRST_ORDER_CODE)} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use {FIRST_ORDER_CODE} (10% off first order)</button>
+          </div>
+          <p className="mt-2 text-[11px] text-ink-500">Only one discount per order.</p>
         </div>
       )}
     </div>
@@ -432,7 +452,7 @@ function Summary({ items, subtotal, shipping, codFee, total, mrpTotal, saving, c
         {mrpTotal > subtotal && <Row label="MRP total" value={inr(mrpTotal)} />}
         {mrpTotal > subtotal && <Row label="Discount" value={<span className="text-green-700 font-semibold">− {inr(mrpTotal - subtotal)}</span>} />}
         <Row label="Subtotal" value={inr(subtotal)} />
-        {discount > 0 && <Row label={`Coupon ${coupon.code} (${coupon.percent}%)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />}
+        {discount > 0 && <Row label={coupon.kind === 'reward' ? `Referral reward (${coupon.percent}%)` : `${coupon.kind === 'referral' ? 'Referral' : 'Coupon'} ${coupon.code} (${coupon.percent}%)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />}
         <Row label="Delivery" value={shipping === 0 ? <span className="text-green-700 font-semibold"><span className="line-through text-ink-500 font-normal mr-1">{inr(SHIPPING_FEE)}</span>FREE</span> : inr(shipping)} />
         {codFee > 0 && <Row label="COD fee" value={inr(codFee)} />}
       </div>
