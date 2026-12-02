@@ -45,6 +45,10 @@ const userSchema = new Schema(
     blocked: { type: Boolean, default: false, index: true },
     blockedReason: String,
     blockedAt: Date,
+    // Referrals: the customer's own code to share, and how many 10% rewards
+    // (earned when a referred friend's first order is delivered) they can use
+    referralCode: { type: String, index: { unique: true, sparse: true } },
+    referralCredits: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 )
@@ -123,7 +127,14 @@ const orderSchema = new Schema(
     shippingAddress: addressSchema,
     subtotal: Number,
     coupon: String, // coupon code used, if any
-    discount: { type: Number, default: 0 }, // coupon discount (₹)
+    discount: { type: Number, default: 0 }, // coupon / referral discount (₹)
+    discountKind: { type: String, enum: ['coupon', 'referral', 'reward'] }, // which discount (only one per order)
+    // A friend's referral code used on this (first) order; the friend gets a reward once it's delivered
+    referral: { code: String, referrer: { type: Schema.Types.ObjectId, ref: 'User', index: true }, rewarded: Boolean },
+    rewardReturned: Boolean, // a used referral reward given back after cancel / payment rejected
+    // "Order not confirmed yet" reminders to the admin (every 7 hours)
+    adminRemindedAt: Date,
+    adminReminders: Number,
     shippingFee: Number,
     codFee: Number,
     total: Number,
