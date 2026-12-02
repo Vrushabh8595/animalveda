@@ -73,6 +73,7 @@ const AuthorLayout = page(() => import('./pages/author/AuthorLayout'))
 const AuthorHome = page(() => import('./pages/author/AuthorHome'))
 const AuthorPost = page(() => import('./pages/author/AuthorPost'))
 const AuthorLogin = page(() => import('./pages/author/AuthorLogin'))
+const AdminLogin = page(() => import('./pages/admin/AdminLogin'))
 
 function Protected({ children, role, loginPath = '/login' }) {
   const user = useAuth((s) => s.user)
@@ -147,7 +148,8 @@ export const router = createBrowserRouter([
   },
   {
     path: '/admin',
-    element: <Protected role="admin"><AdminLayout /></Protected>,
+    // Signed-out visitors go to the home page: the admin login is only at its private link
+    element: <Protected role="admin" loginPath="/"><AdminLayout /></Protected>,
     errorElement: <RouteError />,
     children: [
       { index: true, element: <AdminOverview /> },
@@ -164,6 +166,8 @@ export const router = createBrowserRouter([
       { path: 'blog/posts/:id', element: <AdminBlogPost /> },
     ],
   },
+  // Private admin sign-in link; the key is checked by the server (admins can't use /login)
+  { path: '/admin/access/:key', element: <AdminLogin />, errorElement: <RouteError /> },
   // Private author sign-in link; the key is checked by the server (old /author/login is gone)
   { path: '/author/access/:key', element: <AuthorLogin />, errorElement: <RouteError /> },
   {
