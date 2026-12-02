@@ -8,6 +8,7 @@ import { orderLimiter, trackLimiter, honeypot } from '../middleware/security.js'
 import { recordOrderCost } from '../utils/costs.js'
 import { normalizeIp } from '../utils/ipBlock.js'
 import { evaluateCoupon } from '../utils/coupons.js'
+import { sendDueOrderReminders } from '../utils/orderReminders.js'
 import { textField, mobileField, pincodeField, NAME_RX, LINE_RX, PLACE_RX } from '../utils/profile.js'
 
 export const BLOCKED_MSG = 'Your account has been blocked, so you can’t place orders right now. Please contact our support team to get unblocked and keep shopping with AnimalVeda.'
@@ -34,6 +35,7 @@ const orderSchema = z.object({
   utr: z.string().regex(/^\d{12}$/).optional(),
   email: z.string().trim().toLowerCase().email().max(120).optional(),
   coupon: z.string().trim().max(30).optional(),
+  useReward: z.boolean().optional(), // use one referral reward (can't be combined with a code)
 })
 
 router.post(
@@ -42,7 +44,7 @@ router.post(
   honeypot(),
   validate(orderSchema),
   asyncHandler(async (req, res) => {
-    const { items, address, paymentMethod, utr, email, coupon: couponCode } = req.body
+    const { items, address, paymentMethod, utr, email, coupon: couponCode, useReward } = req.body
     if (!req.user && !email) return res.status(400).json({ message: 'Enter your email so we can send your order updates.' })
     // Blocked customers can't order — also when they check out as a guest with the same email/phone
     const blockedUser = req.user?.blocked ? req.user : await User.findOne({ blocked: true, $or: [...(email ? [{ email }] : []), { phone: address.phone }] }).select('_id').lean()
@@ -57,12 +59,21 @@ router.post(
       return res.status(400).json({ message: `You can order at most ${MAX_PER_PRODUCT} of the same product per order.` })
 
     // Check the coupon before touching stock, so a bad code can't hold items
+    // Only one discount per order: a coupon, a friend's referral code, or a referral reward
     let couponInfo = null
-    if (couponCode) {
-      const r = await evaluateCoupon({ code: couponCode, subtotal: 0, user: req.user, email, phone: address.phone })
+    if (couponCode || useReward) {
+      const r = await evaluateCoupon({ code: couponCode, useReward, subtotal: 0, user: req.user, email, phone: address.phone })
       if (r.error) return res.status(400).json({ code: 'COUPON', message: r.error })
       couponInfo = r.coupon
     }
+    // Take the reward now (atomically, so it can't be used twice at once); give it back if the order fails
+    let rewardTaken = false
+    if (couponInfo?.kind === 'reward') {
+      const took = await User.updateOne({ _id: req.user._id, referralCredits: { $gt: 0 } }, { $inc: { referralCredits: -1 } })
+      if (!took.modifiedCount) return res.status(400).json({ code: 'COUPON', message: 'You don’t have a referral reward to use right now.' })
+      rewardTaken = true
+    }
+    const giveBack = () => (rewardTaken ? User.updateOne({ _id: req.user._id }, { $inc: { referralCredits: 1 } }) : null)
     const settings = (await Settings.findOne({ key: 'global' })) || {}
     // Prices always come from the database, never from the client.
     const lines = []
@@ -70,12 +81,12 @@ router.post(
     for (const it of items) {
       const product = await Product.findOne({ slug: it.slug, isActive: { $ne: false } })
       const variant = product?.variants.find((v) => v.sku === it.sku)
-      if (!product || !variant) return res.status(400).json({ message: 'A product in your cart is no longer available. Please refresh your cart.' })
+      if (!product || !variant) { await giveBack(); return res.status(400).json({ message: 'A product in your cart is no longer available. Please refresh your cart.' }) }
       const dec = await Product.updateOne(
         { _id: product._id, variants: { $elemMatch: { sku: it.sku, stock: { $gte: it.qty } } } },
         { $inc: { 'variants.$.stock': -it.qty } }
       )
-      if (dec.modifiedCount === 0) return res.status(409).json({ message: `Sorry, ${product.name} (${variant.size}) just went out of stock.` })
+      if (dec.modifiedCount === 0) { await giveBack(); return res.status(409).json({ message: `Sorry, ${product.name} (${variant.size}) just went out of stock.` }) }
       subtotal += variant.price * it.qty
       lines.push({ product: product._id, name: product.name, slug: product.slug, image: product.images?.[0], variantSku: variant.sku, size: variant.size, price: variant.price, qty: it.qty })
     }
@@ -91,7 +102,8 @@ router.post(
       items: lines,
       shippingAddress: address,
       subtotal, shippingFee, codFee, total: subtotal - discount + shippingFee + codFee,
-      ...(couponInfo ? { coupon: couponInfo.code, discount } : {}),
+      ...(couponInfo ? { coupon: couponInfo.code, discount, discountKind: couponInfo.kind } : {}),
+      ...(couponInfo?.kind === 'referral' ? { referral: { code: couponInfo.code, referrer: couponInfo.referrer } } : {}),
       payment: { method: paymentMethod, status: paymentMethod === 'UPI_MANUAL' ? 'pending_verification' : 'cod_pending', utr },
       status: 'Pending Verification',
       statusHistory: [{ status: 'Pending Verification' }],
@@ -106,13 +118,22 @@ router.post(
 router.post(
   '/coupon',
   orderLimiter,
-  validate(z.object({ code: z.string().trim().min(1).max(30), subtotal: z.number().min(0).max(10_000_000), email: z.string().trim().toLowerCase().email().max(120).optional(), phone: z.string().regex(/^\d{10}$/).optional() })),
+  validate(z.object({ code: z.string().trim().min(1).max(30).optional(), useReward: z.boolean().optional(), subtotal: z.number().min(0).max(10_000_000), email: z.string().trim().toLowerCase().email().max(120).optional(), phone: z.string().regex(/^\d{10}$/).optional() })),
   asyncHandler(async (req, res) => {
+    if (!req.body.code && !req.body.useReward) return res.status(400).json({ message: 'Enter a code.' })
     const r = await evaluateCoupon({ ...req.body, user: req.user })
     if (r.error) return res.status(400).json({ message: r.error })
-    res.json(r)
+    const { referrer, ...coupon } = r.coupon // never send the referrer's id to the browser
+    res.json({ coupon })
   })
 )
+
+// Reminds the admin about orders not confirmed for 7+ hours. Called hourly by
+// a GitHub Actions job (the free server sleeps when idle). Safe to call any
+// time: each order gets at most one reminder per 7 hours, sent only to the admin.
+router.post('/order-reminders', trackLimiter, asyncHandler(async (req, res) => {
+  res.json(await sendDueOrderReminders())
+}))
 
 /* --------------------------------- Tracking -------------------------------- */
 const trackSchema = z.object({
