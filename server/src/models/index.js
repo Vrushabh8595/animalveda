@@ -347,6 +347,7 @@ const settingsSchema = new Schema(
     shippingFee: { type: Number, default: 59 },
     freeShipAbove: { type: Number, default: 999 },
     authorLoginKey: { type: String, select: false }, // secret part of the author sign-in link
+    adminLoginKey: { type: String, select: false }, // secret part of the admin sign-in link
     // Courier partner rate card: one charge per order by parcel weight
     courierRates: { slabs: [{ upToKg: Number, charge: Number, _id: false }], extraPerKg: Number },
   },
