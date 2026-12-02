@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Trash2, X, AlertTriangle, Lock, Truck } from 'lucide-react'
+import { Plus, Pencil, Trash2, X, AlertTriangle, Lock, Truck, Download, FileText, FileSpreadsheet, Loader2 } from 'lucide-react'
+import { exportInventoryCSV, exportInventoryPDF, inStockRows } from '@/lib/inventoryExport'
 import { api } from '@/lib/api'
 import { useFieldErrors } from '@/components/FormField'
 import { ItemImg } from './ui'
@@ -75,7 +76,10 @@ export default function AdminProducts() {
     <div>
       <div className="flex items-center justify-between mb-1">
         <h1 className="text-2xl font-extrabold">Products</h1>
-        <button onClick={() => setEditing('new')} className="btn-primary !py-2 text-sm"><Plus size={16} /> Add product</button>
+        <div className="flex items-center gap-2">
+          <ExportMenu products={products} />
+          <button onClick={() => setEditing('new')} className="btn-primary !py-2 text-sm"><Plus size={16} /> Add product</button>
+        </div>
       </div>
       <p className="text-ink-500 text-sm mb-5">{products.length} products · {categories.length} categories</p>
 
@@ -340,5 +344,52 @@ function MarginCell({ p, rates }) {
       <b className={m < 0 ? 'text-red-600' : m < 10 ? 'text-amber-600' : 'text-green-700'}>{m}%</b>
       {p.costDummy && <span className="text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">sample</span>}
     </span>
+  )
+}
+
+// "Export inventory" dropdown: in-stock products as CSV or PDF
+function ExportMenu({ products }) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(null)
+  const count = useMemo(() => inStockRows(products).length, [products])
+  const run = async (kind) => {
+    setOpen(false)
+    setBusy(kind)
+    try {
+      if (kind === 'pdf') await exportInventoryPDF(products)
+      else exportInventoryCSV(products)
+    } catch (e) {
+      console.error(e)
+      alert('Could not export the inventory. Please try again.')
+    } finally {
+      setBusy(null)
+    }
+  }
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        disabled={!count || !!busy}
+        title={count ? `${count} products in stock` : 'No products in stock'}
+        className="inline-flex items-center gap-2 rounded-full border border-ink-100 bg-white px-4 py-2 text-sm font-semibold hover:bg-ink-50 disabled:opacity-50"
+      >
+        {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+        {busy ? `Exporting ${busy.toUpperCase()}…` : 'Export inventory'}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-20 mt-2 w-60 rounded-xl border border-ink-100 bg-white p-1 shadow-lg">
+            <p className="px-3 py-2 text-xs text-ink-500">{count} in-stock products · image, name, quantity</p>
+            <button onClick={() => run('pdf')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-ink-50">
+              <FileText size={16} className="text-red-500" /> Download PDF
+            </button>
+            <button onClick={() => run('csv')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-ink-50">
+              <FileSpreadsheet size={16} className="text-green-600" /> Download CSV
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   )
 }
