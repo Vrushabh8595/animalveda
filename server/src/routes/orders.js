@@ -6,6 +6,7 @@ import { asyncHandler, validate } from '../middleware/error.js'
 import { withImages } from '../utils/orderImages.js'
 import { claimLimiter } from '../middleware/security.js'
 import { notifyStatus, notifyAdminOrderEvent } from '../utils/notify.js'
+import { onOrderStatus } from '../utils/referrals.js'
 
 const router = Router()
 router.use(authenticate)
@@ -75,6 +76,7 @@ router.post(
     const paid = order.payment.status === 'paid'
     const wasShipped = order.statusHistory.some((h) => h.status === 'Shipped' || h.status === 'Out for Delivery')
     notifyStatus(order, note)
+    onOrderStatus(order) // gives back a used referral reward
     notifyAdminOrderEvent(order, {
       badge: 'Order cancelled',
       title: `Order ${order.orderNo} cancelled by customer`,
