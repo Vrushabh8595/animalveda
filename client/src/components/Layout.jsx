@@ -7,9 +7,12 @@ import { useTracking } from '@/lib/track'
 import { useAuth } from '@/store/auth'
 import { NotificationAlerts } from './Notifications'
 import BlockedNotice from './BlockedNotice'
+import { useEffect } from 'react'
+import { captureReferral } from '@/lib/referral'
 
 export default function Layout() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  useEffect(() => { captureReferral(search) }, [search]) // ?ref=CODE share links
   useSeo()
   useTracking()
   // Checkout has its own sticky "place order" bar on phones
