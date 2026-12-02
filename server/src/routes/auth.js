@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
-import { User } from '../models/index.js'
+import { User, Order } from '../models/index.js'
 import crypto from 'node:crypto'
 import { signToken, cookieOptions } from '../utils/token.js'
 import { verifyClerkToken } from '../utils/clerk.js'
@@ -13,6 +13,8 @@ const router = Router()
 import { loginLimiter, registerLimiter, profileLimiter, emailChangeLimiter, honeypot } from '../middleware/security.js'
 import { checkAuthorKey } from '../utils/authorKey.js'
 import { checkAdminKey } from '../utils/adminKey.js'
+import { ensureReferralCode } from '../utils/referrals.js'
+import { REFERRAL_PERCENT, REWARD_PERCENT } from '../utils/coupons.js'
 import { profileSchema, publicUser, nameField, savedAddressSchema, MAX_ADDRESSES, defaultAddress } from '../utils/profile.js'
 import { fetchGooglePhoto, isAllowedPhotoUrl } from '../utils/googlePhoto.js'
 import { sendMail, mailEnabled } from '../utils/mailer.js'
@@ -133,6 +135,22 @@ router.get(
   authenticate,
   asyncHandler(async (req, res) => {
     res.json({ user: publicUser(req.user) })
+  })
+)
+
+// The customer's referral code (made on first visit), rewards ready to use,
+// and how many friends have ordered with it
+router.get(
+  '/me/referral',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const code = await ensureReferralCode(req.user._id)
+    const [me, friends, delivered] = await Promise.all([
+      User.findById(req.user._id).select('referralCredits').lean(),
+      Order.countDocuments({ 'referral.referrer': req.user._id, status: { $nin: ['Cancelled', 'Payment Rejected'] } }),
+      Order.countDocuments({ 'referral.referrer': req.user._id, 'referral.rewarded': true }),
+    ])
+    res.json({ code, credits: me?.referralCredits || 0, friends, rewarded: delivered, friendPercent: REFERRAL_PERCENT, rewardPercent: REWARD_PERCENT })
   })
 )
 
