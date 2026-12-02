@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { LayoutDashboard, ShoppingBag, Package, LogOut, Store, Inbox, Users, BarChart3, Menu, X, Star, Wallet, PenLine, ShieldBan } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Package, LogOut, Store, Inbox, Users, BarChart3, Menu, X, Star, Wallet, PenLine, ShieldBan, KeyRound, Copy, Check } from 'lucide-react'
+import { ADMIN_LINK_KEY } from './AdminLogin'
 import { useAuth } from '@/store/auth'
 import { api } from '@/lib/api'
 import Logo from '@/components/Logo'
@@ -27,6 +28,7 @@ export default function AdminLayout() {
   const nav = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const [linkOpen, setLinkOpen] = useState(false)
   useEffect(() => { setOpen(false) }, [pathname])
   const live = useQuery({ queryKey: ['admin-live'], queryFn: () => api.get('/admin/live'), refetchInterval: 10_000 })
   const pendingPosts = useQuery({ queryKey: ['admin-blog'], queryFn: () => api.get('/admin/blog/posts'), refetchInterval: 60_000 }).data?.counts?.pending || 0
@@ -58,8 +60,9 @@ export default function AdminLayout() {
       </nav>
       <div className="border-t border-white/10 pt-3 space-y-1">
         <p className="px-4 text-xs text-white/50 truncate">Signed in as {user?.email}</p>
+        <button onClick={() => setLinkOpen(true)} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><KeyRound size={18} /> Admin login link</button>
         <Link to="/" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><Store size={18} /> View store</Link>
-        <button onClick={() => { logout(); nav('/') }} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><LogOut size={18} /> Logout</button>
+        <button onClick={() => { let back = '/'; try { back = localStorage.getItem(ADMIN_LINK_KEY) || '/' } catch { /* ignore */ } logout(); nav(back) }} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><LogOut size={18} /> Logout</button>
       </div>
     </div>
   )
@@ -99,6 +102,40 @@ export default function AdminLayout() {
         <Outlet />
       </main>
       <NotificationAlerts admin />
+      {linkOpen && <AdminLinkModal onClose={() => setLinkOpen(false)} />}
+    </div>
+  )
+}
+
+// The private admin sign-in link: the only page where an admin can log in.
+// Making a new link stops the old one working straight away.
+function AdminLinkModal({ onClose }) {
+  const q = useQuery({ queryKey: ['admin-login-link'], queryFn: () => api.get('/admin/login-link') })
+  const [copied, setCopied] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const url = q.data?.key ? `${location.origin}/admin/access/${q.data.key}` : ''
+  const remember = (u) => { try { localStorage.setItem(ADMIN_LINK_KEY, new URL(u).pathname) } catch { /* ignore */ } }
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch { /* ignore */ } }
+  const rotate = async () => {
+    if (!confirm('Make a new admin login link?\n\nThe current link stops working straight away. You stay signed in here, but next time you must use the new link. Save it somewhere safe first.')) return
+    setBusy(true)
+    try { const r = await api.post('/admin/login-link/rotate'); remember(`${location.origin}/admin/access/${r.key}`); await q.refetch() } finally { setBusy(false) }
+  }
+  useEffect(() => { if (url) remember(url) }, [url])
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+      <div className="card w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-extrabold flex items-center gap-2"><KeyRound size={18} /> Admin login link</h2>
+          <button onClick={onClose} aria-label="Close" className="text-ink-500 hover:text-ink-900"><X size={18} /></button>
+        </div>
+        <p className="text-sm text-ink-500 mt-1">This is the only page where admins can log in. The normal /login page doesn’t accept admin accounts. Bookmark it and keep it private.</p>
+        <p className="mt-4 rounded-xl bg-sand-100 p-3 font-mono text-sm text-ink-900 break-all">{q.isLoading ? 'Loading…' : url || 'Couldn’t load the link'}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button onClick={copy} disabled={!url} className="btn-primary !py-2 !px-4 text-sm">{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy link'}</button>
+          <button onClick={rotate} disabled={busy || !url} className="btn-ghost !py-2 !px-4 text-sm">{busy ? 'Making…' : 'Make new link'}</button>
+        </div>
+      </div>
     </div>
   )
 }
