@@ -95,8 +95,8 @@ export const useAuth = create((set, get) => {
       if (mine === seq) set({ ready: true })
     },
 
-    async login({ email, password, authorKey }) {
-      const { user, token } = await api.post('/auth/login', { email, password, ...(authorKey ? { authorKey } : {}) })
+    async login({ email, password, authorKey, adminKey }) {
+      const { user, token } = await api.post('/auth/login', { email, password, ...(authorKey ? { authorKey } : {}), ...(adminKey ? { adminKey } : {}) })
       return signedIn(user, token)
     },
 
