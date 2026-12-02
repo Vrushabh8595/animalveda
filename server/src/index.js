@@ -20,6 +20,7 @@ import storeRoutes from './routes/store.js'
 import notificationRoutes from './routes/notifications.js'
 import reviewRoutes from './routes/reviews.js'
 import { seedDummyCosts, upgradeOrderCosts } from './utils/costs.js'
+import { startOrderReminders } from './utils/orderReminders.js'
 import blogRoutes from './routes/blog.js'
 import authorRoutes from './routes/author.js'
 import adminBlogRoutes from './routes/adminBlog.js'
@@ -85,6 +86,7 @@ connectDB(process.env.MONGO_URI)
     // Drop connections that send a request too slowly (slow-drip bot attacks)
     server.requestTimeout = 30_000
     server.headersTimeout = 20_000
+    startOrderReminders() // "order not confirmed yet" emails to the admin every 7 hours
   })
   .then(() => seedDummyCosts()) // one-time sample costs for older products
   .then(() => upgradeOrderCosts()) // courier: one charge per order (older snapshots were per unit)
