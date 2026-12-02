@@ -12,6 +12,7 @@ import { withImages } from '../utils/orderImages.js'
 import net from 'node:net'
 import { normalizeIp, refreshBlockedIps } from '../utils/ipBlock.js'
 import { getAdminKey, rotateAdminKey } from '../utils/adminKey.js'
+import { onOrderStatus } from '../utils/referrals.js'
 
 const router = Router()
 router.use(authenticate, requireAdmin)
@@ -276,6 +277,7 @@ router.patch(
     order.statusHistory.push({ status: order.status, note: approved ? 'Payment verified' : 'Payment rejected' })
     await order.save()
     notifyStatus(order)
+    onOrderStatus(order) // referral rewards
     res.json(order)
   })
 )
@@ -298,7 +300,7 @@ router.patch(
     if (req.body.status === 'Delivered' && order.payment.method === 'COD') order.payment.status = 'cod_collected'
     order.statusHistory.push({ status: req.body.status, note: req.body.note })
     await order.save()
-    if (changed) notifyStatus(order, req.body.note)
+    if (changed) { notifyStatus(order, req.body.note); onOrderStatus(order) } // + referral rewards
     res.json(order)
   })
 )
