@@ -12,6 +12,7 @@ const router = Router()
 
 import { loginLimiter, registerLimiter, profileLimiter, emailChangeLimiter, honeypot } from '../middleware/security.js'
 import { checkAuthorKey } from '../utils/authorKey.js'
+import { checkAdminKey } from '../utils/adminKey.js'
 import { profileSchema, publicUser, nameField, savedAddressSchema, MAX_ADDRESSES, defaultAddress } from '../utils/profile.js'
 import { fetchGooglePhoto, isAllowedPhotoUrl } from '../utils/googlePhoto.js'
 import { sendMail, mailEnabled } from '../utils/mailer.js'
@@ -45,7 +46,7 @@ const registerSchema = z.object({
   password: z.string().min(8, 'Use at least 8 characters').max(128)
     .regex(/[A-Za-z]/, 'Include at least one letter').regex(/\d/, 'Include at least one number'),
 })
-const loginSchema = z.object({ email, password: z.string().min(1).max(128), authorKey: z.string().max(64).optional() })
+const loginSchema = z.object({ email, password: z.string().min(1).max(128), authorKey: z.string().max(64).optional(), adminKey: z.string().max(64).optional() })
 
 router.post(
   '/register',
@@ -73,6 +74,8 @@ router.post(
     if (!user || !ok) return res.status(401).json({ message: 'Invalid email or password' })
     // Authors may only sign in from their private author link (same reply as a wrong password)
     if (user.role === 'author' && !(await checkAuthorKey(req.body.authorKey))) return res.status(401).json({ message: 'Invalid email or password' })
+    // Admins may only sign in from their private admin link (same reply as a wrong password)
+    if (user.role === 'admin' && !(await checkAdminKey(req.body.adminKey))) return res.status(401).json({ message: 'Invalid email or password' })
     res.cookie('token', signToken(user), cookieOptions())
     res.json({ user: publicUser(user), token: signToken(user) })
   })
