@@ -13,6 +13,11 @@ export const COD_FEE = 49
 
 // Business UPI id — payments go to this UPI. The checkout QR encodes the exact
 // order amount, so scanning it in any UPI app pre-fills the total.
+// Offers: exactly ONE per order. A code or reward replaces the everyday offer,
+// never adds to it. The server (server/src/utils/coupons.js) has the same numbers
+// and is what really decides the discount.
+export const OFFERS = { everyday: 10, firstOrder: 12, referral: 15, reward: 15 }
+
 export const UPI = { id: '7620377278@jupiteraxis', payee: 'Vrushabh Yogesh Gulhane' }
 
 export const upiParams = ({ amount, note }) =>
