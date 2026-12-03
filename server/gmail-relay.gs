@@ -21,7 +21,7 @@ function doPost(e) {
       subject: String(d.subject || 'AnimalVeda'),
       htmlBody: d.html || undefined,
       body: d.text || 'Please open this email in an app that shows HTML.',
-      name: d.fromName || 'AnimalVeda by Gulhane Medical',
+      name: d.fromName || 'AnimalVeda',
       // Customer replies go to the store inbox (Zoho), not this Gmail
       replyTo: 'care@animalveda.com',
     })
