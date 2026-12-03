@@ -74,6 +74,8 @@ export const postSchema = z.object({
   tags: z.array(text(30)).max(10).optional(),
   metaTitle: text(70).optional(),
   metaDescription: text(170).optional(),
+  keyPoints: z.array(text(220)).max(6).optional(),
+  faqs: z.array(z.object({ q: text(200), a: text(800) }).strict()).max(8).optional(),
   submit: z.boolean().optional(), // author: send for review
   publish: z.boolean().optional(), // admin only: publish straight away
 }).strict()
@@ -91,6 +93,8 @@ export function readyErrors(p) {
 
 export function applyFields(post, body) {
   for (const k of ['title', 'excerpt', 'content', 'cover', 'coverAlt', 'category', 'metaTitle', 'metaDescription']) if (body[k] !== undefined) post[k] = body[k]
+  if (body.keyPoints) post.keyPoints = body.keyPoints.filter(Boolean)
+  if (body.faqs) post.faqs = body.faqs.filter((f) => f.q && f.a)
   if (body.tags) post.tags = [...new Set(body.tags.map((t) => t.toLowerCase()).filter(Boolean))]
   post.readMinutes = readMinutes(post.content)
 }
