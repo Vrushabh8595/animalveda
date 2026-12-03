@@ -16,7 +16,7 @@ import { api } from '@/lib/api'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
 import { savedReferral, forgetReferral } from '@/lib/referral'
 import { useAuth } from '@/store/auth'
-import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, COD_FEE, orderNo, upiLink, UPI } from '@/lib/format'
+import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, COD_FEE, orderNo, upiLink, UPI, OFFERS } from '@/lib/format'
 
 export default function Checkout() {
   const rawItems = useCart((s) => s.items)
@@ -69,7 +69,9 @@ export default function Checkout() {
   const shipping = subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
   const mrpTotal = items.reduce((n, it) => n + Math.max(it.variant.mrp || 0, it.variant.price) * it.qty, 0)
   const codFee = method === 'COD' ? COD_FEE : 0
-  const discount = coupon ? Math.round((subtotal * coupon.percent) / 100) : 0
+  // One offer per order: the applied code/reward, otherwise the everyday 10%
+  const offer = coupon || { code: 'Everyday offer', percent: OFFERS.everyday, kind: 'everyday' }
+  const discount = Math.round((subtotal * offer.percent) / 100)
   const total = subtotal - discount + shipping + codFee
   const saving = mrpTotal - subtotal + discount + (shipping === 0 ? SHIPPING_FEE : 0) // MRP discount + coupon + free delivery
 
@@ -156,7 +158,7 @@ export default function Checkout() {
       customer: addr.name,
       createdAt: Date.now(),
       items: items.map((it) => ({ name: it.product.name, sku: it.sku, size: it.variant.size, price: it.variant.price, qty: it.qty })),
-      subtotal, shippingFee: shipping, codFee, total, ...(coupon ? { coupon: coupon.code, discount } : {}),
+      subtotal, shippingFee: shipping, codFee, total, coupon: offer.code, discount,
       payment: method === 'UPI_MANUAL'
         ? { method: 'UPI_MANUAL', status: 'pending_verification', utr }
         : { method: 'COD', status: 'cod_pending' },
@@ -345,9 +347,10 @@ export default function Checkout() {
   )
 }
 
-// Discount box: ONE discount per order. A coupon code (NewAnimalVeda), a
-// friend's referral code (from a share link or typed in), or the customer's
-// own referral reward. The server checks it again when the order is placed.
+// Discount box: ONE offer per order. Every order gets 10% off by default; a coupon
+// code (NewAnimalVeda, 12%), a friend's referral code (15%) or the customer's own
+// referral reward (15%) REPLACES that 10%, never adds to it. The server checks
+// it again when the order is placed.
 const FIRST_ORDER_CODE = 'NewAnimalVeda'
 
 function CouponBox({ user, coupon, setCoupon, subtotal, email, phone, discount }) {
@@ -374,6 +377,7 @@ function CouponBox({ user, coupon, setCoupon, subtotal, email, phone, discount }
       <div className="flex-1 min-w-0">
         <p className="font-bold text-sm text-green-800">{coupon.kind === 'reward' ? 'Referral reward applied' : `${coupon.code} applied`}</p>
         <p className="text-xs text-green-700">{coupon.label}: you save {inr(discount)}</p>
+        <p className="text-[11px] text-green-700/80">Used instead of the everyday {OFFERS.everyday}% off. Only one offer per order.</p>
       </div>
       <button type="button" onClick={() => setCoupon(null)} className="p-1.5 rounded-lg text-green-800 hover:bg-green-100" aria-label="Remove discount"><X size={16} /></button>
     </div>
@@ -381,12 +385,16 @@ function CouponBox({ user, coupon, setCoupon, subtotal, email, phone, discount }
 
   // What to offer with one tap: your reward, a friend's code from a link, or the first-order coupon
   const offer = credits > 0
-    ? { icon: <Gift size={18} />, title: `Use my referral reward: 10% off`, sub: `You have ${credits} reward${credits === 1 ? '' : 's'}`, go: applyReward }
+    ? { icon: <Gift size={18} />, title: `Use my referral reward: ${OFFERS.reward}% off`, sub: `You have ${credits} reward${credits === 1 ? '' : 's'}`, go: applyReward }
     : friendCode
-      ? { icon: <Gift size={18} />, title: 'Your friend’s code: 10% off', sub: <>Referral code <b className="text-brand-700">{friendCode}</b> (first order)</>, go: () => apply(friendCode) }
-      : { icon: <TicketPercent size={18} />, title: 'First order? Get 10% off', sub: <>Code <b className="text-brand-700">{FIRST_ORDER_CODE}</b> is ready to use</>, go: () => apply(FIRST_ORDER_CODE) }
+      ? { icon: <Gift size={18} />, title: `Your friend’s code: ${OFFERS.referral}% off`, sub: <>Referral code <b className="text-brand-700">{friendCode}</b> (first order)</>, go: () => apply(friendCode) }
+      : { icon: <TicketPercent size={18} />, title: `First order? Get ${OFFERS.firstOrder}% off`, sub: <>Code <b className="text-brand-700">{FIRST_ORDER_CODE}</b> is ready to use</>, go: () => apply(FIRST_ORDER_CODE) }
   return (
     <div className="card p-3.5">
+      <p className="mb-3 flex items-center gap-2 rounded-lg bg-green-50 px-2.5 py-2 text-xs font-semibold text-green-800">
+        <TicketPercent size={14} className="shrink-0" />
+        <span>{OFFERS.everyday}% off is already applied{discount > 0 ? ` (you save ${inr(discount)})` : ''}. A code below replaces it: only one offer per order.</span>
+      </p>
       {!open ? (
         <div>
           <div className="flex items-center gap-3">
@@ -413,11 +421,11 @@ function CouponBox({ user, coupon, setCoupon, subtotal, email, phone, discount }
           </div>
           {err && <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600">{err}</p>}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            {credits > 0 && <button type="button" onClick={applyReward} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use my referral reward (10% off)</button>}
-            {friendCode && <button type="button" onClick={() => apply(friendCode)} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use friend’s code {friendCode} (10% off first order)</button>}
-            <button type="button" onClick={() => apply(FIRST_ORDER_CODE)} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use {FIRST_ORDER_CODE} (10% off first order)</button>
+            {credits > 0 && <button type="button" onClick={applyReward} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use my referral reward ({OFFERS.reward}% off)</button>}
+            {friendCode && <button type="button" onClick={() => apply(friendCode)} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use friend’s code {friendCode} ({OFFERS.referral}% off first order)</button>}
+            <button type="button" onClick={() => apply(FIRST_ORDER_CODE)} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use {FIRST_ORDER_CODE} ({OFFERS.firstOrder}% off first order)</button>
           </div>
-          <p className="mt-2 text-[11px] text-ink-500">Only one discount per order.</p>
+          <p className="mt-2 text-[11px] text-ink-500">Only one offer per order. You can use another offer on your next order.</p>
         </div>
       )}
     </div>
@@ -454,7 +462,7 @@ function Summary({ items, subtotal, shipping, codFee, total, mrpTotal, saving, c
         {mrpTotal > subtotal && <Row label="MRP total" value={inr(mrpTotal)} />}
         {mrpTotal > subtotal && <Row label="Discount" value={<span className="text-green-700 font-semibold">− {inr(mrpTotal - subtotal)}</span>} />}
         <Row label="Subtotal" value={inr(subtotal)} />
-        {discount > 0 && <Row label={coupon.kind === 'reward' ? `Referral reward (${coupon.percent}%)` : `${coupon.kind === 'referral' ? 'Referral' : 'Coupon'} ${coupon.code} (${coupon.percent}%)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />}
+        {discount > 0 && <Row label={!coupon ? `Everyday offer (${OFFERS.everyday}%)` : coupon.kind === 'reward' ? `Referral reward (${coupon.percent}%)` : `${coupon.kind === 'referral' ? 'Referral' : 'Coupon'} ${coupon.code} (${coupon.percent}%)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />}
         <Row label="Delivery" value={shipping === 0 ? <span className="text-green-700 font-semibold"><span className="line-through text-ink-500 font-normal mr-1">{inr(SHIPPING_FEE)}</span>FREE</span> : inr(shipping)} />
         {codFee > 0 && <Row label="COD fee" value={inr(codFee)} />}
       </div>
