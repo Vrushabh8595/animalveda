@@ -49,6 +49,11 @@ const userSchema = new Schema(
     // (earned when a referred friend's first order is delivered) they can use
     referralCode: { type: String, index: { unique: true, sparse: true } },
     referralCredits: { type: Number, default: 0, min: 0 },
+    // Pet care note (twice a month): the pet's name opens the email; petMails false = opted out
+    petName: String,
+    petMails: { type: Boolean, default: true },
+    petMailPeriod: String, // last half-month sent, e.g. "2026-12-a"
+    petMailAt: Date,
   },
   { timestamps: true }
 )
