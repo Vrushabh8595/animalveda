@@ -49,16 +49,19 @@ export default function BottomNav() {
               <LogoMark size={52} className={active ? 'animate-pop' : 'request-wave'} />
               <span className="absolute -right-0.5 -top-0.5 w-5 h-5 rounded-full bg-pine-800 text-white text-[11px] font-black grid place-items-center ring-2 ring-white">+</span>
             </span>
-            <span className={active ? 'text-brand-600' : ''}>{label}</span>
+            <span className={`transition-colors duration-300 ${active ? 'text-brand-600' : ''}`}>{label}</span>
           </Link>
         ) : (
           <Link key={label} to={to} aria-current={active ? 'page' : undefined} onClick={() => haptic(6)}
             aria-label={badge ? `${label}, ${badge} items` : undefined}
-            className={`relative flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-bold transition-colors active:scale-90 ${active ? 'text-brand-600' : 'text-ink-500'}`}>
+            className={`relative flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-bold transition-[color,transform] duration-300 ease-out active:scale-90 ${active ? 'text-brand-600' : 'text-ink-500'}`}>
             <span {...(cartTarget ? { 'data-cart-target': '' } : {})}
-              className={`relative grid place-items-center w-12 h-7 rounded-full transition-colors duration-300 ${active ? 'bg-brand-100' : ''}`}>
+              className="relative grid place-items-center w-12 h-7">
+              {/* Active pill grows softly behind the icon */}
+              <span aria-hidden="true"
+                className={`absolute inset-0 rounded-full bg-brand-100 transition-[transform,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${active ? 'opacity-100 scale-100' : 'opacity-0 scale-50'}`} />
               <Icon key={active ? 'on' : 'off'} size={21} strokeWidth={active ? 2.4 : 1.9}
-                className={active ? 'animate-pop fill-brand-500/20' : ''} />
+                className={`relative ${active ? 'nav-icon-in fill-brand-500/20' : ''}`} />
               {badge > 0 && (
                 <span key={badge} className="animate-pop absolute -top-1 right-1 min-w-[17px] h-[17px] px-1 grid place-items-center rounded-full bg-brand-500 text-white text-[9.5px] font-bold ring-2 ring-white">{badge}</span>
               )}
