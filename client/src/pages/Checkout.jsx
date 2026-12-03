@@ -282,7 +282,7 @@ export default function Checkout() {
           </section>
 
           {/* Coupon (mobile; desktop has it in the side panel) */}
-          <div className="lg:hidden"><OfferPicker ctx={{ subtotal, ...(user || !isEmail(email) ? {} : { email: email.trim().toLowerCase() }), ...(/^\d{10}$/.test(addr.phone) ? { phone: addr.phone } : {}) }} discount={discount} /></div>
+          <div className="lg:hidden"><OfferPicker id="offer-checkout" ctx={{ subtotal, ...(user || !isEmail(email) ? {} : { email: email.trim().toLowerCase() }), ...(/^\d{10}$/.test(addr.phone) ? { phone: addr.phone } : {}) }} discount={discount} /></div>
 
           {/* Payment */}
           <section className="card p-4 sm:p-6">
@@ -325,7 +325,7 @@ export default function Checkout() {
         {/* Desktop summary */}
         <aside className="hidden lg:block card p-5 lg:sticky lg:top-32 min-w-0">
           <h2 className="font-extrabold text-lg mb-4">Your order</h2>
-          <div className="mb-4"><OfferPicker ctx={{ subtotal, ...(user || !isEmail(email) ? {} : { email: email.trim().toLowerCase() }), ...(/^\d{10}$/.test(addr.phone) ? { phone: addr.phone } : {}) }} discount={discount} /></div>
+          <div className="mb-4"><OfferPicker id="offer-checkout" ctx={{ subtotal, ...(user || !isEmail(email) ? {} : { email: email.trim().toLowerCase() }), ...(/^\d{10}$/.test(addr.phone) ? { phone: addr.phone } : {}) }} discount={discount} /></div>
           <Summary items={items} subtotal={subtotal} shipping={shipping} codFee={codFee} total={total} mrpTotal={mrpTotal} saving={saving} coupon={coupon} discount={discount} />
           {err && <p role="alert" className="text-sm text-red-600 mt-3">{err}</p>}
           <button type="submit" disabled={placing} className="btn-primary w-full mt-4 disabled:opacity-70">
