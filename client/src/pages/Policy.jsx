@@ -161,13 +161,14 @@ const content = {
   },
   'about-us': {
     title: 'About AnimalVeda',
-    intro: 'AnimalVeda supplies veterinary medicines, food, treats and everyday care products for pets and farm animals across India.',
+    intro: 'AnimalVeda by Gulhane Medical supplies veterinary medicines, food, treats and everyday care products for pets and farm animals across India. AnimalVeda is the online store of Gulhane Medical Stores, a licensed medical store in Ner, Yavatmal (Maharashtra).',
     sections: [
       ['What we do', [
         '- Vet-approved food, treats, medicines and accessories for dogs, cats, cattle, goats, poultry, horses and birds.',
         '- Can’t find a medicine or product? Use “Request a medicine”: send a photo of the label or prescription, and our team will source it and call you back with a price.',
         '- Coming soon: pet care and vaccination at your doorstep.',
       ]],
+      ['Licensed and registered', ['- Drug licences from FDA Maharashtra: MH-YEO-460179, MH-YEO-460180, MH-YEO-460181 and MH-YEO-460182.', '- FSSAI registration no. 21522253000108.', '- Medicines are supplied under the supervision of our registered pharmacist.', '- See all details and verification links on our Licences & Registrations page.']],
       ['Why customers trust us', ['- Genuine products from authorised suppliers.', '- Cash on delivery and UPI, with free delivery over ₹999.', '- A real team that answers the phone, 7 days a week.']],
     ],
   },
@@ -184,8 +185,8 @@ const content = {
 
 function Para({ text }) {
   // Turn known page names into links
-  const parts = text.split(/(Privacy Policy|Shipping Policy|Refund Policy|My profile|My orders|Request a medicine)/)
-  const to = { 'Privacy Policy': '/privacy-policy', 'Shipping Policy': '/shipping-policy', 'Refund Policy': '/refund-policy', 'My profile': '/account/profile', 'My orders': '/account', 'Request a medicine': '/request-medicine' }
+  const parts = text.split(/(Privacy Policy|Shipping Policy|Refund Policy|My profile|My orders|Request a medicine|Licences & Registrations)/)
+  const to = { 'Privacy Policy': '/privacy-policy', 'Shipping Policy': '/shipping-policy', 'Refund Policy': '/refund-policy', 'My profile': '/account/profile', 'My orders': '/account', 'Request a medicine': '/request-medicine', 'Licences & Registrations': '/licences-and-registrations' }
   return parts.map((p, i) => (to[p] ? <Link key={i} to={to[p]} className="text-brand-700 font-semibold underline underline-offset-2">{p}</Link> : p))
 }
 
