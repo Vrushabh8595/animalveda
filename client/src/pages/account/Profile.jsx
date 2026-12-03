@@ -119,17 +119,17 @@ function DetailsCard({ user }) {
   const updateUser = useAuth((s) => s.updateUser)
   const fe = useFieldErrors()
   const E = fe.errors
-  const [f, setF] = useState({ name: user?.name || '', phone: user?.phone || '' })
+  const [f, setF] = useState({ name: user?.name || '', phone: user?.phone || '', petName: user?.petName || '', petMails: user?.petMails !== false })
   const [busy, setBusy] = useState(false)
   const [ok, setOk] = useState(false)
   const [err, setErr] = useState('')
   const dirty = useRef(false)
   // The signed-in user may refresh from the server after this page opens:
   // pick up those values unless the customer has already started editing.
-  const snapshot = JSON.stringify([user?.name, user?.phone])
+  const snapshot = JSON.stringify([user?.name, user?.phone, user?.petName, user?.petMails])
   useEffect(() => {
     if (dirty.current || !user) return
-    setF({ name: user.name || '', phone: user.phone || '' })
+    setF({ name: user.name || '', phone: user.phone || '', petName: user.petName || '', petMails: user.petMails !== false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snapshot])
   const set = (k) => (v) => { dirty.current = true; setF((s) => ({ ...s, [k]: v })); fe.clear(k); setOk(false) }
@@ -140,11 +140,12 @@ function DetailsCard({ user }) {
     const valid = fe.validate({
       name: textError(f.name, 'Name', RX.name, 2, 60, 'Use letters only for your name.'),
       phone: phoneError(f.phone, false),
+      petName: f.petName.trim() ? textError(f.petName, 'Pet name', RX.name, 1, 30, 'Use letters only for the pet name.') : '',
     })
     if (!valid) return
     setBusy(true)
     try {
-      const res = await api.patch('/auth/me', { name: f.name, phone: f.phone })
+      const res = await api.patch('/auth/me', { name: f.name, phone: f.phone, petName: f.petName.trim(), petMails: f.petMails })
       dirty.current = false
       updateUser(res.user)
       setOk(true); playSound('success'); haptic(20)
@@ -163,7 +164,12 @@ function DetailsCard({ user }) {
         <Field name="name" required error={E.name} label="Full name" value={f.name} onChange={set('name')} autoComplete="name" maxLength={60} />
         <Field name="phone" optional error={E.phone} label="Mobile" value={f.phone} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10}
           prefix="+91" onChange={(v) => set('phone')(v.replace(/\D/g, '').slice(0, 10))} />
+        <Field name="petName" optional error={E.petName} label="Your pet’s name" hint="🐾" value={f.petName} onChange={set('petName')} maxLength={30} placeholder="e.g. Bruno" autoComplete="off" />
       </div>
+      <label className="mt-4 flex items-start gap-2.5 text-sm text-ink-700 cursor-pointer">
+        <input type="checkbox" checked={f.petMails} onChange={(e) => set('petMails')(e.target.checked)} className="mt-0.5 w-4 h-4 accent-brand-500 shrink-0" />
+        <span>Send me a pet care note twice a month <span className="text-ink-500">(care tips and new articles, addressed to {f.petName.trim() || 'your pet'})</span></span>
+      </label>
       {err && <p role="alert" className="mt-4 text-sm font-semibold text-red-600 bg-red-50 rounded-lg px-3 py-2">{err}</p>}
       <div className="mt-5 flex items-center gap-3">
         <button type="submit" disabled={busy} className="btn-primary">{busy ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} Save changes</button>
