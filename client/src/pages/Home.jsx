@@ -8,6 +8,7 @@ import ProductRail from '@/components/ProductRail'
 import HeroCarousel from '@/components/HeroCarousel'
 import DoorstepCare from '@/components/DoorstepCare'
 import { STORE_FAQS } from '@/lib/seo'
+import { OFFERS } from '@/lib/format'
 
 const CAT_EMOJI = {
   'dry-food': '🦴', 'wet-food': '🍲', treats: '🍪',
@@ -60,6 +61,11 @@ export default function Home() {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* ---------- Offers (one per order) ---------- */}
+      <section className="container-x pt-6 sm:pt-8" aria-labelledby="home-offers">
+        <OffersStrip />
       </section>
 
       {/* ---------- Request a product ---------- */}
@@ -233,6 +239,35 @@ export default function Home() {
 // Looks like a real tear-off coupon: a dark stub with the discount, a dashed
 // perforation with cut-out notches, and the code in a dashed box you can copy.
 const CODE = 'NewAnimalVeda'
+
+// The three offers side by side (swipe on phones). Only one works per order.
+function OffersStrip() {
+  const cards = [
+    { pct: OFFERS.everyday, title: 'On every order', sub: 'Applied automatically. No code needed.', cls: 'bg-pine-800 text-white', sub2: 'text-white/70' },
+    { pct: OFFERS.firstOrder, title: 'On your first order', sub: <>Use code <b className="font-mono">{CODE}</b> at checkout</>, cls: 'bg-brand-500 text-white', sub2: 'text-white/85' },
+    { pct: OFFERS.referral, title: 'With a friend’s referral', sub: <>Share your code from <Link to="/account/referrals" className="underline font-bold">Refer &amp; earn</Link></>, cls: 'bg-white text-ink-900 ring-1 ring-ink-100', sub2: 'text-ink-500' },
+  ]
+  return (
+    <div>
+      <div className="flex items-end justify-between gap-3 mb-3">
+        <h2 id="home-offers" className="text-xl sm:text-2xl font-semibold">Offers for you</h2>
+        <p className="text-[11px] sm:text-xs text-ink-500 text-right">Pick one offer per order at checkout</p>
+      </div>
+      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x sm:grid sm:grid-cols-3">
+        {cards.map((c) => (
+          <div key={c.title} className={`snap-start shrink-0 w-[78%] min-[420px]:w-[60%] sm:w-auto rounded-2xl p-4 sm:p-5 flex items-center gap-4 ${c.cls}`}>
+            <p className="font-display font-semibold leading-none text-4xl sm:text-5xl shrink-0">{c.pct}<span className="text-2xl">%</span><span className="block text-xs font-extrabold tracking-[.2em] mt-1">OFF</span></p>
+            <div className="min-w-0">
+              <p className="font-extrabold text-sm sm:text-base">{c.title}</p>
+              <p className={`text-xs mt-0.5 ${c.sub2}`}>{c.sub}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function CouponTicket() {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
