@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react'
 import { useCart, detailCart, MAX_PER_PRODUCT, productQty } from '@/store/cart'
-import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE } from '@/lib/format'
+import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, OFFERS } from '@/lib/format'
+import OfferPicker from '@/components/OfferPicker'
+import { useOffer } from '@/store/offer'
 import { cartFeedback } from '@/lib/feedback'
 
 export default function Cart() {
@@ -11,6 +13,7 @@ export default function Cart() {
   const remove = useCart((s) => s.remove)
   const items = useMemo(() => detailCart(rawItems), [rawItems])
   const subtotal = useMemo(() => items.reduce((n, it) => n + it.lineTotal, 0), [items])
+  const choice = useOffer((s) => s.choice)
 
   if (items.length === 0)
     return (
@@ -23,7 +26,10 @@ export default function Cart() {
     )
 
   const shipping = subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
-  const total = subtotal + shipping
+  // Preview of the chosen offer (checkout confirms it with the server)
+  const percent = { first: OFFERS.firstOrder, reward: OFFERS.reward, friend: OFFERS.referral }[choice] || OFFERS.everyday
+  const discount = Math.round((subtotal * percent) / 100)
+  const total = subtotal - discount + shipping
 
   return (
     <div className="container-x py-8">
@@ -59,7 +65,9 @@ export default function Cart() {
 
         <aside className="card p-5 h-fit lg:sticky lg:top-24">
           <h2 className="font-extrabold text-lg mb-4">Order summary</h2>
+          <OfferPicker discount={discount} className="mb-4 !shadow-none" />
           <Row label="Subtotal" value={inr(subtotal)} />
+          <Row label={`Offer (${percent}% off)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />
           <Row label="Shipping" value={shipping === 0 ? 'FREE' : inr(shipping)} />
           {shipping > 0 && <p className="text-xs text-brand-600 mt-1">Add {inr(FREE_SHIP_ABOVE - subtotal)} more for free delivery</p>}
           <div className="border-t border-[#ecece7] my-3" />
