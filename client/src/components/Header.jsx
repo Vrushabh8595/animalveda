@@ -24,7 +24,7 @@ const catNav = [
 
 const COUPON = 'NewAnimalVeda'
 const COUPON_SLIDE = 'coupon' // shown as a tap-to-copy code
-const PROMO = ['🎉 10% off every order, no code needed', COUPON_SLIDE, '🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', '💵 COD & UPI available across India']
+const PROMO = ['🎉 Save 10% on every order: pick it in your cart', COUPON_SLIDE, '🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', '💵 COD & UPI available across India']
 
 export default function Header() {
   const count = useCart((s) => s.count())
