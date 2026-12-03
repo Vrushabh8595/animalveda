@@ -4,6 +4,7 @@
 // see the real content without running JavaScript. The React app then takes
 // over in the browser as usual.
 import { toHtml } from '../src/lib/markdown.js'
+import { aiSummary, faqsOf, faqLd, PUBLISHER } from '../src/lib/aiSummary.js'
 
 const SITE = 'https://animalveda.com'
 // VITE_API_URL is the API origin (same as the app uses), without /api
@@ -52,15 +53,20 @@ export default async function handler(req, res) {
       } else {
         const p = d.post
         const canonical = `${SITE}/blog/${p.slug}`
+        const sum = aiSummary(p)
+        const faqs = faqsOf(p)
         head = {
           title: `${p.metaTitle || p.title} | AnimalVeda Blog`, description: clip(p.metaDescription || p.excerpt || ''), canonical, image: p.cover, type: 'article',
           extra: `<meta property="article:published_time" content="${esc(p.publishedAt)}" /><meta property="article:modified_time" content="${esc(p.updatedAt || p.publishedAt)}" />`,
           ld: [
-            { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title.slice(0, 110), description: p.metaDescription || p.excerpt, image: p.cover ? [p.cover] : undefined, datePublished: p.publishedAt, dateModified: p.updatedAt || p.publishedAt, author: { '@type': 'Organization', name: 'AnimalVeda', url: SITE }, publisher: { '@type': 'Organization', name: 'AnimalVeda', logo: { '@type': 'ImageObject', url: `${SITE}/apple-touch-icon.png` } }, mainEntityOfPage: { '@type': 'WebPage', '@id': canonical }, articleSection: p.categoryName || undefined, keywords: (p.tags || []).join(', ') || undefined },
+            { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title.slice(0, 110), description: p.metaDescription || p.excerpt, image: p.cover ? [p.cover] : undefined, datePublished: p.publishedAt, dateModified: p.updatedAt || p.publishedAt, author: { '@type': 'Organization', name: PUBLISHER, url: SITE }, abstract: [sum.answer, ...sum.points].filter(Boolean).join(' ') || undefined, speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#ai-summary', 'h1'] }, publisher: { '@type': 'Organization', name: 'AnimalVeda', logo: { '@type': 'ImageObject', url: `${SITE}/apple-touch-icon.png` } }, mainEntityOfPage: { '@type': 'WebPage', '@id': canonical }, articleSection: p.categoryName || undefined, keywords: (p.tags || []).join(', ') || undefined },
+            faqLd(faqs, canonical),
             crumbs([['Home', SITE], ['Blog', `${SITE}/blog`], ...(p.categoryName ? [[p.categoryName, `${SITE}/blog/category/${p.category}`]] : []), [p.title, canonical]]),
-          ],
+          ].filter(Boolean),
         }
-        body = `<article><h1>${esc(p.title)}</h1><p>${esc(new Date(p.publishedAt).toDateString())}</p>${p.excerpt ? `<p>${esc(p.excerpt)}</p>` : ''}${p.cover ? `<img src="${esc(p.cover)}" alt="${esc(p.coverAlt || p.title)}">` : ''}${toHtml(p.content)}</article>`
+        const sumHtml = (sum.answer || sum.points.length) ? `<section id="ai-summary"><h2>AI summary</h2>${sum.answer ? `<p><strong>Quick answer:</strong> ${esc(sum.answer)}</p>` : ''}${sum.points.length ? `<h3>Key takeaways</h3><ul>${sum.points.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<p>Published by ${esc(PUBLISHER)}, a licensed medical store in Ner, Yavatmal (Maharashtra). Last updated ${esc(new Date(p.updatedAt || p.publishedAt).toDateString())}.</p></section>` : ''
+        const faqHtml = p.faqs?.length && faqs.length ? `<section><h2>Frequently asked questions</h2>${faqs.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}</section>` : ''
+        body = `<article><h1>${esc(p.title)}</h1><p>${esc(new Date(p.publishedAt).toDateString())}</p>${p.excerpt ? `<p>${esc(p.excerpt)}</p>` : ''}${p.cover ? `<img src="${esc(p.cover)}" alt="${esc(p.coverAlt || p.title)}">` : ''}${sumHtml}${toHtml(p.content)}${faqHtml}</article>`
       }
     } else {
       const qs = new URLSearchParams({ page: String(page) })
