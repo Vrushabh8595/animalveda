@@ -73,6 +73,8 @@ const variantSchema = new Schema(
     price: { type: Number, required: true },
     mrp: Number,
     stock: { type: Number, default: 0 },
+    // Photos of this size / pack (e.g. the 1.2 kg bag). Empty = use the product photos.
+    images: [String],
   },
   { _id: false }
 )
