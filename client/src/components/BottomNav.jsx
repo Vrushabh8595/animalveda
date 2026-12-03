@@ -10,11 +10,13 @@ export default function BottomNav() {
   const count = useCart((s) => s.count())
   const { pathname } = useLocation()
 
+  // Exactly one tab is active: Pharmacy owns /category/health, Categories the rest
+  const pharmacy = pathname === '/category/health' || pathname.startsWith('/category/health/')
   const items = [
     { to: '/', label: 'Home', Icon: Home, active: pathname === '/' },
-    { to: '/products', label: 'Categories', Icon: LayoutGrid, active: ['/products', '/search'].includes(pathname) || pathname.startsWith('/category/') || pathname.startsWith('/product/') },
+    { to: '/products', label: 'Categories', Icon: LayoutGrid, active: !pharmacy && (['/products', '/search'].includes(pathname) || pathname.startsWith('/category/') || pathname.startsWith('/product/')) },
     { to: '/request-medicine', label: 'Request', center: true, active: pathname === '/request-medicine' },
-    { to: '/category/health', label: 'Pharmacy', Icon: BriefcaseMedical, active: pathname === '/category/health' },
+    { to: '/category/health', label: 'Pharmacy', Icon: BriefcaseMedical, active: pharmacy },
     { to: '/cart', label: 'Cart', Icon: ShoppingCart, active: pathname === '/cart' || pathname === '/checkout', badge: count, cartTarget: true },
   ]
   const activeIdx = items.findIndex((i) => i.active)
@@ -59,9 +61,9 @@ export default function BottomNav() {
               className="relative grid place-items-center w-12 h-7">
               {/* Active pill grows softly behind the icon */}
               <span aria-hidden="true"
-                className={`absolute inset-0 rounded-full bg-brand-100 transition-[transform,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${active ? 'opacity-100 scale-100' : 'opacity-0 scale-50'}`} />
+                className={`absolute inset-0 rounded-full bg-brand-100 transition-[transform,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] ${active ? 'opacity-100 scale-100 nav-pill-breathe' : 'opacity-0 scale-50'}`} />
               <Icon key={active ? 'on' : 'off'} size={21} strokeWidth={active ? 2.4 : 1.9}
-                className={`relative ${active ? 'nav-icon-in fill-brand-500/20' : ''}`} />
+                className={`relative ${active ? 'nav-icon-in nav-icon-bob fill-brand-500/20' : ''}`} />
               {badge > 0 && (
                 <span key={badge} className="animate-pop absolute -top-1 right-1 min-w-[17px] h-[17px] px-1 grid place-items-center rounded-full bg-brand-500 text-white text-[9.5px] font-bold ring-2 ring-white">{badge}</span>
               )}
