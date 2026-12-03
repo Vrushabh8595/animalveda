@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react'
 import { useCart, detailCart, MAX_PER_PRODUCT, productQty } from '@/store/cart'
-import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, OFFERS } from '@/lib/format'
+import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE } from '@/lib/format'
 import OfferPicker from '@/components/OfferPicker'
 import { useOffer } from '@/store/offer'
 import { cartFeedback } from '@/lib/feedback'
@@ -13,12 +13,12 @@ export default function Cart() {
   const remove = useCart((s) => s.remove)
   const items = useMemo(() => detailCart(rawItems), [rawItems])
   const subtotal = useMemo(() => items.reduce((n, it) => n + it.lineTotal, 0), [items])
-  const choice = useOffer((s) => s.choice)
   const coupon = useOffer((s) => s.coupon)
   const offerBusy = useOffer((s) => s.busy)
   // Check an offer picked earlier (it may no longer apply) as soon as the cart opens
   useEffect(() => {
-    if (useOffer.getState().choice !== 'everyday' && subtotal > 0) useOffer.getState().validate({ subtotal })
+    const c = useOffer.getState().choice
+    if (c && c !== 'everyday' && subtotal > 0) useOffer.getState().validate({ subtotal })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -33,8 +33,8 @@ export default function Cart() {
     )
 
   const shipping = subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
-  // The server-checked offer; the everyday 10% until a code or reward is confirmed
-  const percent = (choice !== 'everyday' && coupon?.percent) || OFFERS.everyday
+  // Only the offer the customer picked (server-checked for codes); none = no discount
+  const percent = coupon?.percent || 0
   const discount = Math.round((subtotal * percent) / 100)
   const total = subtotal - discount + shipping
 
@@ -74,7 +74,7 @@ export default function Cart() {
           <h2 className="font-extrabold text-lg mb-4">Order summary</h2>
           <OfferPicker id="offer-cart" ctx={{ subtotal }} discount={discount} className="mb-4 !shadow-none" />
           <Row label="Subtotal" value={inr(subtotal)} />
-          <Row label={`Offer (${percent}% off)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />
+          {discount > 0 && <Row label={`Offer (${percent}% off)`} value={<span key={discount} className="nav-active-in inline-block text-green-700 font-semibold">− {inr(discount)}</span>} />}
           <Row label="Shipping" value={shipping === 0 ? 'FREE' : inr(shipping)} />
           {shipping > 0 && <p className="text-xs text-brand-600 mt-1">Add {inr(FREE_SHIP_ABOVE - subtotal)} more for free delivery</p>}
           <div className="border-t border-[#ecece7] my-3" />
