@@ -56,7 +56,7 @@ router.get(
 router.get(
   '/post/:slug',
   asyncHandler(async (req, res) => {
-    const post = await BlogPost.findOne({ ...PUBLISHED, slug: String(req.params.slug).slice(0, 90) }).select(`${PUBLIC} content metaTitle metaDescription`).lean()
+    const post = await BlogPost.findOne({ ...PUBLISHED, slug: String(req.params.slug).slice(0, 90) }).select(`${PUBLIC} content metaTitle metaDescription keyPoints faqs`).lean()
     if (!post) return res.status(404).json({ message: 'Post not found' })
     const [cats, related] = await Promise.all([
       getCategories(),
@@ -64,7 +64,7 @@ router.get(
     ])
     BlogPost.updateOne({ _id: post._id }, { $inc: { views: 1 } }).catch(() => {})
     res.set('Cache-Control', 'public, max-age=60')
-    res.json({ post: { ...card(post, cats), content: post.content, metaTitle: post.metaTitle, metaDescription: post.metaDescription }, related: related.map((p) => card(p, cats)) })
+    res.json({ post: { ...card(post, cats), content: post.content, metaTitle: post.metaTitle, metaDescription: post.metaDescription, keyPoints: post.keyPoints || [], faqs: post.faqs || [] }, related: related.map((p) => card(p, cats)) })
   })
 )
 
