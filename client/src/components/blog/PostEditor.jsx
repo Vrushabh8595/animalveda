@@ -11,7 +11,7 @@ import Markdown from './Markdown'
 
 const slugify = (s = '') => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
 const words = (s = '') => (s.match(/[\p{L}\p{N}]+/gu) || []).length
-const blank = { title: '', slug: '', excerpt: '', content: '', cover: '', coverAlt: '', category: '', tags: '', metaTitle: '', metaDescription: '' }
+const blank = { title: '', slug: '', excerpt: '', content: '', cover: '', coverAlt: '', category: '', tags: '', metaTitle: '', metaDescription: '', keyPoints: '' }
 export const STATUS = {
   draft: ['Draft', 'bg-ink-100 text-ink-700'],
   pending: ['Waiting for approval', 'bg-amber-100 text-amber-800'],
@@ -30,6 +30,7 @@ export default function PostEditor({ mode, id, back }) {
   const q = useQuery({ queryKey: ['blog-edit', mode, id], queryFn: () => api.get(`${apiBase}/posts/${id}`), enabled: !isNew })
   const [f, setF] = useState(blank)
   const [post, setPost] = useState(null)
+  const [faqs, setFaqs] = useState([])
   const [tab, setTab] = useState('write')
   const [errors, setErrors] = useState({})
   const [msg, setMsg] = useState(null)
@@ -44,7 +45,8 @@ export default function PostEditor({ mode, id, back }) {
     const p = q.data?.post
     if (!p) return
     setPost(p); setSlugTouched(true)
-    setF({ ...blank, ...Object.fromEntries(Object.keys(blank).map((k) => [k, p[k] ?? ''])), tags: (p.tags || []).join(', ') })
+    setF({ ...blank, ...Object.fromEntries(Object.keys(blank).map((k) => [k, p[k] ?? ''])), tags: (p.tags || []).join(', '), keyPoints: (p.keyPoints || []).join('\n') })
+    setFaqs(p.faqs || [])
   }, [q.data])
 
   const live = post?.status === 'published'
@@ -99,6 +101,8 @@ export default function PostEditor({ mode, id, back }) {
     const body = {
       title: f.title, excerpt: f.excerpt, content: f.content, cover: f.cover, coverAlt: f.coverAlt, category: f.category,
       tags: f.tags.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 10), metaTitle: f.metaTitle, metaDescription: f.metaDescription,
+      keyPoints: f.keyPoints.split('\n').map((t) => t.replace(/^[-*•\s]+/, '').trim()).filter(Boolean).slice(0, 6),
+      faqs: faqs.map((x) => ({ q: x.q.trim(), a: x.a.trim() })).filter((x) => x.q && x.a).slice(0, 8),
       ...(live ? {} : { slug: f.slug || slugify(f.title) }),
       ...(action === 'submit' ? { submit: true } : {}), ...(action === 'publish' ? { publish: true } : {}),
     }
@@ -193,6 +197,30 @@ export default function PostEditor({ mode, id, back }) {
             <label className="block"><span className="text-sm font-bold flex justify-between">Summary <span className="text-red-500 mr-auto ml-1">*</span><Count v={f.excerpt} max={300} good={50} /></span>
               <textarea value={f.excerpt} onChange={(e) => set('excerpt')(e.target.value)} disabled={locked} rows={3} maxLength={300} placeholder="Two sentences that tell readers what they’ll learn. Shown on the blog page and in Google." className={input} /></label>
             <E k="excerpt" />
+          </div>
+
+          <div className="card p-4 sm:p-5 space-y-4">
+            <div>
+              <p className="text-sm font-bold">AI summary & FAQs <span className="text-xs font-semibold text-ink-500">(recommended)</span></p>
+              <p className="text-xs text-ink-500 mt-0.5">Shown in the “AI summary” box at the top of the article and read by Google, ChatGPT, Claude, Gemini and other AI search tools. The summary above is used as the quick answer. Leave these empty and we build them from your headings.</p>
+            </div>
+            <label className="block"><span className="text-xs font-semibold text-ink-500 flex justify-between">Key takeaways: one per line, up to 6</span>
+              <textarea value={f.keyPoints} onChange={(e) => set('keyPoints')(e.target.value)} disabled={locked} rows={4} placeholder={'Deworm puppies every 2 weeks until 12 weeks old\nGive the rabies vaccine at 3 months, then every year'} className={input} /></label>
+            <div>
+              <p className="text-xs font-semibold text-ink-500">Frequently asked questions (up to 8)</p>
+              <div className="mt-2 space-y-3">
+                {faqs.map((x, i) => (
+                  <div key={i} className="rounded-xl ring-1 ring-ink-100 p-3 space-y-2">
+                    <div className="flex gap-2">
+                      <input value={x.q} onChange={(e) => setFaqs((l) => l.map((y, j) => (j === i ? { ...y, q: e.target.value } : y)))} disabled={locked} maxLength={200} placeholder="Question, e.g. How often should I deworm my dog?" className={input} />
+                      {!locked && <button type="button" onClick={() => setFaqs((l) => l.filter((_, j) => j !== i))} aria-label="Remove question" className="w-9 shrink-0 rounded-lg text-ink-500 hover:bg-red-50 hover:text-red-600 grid place-items-center"><X size={16} /></button>}
+                    </div>
+                    <textarea value={x.a} onChange={(e) => setFaqs((l) => l.map((y, j) => (j === i ? { ...y, a: e.target.value } : y)))} disabled={locked} rows={2} maxLength={800} placeholder="Short, direct answer (2–3 sentences)" className={input} />
+                  </div>
+                ))}
+                {!locked && faqs.length < 8 && <button type="button" onClick={() => setFaqs((l) => [...l, { q: '', a: '' }])} className="text-sm font-bold text-brand-700 inline-flex items-center gap-1.5"><Plus size={15} /> Add a question</button>}
+              </div>
+            </div>
           </div>
 
           <details className="card p-4 sm:p-5" open={!!(f.metaTitle || f.metaDescription)}>
