@@ -10,7 +10,7 @@ const CAT_EMOJI = { 'dry-food': '🦴', 'wet-food': '🍲', treats: '🍪', 'col
 const COLS = [
   { h: 'Quick links', links: [['All products', '/products'], ['Today’s offers', '/offers'], ['Request a medicine', '/request-medicine'], ['Under ₹300', '/products?sort=price-asc'], ['My orders', '/account'], ['Wishlist', '/wishlist']] },
   { h: 'Help', links: [['Track order', '/account'], ['Shipping policy', '/shipping-policy'], ['Refund & returns', '/refund-policy'], ['Contact us', '/contact-us']] },
-  { h: 'Company', links: [['About AnimalVeda', '/about-us'], ['Pet care blog', '/blog'], ['Privacy policy', '/privacy-policy'], ['Terms & conditions', '/terms-and-conditions']] },
+  { h: 'Company', links: [['About AnimalVeda', '/about-us'], ['Pet care blog', '/blog'], ['Licences & registrations', '/licences-and-registrations'], ['Privacy policy', '/privacy-policy'], ['Terms & conditions', '/terms-and-conditions']] },
 ]
 const ANIMALS = [['🐕', 'Dogs'], ['🐈', 'Cats'], ['🐄', 'Cattle'], ['🐐', 'Goats'], ['🐓', 'Poultry'], ['🐎', 'Horses'], ['🦜', 'Birds']]
 
@@ -114,7 +114,10 @@ export default function Footer() {
 
       <div className="border-t border-white/10">
         <div className="container-x py-5 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-white/50">
-          <span>© {new Date().getFullYear()} AnimalVeda. All rights reserved. Made with ❤️ in India.</span>
+          <div className="text-center md:text-left">
+            <span>© {new Date().getFullYear()} AnimalVeda by Gulhane Medical. All rights reserved. Made with ❤️ in India.</span>
+            <Link to="/licences-and-registrations" className="block mt-1 text-white/45 hover:text-brand-300 transition">Licensed medical store · Drug Licence MH-YEO-460179/80 · FSSAI 21522253000108</Link>
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <span className="mr-1">We accept</span>
             {['UPI', 'GPay', 'PhonePe', 'Paytm', 'Cash on delivery'].map((m) => (
