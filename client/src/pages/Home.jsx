@@ -245,7 +245,7 @@ function CouponTicket() {
       <div className="relative sm:w-60 shrink-0 rounded-t-[1.75rem] sm:rounded-tr-none sm:rounded-l-[1.75rem] bg-pine-800 text-white px-6 py-6 sm:py-8 flex sm:flex-col items-center sm:justify-center gap-4 sm:gap-1 overflow-hidden">
         <span aria-hidden="true" className="absolute -left-8 -bottom-10 w-32 h-32 rounded-full bg-pine-600/50" />
         <span aria-hidden="true" className="absolute -right-6 -top-8 w-24 h-24 rounded-full bg-white/5" />
-        <p className="relative font-display font-semibold leading-none text-6xl sm:text-7xl">5<span className="text-brand-400">%</span></p>
+        <p className="relative font-display font-semibold leading-none text-6xl sm:text-7xl">12<span className="text-brand-400">%</span></p>
         <div className="relative sm:text-center">
           <p className="font-extrabold tracking-[.25em] text-lg sm:text-xl">OFF</p>
           <p className="text-[11px] font-bold uppercase tracking-[.14em] text-white/70 mt-0.5">Your first order</p>
@@ -263,7 +263,7 @@ function CouponTicket() {
       <div className="flex-1 min-w-0 px-6 py-6 sm:px-9 sm:py-8">
         <p className="eyebrow mb-1">Welcome coupon</p>
         <h3 className="font-display text-2xl sm:text-3xl font-semibold leading-tight text-ink-900">New here? Save on your first order.</h3>
-        <p className="text-sm text-ink-500 mt-1.5">Apply this code at checkout. Valid once per customer, on the first order.</p>
+        <p className="text-sm text-ink-500 mt-1.5">Apply this code at checkout for 12% off. Valid once per customer, on the first order. Every other order gets 10% off automatically (one offer per order).</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" onClick={copy} aria-label={`Copy coupon code ${CODE}`}
             className="group inline-flex items-center gap-3 rounded-xl border-2 border-dashed border-brand-400 bg-brand-50 pl-4 pr-3 py-2.5 hover:bg-brand-100 active:scale-[.98] transition">
