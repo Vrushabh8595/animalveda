@@ -35,16 +35,18 @@ export function UpiAppPicker({ amount, note, total }) {
   return (
     <div className="sm:hidden">
       <p className="text-xs font-bold text-ink-700 mb-2">Pay {total} with:</p>
-      <div className="grid grid-cols-2 gap-2">
+      {/* One row that swipes sideways; the last chip peeks out so it reads as scrollable */}
+      <div className="-mx-1 px-1 flex gap-2 overflow-x-auto no-scrollbar snap-x pb-0.5">
         {apps.map((a) => (
           <a key={a.id} href={a.href}
-            className="flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2.5 font-bold text-[13px] text-ink-900 active:scale-95 transition">
+            className="snap-start shrink-0 flex items-center gap-2 rounded-xl border border-ink-200 bg-white pl-2 pr-3 py-2 font-bold text-[13px] text-ink-900 whitespace-nowrap active:scale-95 transition">
             <span aria-hidden="true" className="grid place-items-center w-7 h-7 rounded-full text-white text-[11px] font-black shrink-0" style={{ background: a.color }}>{a.short}</span>
-            <span className="truncate">{a.name}</span>
+            {a.name}
           </a>
         ))}
         <a href={`upi://pay?${query}`}
-          className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-dashed border-ink-300 px-3 py-2.5 font-bold text-[13px] text-ink-700 active:scale-95 transition">
+          className="snap-start shrink-0 flex items-center gap-2 rounded-xl border border-dashed border-ink-300 bg-white pl-2 pr-3 py-2 font-bold text-[13px] text-ink-700 whitespace-nowrap active:scale-95 transition">
+          <span aria-hidden="true" className="grid place-items-center w-7 h-7 rounded-full bg-ink-100 text-ink-700 text-[11px] font-black shrink-0">UPI</span>
           Other UPI app
         </a>
       </div>
