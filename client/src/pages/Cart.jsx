@@ -33,7 +33,7 @@ export default function Cart() {
           {items.map((it) => (
             <div key={it.id + it.sku} className="card p-4 flex gap-4">
               <Link to={`/product/${it.product.slug}`} className="shrink-0">
-                <img src={it.product.images[0]} alt="" className="w-24 h-24 rounded-xl object-cover" />
+                <img src={it.product.images[0]} alt={it.product.name} className="w-24 h-24 rounded-xl object-cover" />
               </Link>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between gap-3">
