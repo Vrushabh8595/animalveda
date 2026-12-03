@@ -1,20 +1,22 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { QRCodeCanvas } from 'qrcode.react'
-import { Smartphone, Banknote, Copy, Check, MapPin, CreditCard, Lock, ChevronDown, LocateFixed, Loader2, Mail, ShoppingCart, PartyPopper, Plus, Pencil, BookmarkPlus, TicketPercent, X, Gift } from 'lucide-react'
+import { Smartphone, Banknote, Copy, Check, MapPin, CreditCard, Lock, ChevronDown, LocateFixed, Loader2, Mail, ShoppingCart, PartyPopper, Plus, Pencil, BookmarkPlus } from 'lucide-react'
 import { AddressCard, MAX_ADDRESSES } from '@/components/AddressBook'
 import { locateAddress } from '@/lib/geolocate'
 import { Field, useFieldErrors, errorFeedback, isEmail, Honeypot } from '@/components/FormField'
 import { RX, textError } from '@/lib/validate'
 import BlockedNotice from '@/components/BlockedNotice'
+import OfferPicker from '@/components/OfferPicker'
+import { useOffer } from '@/store/offer'
 import { UpiAppPicker, PaymentCheckNotice } from '@/components/UpiApps'
 import { useCart, detailCart } from '@/store/cart'
 import { useOrders } from '@/store/orders'
 import { playSound, haptic } from '@/lib/feedback'
 import { usePincode } from '@/lib/usePincode'
 import { api } from '@/lib/api'
-import { useQueryClient, useQuery } from '@tanstack/react-query'
-import { savedReferral, forgetReferral } from '@/lib/referral'
+import { useQueryClient } from '@tanstack/react-query'
+import { forgetReferral } from '@/lib/referral'
 import { useAuth } from '@/store/auth'
 import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, COD_FEE, orderNo, upiLink, UPI, OFFERS } from '@/lib/format'
 
@@ -59,9 +61,16 @@ export default function Checkout() {
   const [no] = useState(() => orderNo())
   const [placing, setPlacing] = useState(false)
   const [hp, setHp] = useState('') // bot trap
-  const [coupon, setCoupon] = useState(null) // { code, percent, label } once applied
+  // The ONE offer for this order (picked in the cart or here; the server checks it)
+  const coupon = useOffer((s) => s.coupon) // null = the everyday 10%
+  const offerChoice = useOffer((s) => s.choice)
+  const offerBusy = useOffer((s) => s.busy)
   const qc = useQueryClient()
   const placed = useRef(false) // set once the order is placed, so emptying the cart doesn't bounce to /cart
+  useEffect(() => {
+    if (offerChoice !== 'everyday') useOffer.getState().validate({ subtotal })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const pin = usePincode(addr.pincode, (d) => setAddr((a) => ({ ...a, city: d.city, state: d.state }))) // stable across re-renders so QR note == order no
 
   if (items.length === 0) return placed.current ? null : <Navigate to="/cart" replace />
@@ -105,6 +114,7 @@ export default function Checkout() {
   const submit = async (e) => {
     e.preventDefault()
     setErr('')
+    if (offerBusy) return fail('One moment: we’re still checking your offer.')
     const checks = {
       email: user ? null : !email.trim() ? 'Enter your email. We send order updates there.' : !isEmail(email) ? 'This email doesn’t look right (e.g. name@gmail.com).' : null,
       name: addr.name.trim().length < 2 ? 'Enter the name of the person receiving the order.' : textError(addr.name, 'Name', RX.name, 2, 80, 'Use letters only for the name.'),
@@ -147,7 +157,7 @@ export default function Checkout() {
     } catch (e2) {
       if (e2.status === 403) { setPlacing(false); setBlocked(true); errorFeedback(); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
       const down = e2 instanceof TypeError || /Route not found|Request failed \(5/.test(e2.message)
-      if (e2.data?.code === 'COUPON') { setPlacing(false); setCoupon(null); return fail(`${e2.message} We removed it, so your total has changed. Please check and place the order again.`) }
+      if (e2.data?.code === 'COUPON') { setPlacing(false); useOffer.getState().reset(); return fail(`${e2.message} We removed it, so your total has changed. Please check and place the order again.`) }
       if (!down) { setPlacing(false); return fail(e2.message === 'Validation failed' ? 'Please check your details and try again.' : e2.message) }
     }
     setPlacing(false)
@@ -173,6 +183,7 @@ export default function Checkout() {
     haptic([30, 50, 30, 50, 70])
     placed.current = true
     clear()
+    useOffer.getState().reset() // next order starts from the everyday 10% again
     nav(`/order/${orderNoFinal}`, { state: { animal: forCat ? 'cat' : 'dog', method } })
   }
 
@@ -271,7 +282,7 @@ export default function Checkout() {
           </section>
 
           {/* Coupon (mobile; desktop has it in the side panel) */}
-          <div className="lg:hidden"><CouponBox user={user} coupon={coupon} setCoupon={setCoupon} subtotal={subtotal} email={user ? undefined : email} phone={/^\d{10}$/.test(addr.phone) ? addr.phone : undefined} discount={discount} /></div>
+          <div className="lg:hidden"><OfferPicker ctx={{ subtotal, ...(user || !isEmail(email) ? {} : { email: email.trim().toLowerCase() }), ...(/^\d{10}$/.test(addr.phone) ? { phone: addr.phone } : {}) }} discount={discount} /></div>
 
           {/* Payment */}
           <section className="card p-4 sm:p-6">
@@ -314,7 +325,7 @@ export default function Checkout() {
         {/* Desktop summary */}
         <aside className="hidden lg:block card p-5 lg:sticky lg:top-32 min-w-0">
           <h2 className="font-extrabold text-lg mb-4">Your order</h2>
-          <div className="mb-4"><CouponBox user={user} coupon={coupon} setCoupon={setCoupon} subtotal={subtotal} email={user ? undefined : email} phone={/^\d{10}$/.test(addr.phone) ? addr.phone : undefined} discount={discount} /></div>
+          <div className="mb-4"><OfferPicker ctx={{ subtotal, ...(user || !isEmail(email) ? {} : { email: email.trim().toLowerCase() }), ...(/^\d{10}$/.test(addr.phone) ? { phone: addr.phone } : {}) }} discount={discount} /></div>
           <Summary items={items} subtotal={subtotal} shipping={shipping} codFee={codFee} total={total} mrpTotal={mrpTotal} saving={saving} coupon={coupon} discount={discount} />
           {err && <p role="alert" className="text-sm text-red-600 mt-3">{err}</p>}
           <button type="submit" disabled={placing} className="btn-primary w-full mt-4 disabled:opacity-70">
@@ -343,91 +354,6 @@ export default function Checkout() {
           </button>
         </div>
       </div>
-    </div>
-  )
-}
-
-// Discount box: ONE offer per order. Every order gets 10% off by default; a coupon
-// code (NewAnimalVeda, 12%), a friend's referral code (15%) or the customer's own
-// referral reward (15%) REPLACES that 10%, never adds to it. The server checks
-// it again when the order is placed.
-const FIRST_ORDER_CODE = 'NewAnimalVeda'
-
-function CouponBox({ user, coupon, setCoupon, subtotal, email, phone, discount }) {
-  const [open, setOpen] = useState(false)
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
-  const friendCode = savedReferral()
-  const ref = useQuery({ queryKey: ['my-referral'], queryFn: () => api.get('/auth/me/referral'), enabled: !!user, staleTime: 30_000 })
-  const credits = ref.data?.credits || 0
-  const check = async (body) => {
-    setBusy(true); setErr('')
-    try {
-      const r = await api.post('/store/coupon', { ...body, subtotal, ...(email && isEmail(email) ? { email: email.trim().toLowerCase() } : {}), ...(phone ? { phone } : {}) })
-      setCoupon(r.coupon); setCode(''); setOpen(false); playSound('success'); haptic(15)
-    } catch (e) { setErr(e.message || 'Couldn’t check this code. Please try again.'); errorFeedback() } finally { setBusy(false) }
-  }
-  const apply = (value = code) => { const c = value.trim(); if (!c) { setErr('Enter a coupon or referral code.'); return } check({ code: c }) }
-  const applyReward = () => check({ useReward: true })
-
-  if (coupon) return (
-    <div className="card p-3.5 flex items-center gap-3 !border-green-200 bg-green-50">
-      <span className="w-9 h-9 rounded-full bg-green-100 text-green-700 grid place-items-center shrink-0">{coupon.kind === 'coupon' ? <TicketPercent size={18} /> : <Gift size={18} />}</span>
-      <div className="flex-1 min-w-0">
-        <p className="font-bold text-sm text-green-800">{coupon.kind === 'reward' ? 'Referral reward applied' : `${coupon.code} applied`}</p>
-        <p className="text-xs text-green-700">{coupon.label}: you save {inr(discount)}</p>
-        <p className="text-[11px] text-green-700/80">Used instead of the everyday {OFFERS.everyday}% off. Only one offer per order.</p>
-      </div>
-      <button type="button" onClick={() => setCoupon(null)} className="p-1.5 rounded-lg text-green-800 hover:bg-green-100" aria-label="Remove discount"><X size={16} /></button>
-    </div>
-  )
-
-  // What to offer with one tap: your reward, a friend's code from a link, or the first-order coupon
-  const offer = credits > 0
-    ? { icon: <Gift size={18} />, title: `Use my referral reward: ${OFFERS.reward}% off`, sub: `You have ${credits} reward${credits === 1 ? '' : 's'}`, go: applyReward }
-    : friendCode
-      ? { icon: <Gift size={18} />, title: `Your friend’s code: ${OFFERS.referral}% off`, sub: <>Referral code <b className="text-brand-700">{friendCode}</b> (first order)</>, go: () => apply(friendCode) }
-      : { icon: <TicketPercent size={18} />, title: `First order? Get ${OFFERS.firstOrder}% off`, sub: <>Code <b className="text-brand-700">{FIRST_ORDER_CODE}</b> is ready to use</>, go: () => apply(FIRST_ORDER_CODE) }
-  return (
-    <div className="card p-3.5">
-      <p className="mb-3 flex items-center gap-2 rounded-lg bg-green-50 px-2.5 py-2 text-xs font-semibold text-green-800">
-        <TicketPercent size={14} className="shrink-0" />
-        <span>{OFFERS.everyday}% off is already applied{discount > 0 ? ` (you save ${inr(discount)})` : ''}. A code below replaces it: only one offer per order.</span>
-      </p>
-      {!open ? (
-        <div>
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center shrink-0">{offer.icon}</span>
-            <span className="flex-1 min-w-0">
-              <span className="block font-bold text-sm">{offer.title}</span>
-              <span className="block text-xs text-ink-500">{offer.sub}</span>
-            </span>
-            <button type="button" disabled={busy} onClick={offer.go} className="btn-primary !py-1.5 !px-4 !text-sm shrink-0 disabled:opacity-60">
-              {busy ? 'Applying…' : 'Apply'}
-            </button>
-          </div>
-          {err && <p role="alert" className="text-xs text-red-600 mt-2">{err}</p>}
-          <button type="button" onClick={() => { setErr(''); setOpen(true) }} className="mt-2 text-xs font-semibold text-ink-500 hover:text-brand-700">Have a different code?</button>
-        </div>
-      ) : (
-        <div>
-          <p className="font-bold text-sm mb-2 flex items-center gap-2"><TicketPercent size={16} className="text-brand-700" /> Coupon or referral code</p>
-          <div className="flex gap-2">
-            <input value={code} onChange={(e) => { setCode(e.target.value); setErr('') }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply() } }} autoFocus
-              placeholder="e.g. NewAnimalVeda" aria-label="Coupon or referral code" maxLength={30} autoCapitalize="off" autoCorrect="off" spellCheck="false"
-              className="flex-1 min-w-0 border border-ink-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
-            <button type="button" onClick={() => apply()} disabled={busy} className="btn-primary !py-2 !px-4 text-sm shrink-0">{busy ? <Loader2 size={15} className="animate-spin" /> : 'Apply'}</button>
-          </div>
-          {err && <p role="alert" className="mt-1.5 text-xs font-semibold text-red-600">{err}</p>}
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            {credits > 0 && <button type="button" onClick={applyReward} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use my referral reward ({OFFERS.reward}% off)</button>}
-            {friendCode && <button type="button" onClick={() => apply(friendCode)} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use friend’s code {friendCode} ({OFFERS.referral}% off first order)</button>}
-            <button type="button" onClick={() => apply(FIRST_ORDER_CODE)} disabled={busy} className="text-xs font-semibold text-brand-700 hover:underline">Use {FIRST_ORDER_CODE} ({OFFERS.firstOrder}% off first order)</button>
-          </div>
-          <p className="mt-2 text-[11px] text-ink-500">Only one offer per order. You can use another offer on your next order.</p>
-        </div>
-      )}
     </div>
   )
 }
