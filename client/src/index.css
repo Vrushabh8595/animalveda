@@ -114,6 +114,12 @@ h1 em, h2 em, .hero-accent { font-style: italic; }
 @keyframes ripple { from { transform: scale(0); opacity: .45; } to { transform: scale(2.6); opacity: 0; } }
 
 .animate-pop { animation: pop .38s cubic-bezier(.34,1.56,.64,1); }
+/* Active tab / chip / bottom-nav item: a soft settle instead of a hard switch */
+@keyframes nav-active-in { 0% { transform: scale(.94); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.nav-active-in { animation: nav-active-in .42s cubic-bezier(.22,1,.36,1) both; }
+@keyframes nav-icon-in { 0% { transform: translateY(3px) scale(.9); opacity: .6; } 55% { transform: translateY(-2px) scale(1.06); opacity: 1; } 100% { transform: none; } }
+.nav-icon-in { animation: nav-icon-in .45s cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .nav-active-in, .nav-icon-in { animation: none; } }
 .animate-bump { animation: bump .6s ease; }
 .animate-fade-in { animation: fade-in .25s ease both; }
 .animate-drawer { animation: slide-in-left .32s cubic-bezier(.22,1,.36,1) both; }
