@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Heart, Star, Truck, ShieldCheck, Minus, Plus, ChevronRight } from 'lucide-react'
 import { getProduct, products, categories } from '@/data/products'
@@ -27,8 +29,17 @@ export default function Product() {
   const [qty, setQty] = useState(1)
   const [img, setImg] = useState(0)
   const [tab, setTab] = useState('desc')
+  // Photos saved in the admin panel (per product and per size) live in the database
+  const live = useQuery({ queryKey: ['product-photos', slug], queryFn: () => api.get(`/products/${slug}`), enabled: !!product, staleTime: 5 * 60_000, retry: 1 })
+  useEffect(() => { setImg(0) }, [variant?.sku])
 
   if (!product) return <div className="container-x py-20 text-center text-ink-500">Product not found. <Link to="/products" className="text-brand-600 font-semibold">Back to shop</Link></div>
+
+  // Photos for the chosen size first, then the product's photos
+  const liveVariant = live.data?.variants?.find((v) => v.sku === variant.sku)
+  const clean = (a) => (Array.isArray(a) ? a.filter(Boolean) : [])
+  const gallery = [clean(liveVariant?.images), clean(variant.images), clean(live.data?.images), clean(product.images)].find((a) => a.length) || []
+  const shown = gallery[Math.min(img, gallery.length - 1)] || product.images[0]
 
   const off = discountPct(variant.price, variant.mrp)
   const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4)
@@ -52,16 +63,16 @@ export default function Product() {
         {/* Gallery */}
         <div>
           <div className="card overflow-hidden">
-            <img ref={imgRef} src={product.images[img]} alt={product.name} className="w-full aspect-square object-cover" />
+            <img key={shown} ref={imgRef} src={shown} alt={`${product.name} ${variant.size || ''}`.trim()} className="w-full aspect-square object-cover animate-fade-in" />
           </div>
-          <div className="flex gap-3 mt-3">
-            {product.images.map((src, i) => (
+          {gallery.length > 1 && <div className="flex gap-3 mt-3 overflow-x-auto no-scrollbar">
+            {gallery.map((src, i) => (
               <button key={i} onClick={() => setImg(i)}
-                className={`w-20 h-20 rounded-xl overflow-hidden border-2 ${i === img ? 'border-brand-500' : 'border-transparent'}`}>
+                className={`shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 ${i === img ? 'border-brand-500' : 'border-transparent'}`}>
                 <img src={src} alt={`${product.name}: photo ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
               </button>
             ))}
-          </div>
+          </div>}
         </div>
 
         {/* Info */}
