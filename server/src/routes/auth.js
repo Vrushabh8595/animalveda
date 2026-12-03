@@ -180,6 +180,8 @@ router.patch(
     if (!user) return res.status(401).json({ message: 'User not found' })
     if (data.name !== undefined) user.name = data.name
     if (data.phone !== undefined) user.phone = data.phone || undefined
+    if (data.petName !== undefined) user.petName = data.petName || undefined
+    if (data.petMails !== undefined) user.petMails = data.petMails
     if (data.avatar !== undefined) {
       user.avatar = data.avatar || undefined
       user.avatarThumb = data.avatar ? data.avatarThumb || undefined : undefined
