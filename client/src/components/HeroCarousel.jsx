@@ -18,7 +18,7 @@ const SLIDES = [
   },
   {
     eyebrow: 'Treats & rewards', title: ['Good pups', 'deserve', 'more.'], sub: 'Tasty, healthy and tail-wag approved treats.',
-    cta: 'Shop treats', to: '/category/treats', price: 'From ₹99', sticker: ['First', '10% OFF', 'order'],
+    cta: 'Shop treats', to: '/category/treats', price: 'From ₹99', sticker: ['First', '12% OFF', 'order'],
     theme: { bg: 'bg-brand-500', text: 'text-white', sub: 'text-white/85', hi: 'text-ink-900', arch: 'bg-brand-200', ring: 'border-white/35', chip: 'bg-white/15 text-white ring-white/25', sticker: 'bg-ink-900 text-white', blob: 'bg-brand-400' },
     img: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=1000&q=70',
   },
