@@ -10,9 +10,9 @@ import { playSound, haptic } from '@/lib/feedback'
 
 // "Choose your offer" dropdown for the cart and checkout. Exactly one offer per
 // order: 10% off every order by default, or the 12% first-order coupon, or a
-// 15% referral. With `ctx` (checkout) the server checks the choice right away;
-// in the cart it is a preview that checkout confirms.
-export default function OfferPicker({ ctx, discount = 0, className = '' }) {
+// 15% referral. With `ctx` the server checks the choice right away (cart and
+// checkout), so a wrong code is caught where it is entered.
+export default function OfferPicker({ ctx, discount = 0, className = '', id = 'offer' }) {
   const user = useAuth((s) => s.user)
   const { choice, code, coupon, error, busy, pick, validate } = useOffer()
   const friendCode = savedReferral()
@@ -40,10 +40,10 @@ export default function OfferPicker({ ctx, discount = 0, className = '' }) {
 
   return (
     <div className={`card p-3.5 ${className}`}>
-      <label htmlFor={ctx ? 'offer-checkout' : 'offer-cart'} className="font-bold text-sm flex items-center gap-2 mb-2">
+      <label htmlFor={id} className="font-bold text-sm flex items-center gap-2 mb-2">
         <TicketPercent size={16} className="text-brand-700" /> Choose your offer
       </label>
-      <select id={ctx ? 'offer-checkout' : 'offer-cart'} value={typing ? 'enter' : value} onChange={(e) => choose(e.target.value)} disabled={busy}
+      <select id={id} value={typing ? 'enter' : value} onChange={(e) => choose(e.target.value)} disabled={busy}
         className="w-full border border-ink-200 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 disabled:opacity-60">
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
