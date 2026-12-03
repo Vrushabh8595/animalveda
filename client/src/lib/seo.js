@@ -19,11 +19,11 @@ export const CATEGORY_META = {
 }
 
 export const STATIC_PAGES = {
-  '/': { title: 'AnimalVeda: Pet & Animal Medicine, Food and Care Online', desc: 'Buy vet medicines, dog food, treats and care products for pets and farm animals online. Can’t find a medicine? Send a photo. We’ll source it. COD & free delivery over ₹999.' },
-  '/products': { title: 'Shop All Pet Food, Medicines & Accessories', desc: 'Browse all pet and animal food, medicines, treats and accessories at AnimalVeda. Great prices, COD and free delivery over ₹999.' },
+  '/': { title: 'AnimalVeda by Gulhane Medical: Vet Medicines & Pet Food Online', desc: 'Licensed medical store for veterinary medicines, dog & cat food and cattle care online in India. Send a photo of any medicine. COD & free delivery over ₹999.' },
+  '/products': { title: 'Buy Pet Food, Veterinary Medicines & Accessories Online', desc: 'Shop dog and cat food, veterinary medicines, treats and accessories from a licensed medical store. Great prices, COD and free delivery over ₹999 across India.' },
   '/offers': { title: 'Pet Food & Medicine Offers and Deals', desc: 'Today’s best deals on dog food, treats, medicines and accessories. Save more at AnimalVeda with limited-time discounts.' },
-  '/request-medicine': { title: 'Request a Pet or Animal Medicine: Send a Photo', desc: 'Can’t find a medicine, food or custom-compounded medicine for your dog, cat, cattle, goat, horse or poultry? Send a photo and details. AnimalVeda will source it.' },
-  '/about-us': { title: 'About AnimalVeda', desc: 'AnimalVeda supplies veterinary medicines, food and care products for pets and farm animals across India.' },
+  '/request-medicine': { title: 'Request Any Veterinary Medicine: Send a Photo, We Source It', desc: 'Can’t find a medicine, food or custom-compounded medicine for your dog, cat, cattle, goat, horse or poultry? Send a photo and details. AnimalVeda will source it.' },
+  '/about-us': { title: 'About AnimalVeda by Gulhane Medical', desc: 'AnimalVeda is the online store of Gulhane Medical Stores, a licensed medical store in Ner, Yavatmal, supplying veterinary medicines and pet food across India.' },
   '/contact-us': { title: 'Contact AnimalVeda', desc: `Questions about an order or a medicine? Call ${PHONE} or email care@animalveda.com. Open all 7 days, weekends included.` },
   '/shipping-policy': { title: 'Shipping Policy', desc: 'Delivery across India in 2 to 5 business days. Free shipping over ₹999, COD available.' },
   '/refund-policy': { title: 'Refund & Return Policy', desc: 'Return unopened products within 7 days. Damaged or wrong items are replaced or refunded.' },
@@ -42,6 +42,32 @@ const withBrand = (t) => (t.includes(SITE_NAME) ? t : `${t} | ${SITE_NAME}`)
 const orgLd = {
   '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, alternateName: 'AnimalVeda by Gulhane Medical', legalName: 'Gulhane Medical Stores', url: SITE_URL,
   logo: `${SITE_URL}/favicon.svg`, contactPoint: { '@type': 'ContactPoint', telephone: PHONE, contactType: 'customer service', areaServed: 'IN' },
+}
+// Local business details (GEO): the licensed store behind AnimalVeda
+const ADDRESS = { '@type': 'PostalAddress', streetAddress: 'Shop No. 1, Property No. 35, Ward No. 9, Main Road, Nerparsopant', addressLocality: 'Ner', addressRegion: 'Maharashtra', postalCode: '445102', addressCountry: 'IN' }
+const storeLd = {
+  '@context': 'https://schema.org', '@type': ['Pharmacy', 'PetStore'], '@id': `${SITE_URL}/#store`,
+  name: 'AnimalVeda by Gulhane Medical', legalName: 'Gulhane Medical Stores', url: SITE_URL, image: DEFAULT_IMAGE, logo: `${SITE_URL}/favicon.svg`,
+  telephone: PHONE, email: 'care@animalveda.com', address: ADDRESS, areaServed: { '@type': 'Country', name: 'India' }, priceRange: '₹₹',
+  paymentAccepted: 'Cash on delivery, UPI', currenciesAccepted: 'INR',
+  description: 'Licensed medical store (FDA Maharashtra drug licences MH-YEO-460179 to MH-YEO-460182, FSSAI 21522253000108) selling veterinary medicines, pet food and animal care products online across India.',
+  hasCredential: [
+    { '@type': 'EducationalOccupationalCredential', credentialCategory: 'Drug licence', name: 'Retail and wholesale drug licences MH-YEO-460179, MH-YEO-460180, MH-YEO-460181, MH-YEO-460182', recognizedBy: { '@type': 'GovernmentOrganization', name: 'Food and Drugs Administration, Maharashtra' } },
+    { '@type': 'EducationalOccupationalCredential', credentialCategory: 'Food business registration', name: 'FSSAI registration 21522253000108', recognizedBy: { '@type': 'GovernmentOrganization', name: 'Food Safety and Standards Authority of India' } },
+  ],
+}
+// Store FAQs: shown on the home page and in its FAQPage schema (keep both in sync via this list)
+export const STORE_FAQS = [
+  ['Is AnimalVeda a licensed store?', 'Yes. AnimalVeda is the online store of Gulhane Medical Stores in Ner, Yavatmal (Maharashtra), licensed by FDA Maharashtra (drug licences MH-YEO-460179 to MH-YEO-460182) and registered with FSSAI (21522253000108).'],
+  ['Do you deliver veterinary medicines and pet food across India?', 'Yes. We deliver across India, usually in 2 to 5 business days. Delivery is free on orders over ₹999.'],
+  ['Can I pay cash on delivery?', 'Yes. You can pay by cash on delivery (COD) or UPI.'],
+  ['What if the medicine I need is not listed?', 'Send a photo of the medicine or its prescription on the Request a medicine page and our team will source it for you.'],
+  ['Do I need a prescription?', 'Prescription medicines (Schedule H and H1) are supplied only against a valid prescription from a registered veterinarian, checked by our registered pharmacist.'],
+  ['Which animals do you have products for?', 'Dogs, cats, cattle, buffaloes, goats, poultry and other farm animals: medicines, supplements, food, treats and care products.'],
+]
+const storeFaqLd = {
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: STORE_FAQS.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 }
 const siteLd = {
   '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: SITE_URL,
@@ -96,7 +122,9 @@ export function seoFor(pathname) {
   const s = STATIC_PAGES[path]
   if (s) return {
     title: path === '/' ? s.title : withBrand(s.title), description: clip(s.desc), canonical: abs(path), image: DEFAULT_IMAGE, type: 'website',
-    jsonLd: path === '/' ? [orgLd, siteLd] : [crumbs([['Home', '/'], [s.title, path]])],
+    jsonLd: path === '/' ? [orgLd, siteLd, storeLd, storeFaqLd]
+      : ['/about-us', '/contact-us', '/licences-and-registrations'].includes(path) ? [storeLd, crumbs([['Home', '/'], [s.title, path]])]
+      : [crumbs([['Home', '/'], [s.title, path]])],
   }
   return { title: withBrand('Page not found'), description: STATIC_PAGES['/'].desc, canonical: abs(path), robots: 'noindex', jsonLd: [] }
 }
