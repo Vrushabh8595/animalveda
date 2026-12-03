@@ -7,6 +7,7 @@ import ProductCard from '@/components/ProductCard'
 import ProductRail from '@/components/ProductRail'
 import HeroCarousel from '@/components/HeroCarousel'
 import DoorstepCare from '@/components/DoorstepCare'
+import { STORE_FAQS } from '@/lib/seo'
 
 const CAT_EMOJI = {
   'dry-food': '🦴', 'wet-food': '🍲', treats: '🍪',
@@ -206,6 +207,24 @@ export default function Home() {
       {/* ---------- First-order coupon ---------- */}
       <section className="container-x pt-14 pb-2">
         <CouponTicket />
+      </section>
+
+      {/* ---------- FAQs (same list as the FAQPage schema in lib/seo.js) ---------- */}
+      <section className="container-x pt-14 pb-4" aria-labelledby="home-faq">
+        <p className="eyebrow mb-1">Good to know</p>
+        <h2 id="home-faq" className="text-xl sm:text-3xl font-semibold">Frequently asked questions</h2>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          {STORE_FAQS.map(([q, a]) => (
+            <details key={q} className="group card p-4 sm:p-5">
+              <summary className="cursor-pointer list-none flex items-start justify-between gap-3 font-bold text-ink-900">
+                <h3 className="text-[15px] sm:text-base">{q}</h3>
+                <span aria-hidden="true" className="text-brand-600 text-xl leading-none transition group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-2 text-sm text-ink-700 leading-relaxed">{a}</p>
+            </details>
+          ))}
+        </div>
+        <p className="mt-4 text-sm text-ink-600">AnimalVeda by Gulhane Medical is a licensed medical store. <Link to="/licences-and-registrations" className="font-bold text-brand-700 hover:underline">See our licences</Link></p>
       </section>
     </div>
   )
