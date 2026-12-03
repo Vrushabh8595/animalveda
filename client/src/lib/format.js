@@ -15,8 +15,10 @@ export const COD_FEE = 49
 // order amount, so scanning it in any UPI app pre-fills the total.
 export const UPI = { id: '7620377278@jupiteraxis', payee: 'Vrushabh Yogesh Gulhane' }
 
-export const upiLink = ({ amount, note }) =>
-  `upi://pay?pa=${UPI.id}&pn=${encodeURIComponent(UPI.payee)}&am=${Number(amount).toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`
+export const upiParams = ({ amount, note }) =>
+  `pa=${UPI.id}&pn=${encodeURIComponent(UPI.payee)}&am=${Number(amount).toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`
+
+export const upiLink = ({ amount, note }) => `upi://pay?${upiParams({ amount, note })}`
 
 export const STATUS_FLOW = [
   'Pending Verification',
