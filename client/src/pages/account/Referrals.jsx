@@ -10,7 +10,7 @@ export default function Referrals() {
   const link = d.code ? `${location.origin}/?ref=${d.code}` : ''
   const [copied, setCopied] = useState('')
   const copy = async (what, text) => { try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(''), 1600) } catch { /* ignore */ } }
-  const message = d.code ? `Get ${d.friendPercent || 10}% off your first order at AnimalVeda (pet medicine, food & care) with my code ${d.code}: ${link}` : ''
+  const message = d.code ? `Get ${d.friendPercent || 15}% off your first order at AnimalVeda (pet medicine, food & care) with my code ${d.code}: ${link}` : ''
   const share = async () => {
     if (navigator.share) { try { await navigator.share({ title: 'AnimalVeda', text: message }) } catch { /* cancelled */ } }
     else copy('msg', message)
@@ -20,7 +20,7 @@ export default function Referrals() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-extrabold">Refer &amp; earn</h1>
-        <p className="text-ink-500 text-sm mt-1">Share your code. Your friend gets <b>{d.friendPercent || 10}% off</b> their first order, and when it’s delivered you get <b>{d.rewardPercent || 10}% off</b> your next order.</p>
+        <p className="text-ink-500 text-sm mt-1">Share your code. Your friend gets <b>{d.friendPercent || 15}% off</b> their first order, and when it’s delivered you get <b>{d.rewardPercent || 15}% off</b> a later order.</p>
       </div>
 
       <div className="card p-5">
@@ -42,7 +42,7 @@ export default function Referrals() {
           <span className="w-10 h-10 rounded-full bg-green-100 text-green-700 grid place-items-center shrink-0"><Gift size={20} /></span>
           <div>
             <p className="text-2xl font-extrabold">{d.credits ?? 0}</p>
-            <p className="text-sm text-ink-500">reward{d.credits === 1 ? '' : 's'} ready to use ({d.rewardPercent || 10}% off one order each). Tap <b>Use my referral reward</b> at checkout.</p>
+            <p className="text-sm text-ink-500">reward{d.credits === 1 ? '' : 's'} ready to use ({d.rewardPercent || 15}% off one order each). Tap <b>Use my referral reward</b> at checkout.</p>
           </div>
         </div>
         <div className="card p-5 flex items-start gap-3">
@@ -56,7 +56,7 @@ export default function Referrals() {
 
       <div className="card p-4 text-sm text-ink-700 flex gap-3">
         <TicketPercent size={18} className="text-brand-700 shrink-0 mt-0.5" />
-        <p>Only one discount works per order: a coupon code (like NewAnimalVeda), a friend’s referral code, <i>or</i> your referral reward. Referral codes work on a friend’s first order only, and you can’t use your own code.</p>
+        <p>Only one offer works per order: the everyday 10% off, a coupon code (like NewAnimalVeda), a friend’s referral code, <i>or</i> your referral reward. A code or reward replaces the everyday 10%, it isn’t added on top. Use another offer on your next order. Referral codes work on a friend’s first order only, and you can’t use your own code.</p>
       </div>
     </div>
   )
