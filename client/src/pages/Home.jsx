@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Truck, ShieldCheck, Leaf, HeartHandshake, Camera, Copy, Check } from 'lucide-react'
 import { LogoMark } from '@/components/Logo'
@@ -240,28 +240,81 @@ export default function Home() {
 // perforation with cut-out notches, and the code in a dashed box you can copy.
 const CODE = 'NewAnimalVeda'
 
-// The three offers side by side (swipe on phones). Only one works per order.
+// The three offers side by side. On phones they slide along by themselves
+// (pausing while touched), with dots; cards rise in one after another and a
+// light shine sweeps across now and then. Only one offer works per order.
 function OffersStrip() {
   const cards = [
-    { pct: OFFERS.everyday, title: 'On every order', sub: 'Applied automatically. No code needed.', cls: 'bg-pine-800 text-white', sub2: 'text-white/70' },
+    { pct: OFFERS.everyday, title: 'On every order', sub: 'Select it in your cart or at checkout.', cls: 'bg-pine-800 text-white', sub2: 'text-white/70' },
     { pct: OFFERS.firstOrder, title: 'On your first order', sub: <>Use code <b className="font-mono">{CODE}</b> at checkout</>, cls: 'bg-brand-500 text-white', sub2: 'text-white/85' },
     { pct: OFFERS.referral, title: 'With a friend’s referral', sub: <>Share your code from <Link to="/account/referrals" className="underline font-bold">Refer &amp; earn</Link></>, cls: 'bg-white text-ink-900 ring-1 ring-ink-100', sub2: 'text-ink-500' },
   ]
+  const rowRef = useRef(null)
+  const [seen, setSeen] = useState(false)
+  const [active, setActive] = useState(0)
+  const paused = useRef(false)
+
+  // Start the rise-in animation when the strip scrolls into view
+  useEffect(() => {
+    const el = rowRef.current
+    if (!el || !('IntersectionObserver' in window)) { setSeen(true); return }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.25 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  // Which card is in view (for the dots)
+  const onScroll = () => {
+    const el = rowRef.current
+    if (!el) return
+    const w = el.firstElementChild?.getBoundingClientRect().width || 1
+    setActive(Math.min(cards.length - 1, Math.round(el.scrollLeft / (w + 12))))
+  }
+  const goTo = (i) => {
+    const el = rowRef.current
+    const card = el?.children[i]
+    if (card) el.scrollTo({ left: card.offsetLeft - el.firstElementChild.offsetLeft, behavior: 'smooth' })
+  }
+
+  // Phones only: glide to the next card every few seconds, back to the first at the end
+  useEffect(() => {
+    if (!seen) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const t = setInterval(() => {
+      const el = rowRef.current
+      if (!el || paused.current || reduce || document.hidden || el.scrollWidth <= el.clientWidth + 4) return
+      goTo((active + 1) % cards.length)
+    }, 3800)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seen, active])
+
+  const hold = () => { paused.current = true }
+  const release = () => { setTimeout(() => { paused.current = false }, 2500) }
+
   return (
     <div>
       <div className="flex items-end justify-between gap-3 mb-3">
         <h2 id="home-offers" className="text-xl sm:text-2xl font-semibold">Offers for you</h2>
-        <p className="text-[11px] sm:text-xs text-ink-500 text-right">Pick one offer per order at checkout</p>
+        <p className="text-[11px] sm:text-xs text-ink-500 text-right">Pick one offer per order in your cart</p>
       </div>
-      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x sm:grid sm:grid-cols-3">
-        {cards.map((c) => (
-          <div key={c.title} className={`snap-start shrink-0 w-[78%] min-[420px]:w-[60%] sm:w-auto rounded-2xl p-4 sm:p-5 flex items-center gap-4 ${c.cls}`}>
+      <div ref={rowRef} onScroll={onScroll} onTouchStart={hold} onTouchEnd={release} onMouseEnter={hold} onMouseLeave={release}
+        className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth sm:grid sm:grid-cols-3">
+        {cards.map((c, i) => (
+          <div key={c.title} style={{ animationDelay: `${i * 130}ms`, '--shine-delay': `${1.2 + i * 1.4}s` }}
+            className={`snap-start shrink-0 w-[80%] min-[420px]:w-[62%] sm:w-auto rounded-2xl p-4 sm:p-5 flex items-center gap-4 transition-transform duration-300 hover:-translate-y-1 ${c.cls} ${c.cls.includes('bg-white') ? '' : 'offer-shine'} ${seen ? 'offer-card-in' : 'opacity-0'}`}>
             <p className="font-display font-semibold leading-none text-4xl sm:text-5xl shrink-0">{c.pct}<span className="text-2xl">%</span><span className="block text-xs font-extrabold tracking-[.2em] mt-1">OFF</span></p>
             <div className="min-w-0">
               <p className="font-extrabold text-sm sm:text-base">{c.title}</p>
               <p className={`text-xs mt-0.5 ${c.sub2}`}>{c.sub}</p>
             </div>
           </div>
+        ))}
+      </div>
+      <div className="sm:hidden flex justify-center gap-1.5 mt-3" aria-hidden="true">
+        {cards.map((c, i) => (
+          <button key={c.title} type="button" tabIndex={-1} onClick={() => { hold(); goTo(i); release() }}
+            className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? 'w-5 bg-brand-500' : 'w-1.5 bg-ink-200'}`} />
         ))}
       </div>
     </div>
@@ -298,7 +351,7 @@ function CouponTicket() {
       <div className="flex-1 min-w-0 px-6 py-6 sm:px-9 sm:py-8">
         <p className="eyebrow mb-1">Welcome coupon</p>
         <h3 className="font-display text-2xl sm:text-3xl font-semibold leading-tight text-ink-900">New here? Save on your first order.</h3>
-        <p className="text-sm text-ink-500 mt-1.5">Apply this code at checkout for 12% off. Valid once per customer, on the first order. Every other order gets 10% off automatically (one offer per order).</p>
+        <p className="text-sm text-ink-500 mt-1.5">Apply this code at checkout for 12% off. Valid once per customer, on the first order. Every other order can get 10% off: pick it in your cart (one offer per order).</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" onClick={copy} aria-label={`Copy coupon code ${CODE}`}
             className="group inline-flex items-center gap-3 rounded-xl border-2 border-dashed border-brand-400 bg-brand-50 pl-4 pr-3 py-2.5 hover:bg-brand-100 active:scale-[.98] transition">
