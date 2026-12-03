@@ -322,6 +322,8 @@ const blogPostSchema = new Schema(
     tags: [String],
     metaTitle: String,
     metaDescription: String,
+    keyPoints: [String], // AI summary: key takeaways
+    faqs: [{ _id: false, q: String, a: String }],
     author: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     authorName: String, // kept if the author profile is deleted
     status: { type: String, enum: ['draft', 'pending', 'published', 'rejected'], default: 'draft', index: true },
