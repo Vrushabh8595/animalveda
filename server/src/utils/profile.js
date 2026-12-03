@@ -92,6 +92,8 @@ export const profileSchema = z.object({
   phone: phoneField.optional(),
   avatar: avatarField.optional(),
   avatarThumb: avatarThumbField.optional(),
+  petName: z.string().trim().max(30, 'Keep the pet name under 30 characters').regex(/^[\p{L}\p{M} .'-]*$/u, 'Use letters only for the pet name').optional(),
+  petMails: z.boolean().optional(),
   // Older app versions send one "address": it updates the default address only
   address: addressSchema.nullable().optional(),
 }).strict()
@@ -115,6 +117,8 @@ export const publicUser = (u) => {
     name: u.name,
     email: u.email,
     phone: u.phone || '',
+    petName: u.petName || '',
+    petMails: u.petMails !== false,
     role: u.role,
     avatar: u.avatar || '',
     avatarSource: u.avatarSource || (u.avatar ? 'upload' : ''),
