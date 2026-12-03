@@ -29,6 +29,7 @@ export const STATIC_PAGES = {
   '/refund-policy': { title: 'Refund & Return Policy', desc: 'Return unopened products within 7 days. Damaged or wrong items are replaced or refunded.' },
   '/privacy-policy': { title: 'Privacy Policy', desc: 'How AnimalVeda collects, uses and protects your personal information.' },
   '/terms-and-conditions': { title: 'Terms & Conditions', desc: 'Terms of ordering, pricing and delivery at AnimalVeda.' },
+  '/licences-and-registrations': { title: 'Licences & Registrations: AnimalVeda by Gulhane Medical', desc: 'AnimalVeda is run by Gulhane Medical Stores, Ner (Yavatmal), licensed by FDA Maharashtra. Drug licences MH-YEO-460179 to 460182 and FSSAI registration 21522253000108.' },
 }
 
 // Pages that should never be indexed
@@ -39,7 +40,7 @@ const clip = (s, n = 158) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…'
 const withBrand = (t) => (t.includes(SITE_NAME) ? t : `${t} | ${SITE_NAME}`)
 
 const orgLd = {
-  '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, url: SITE_URL,
+  '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, alternateName: 'AnimalVeda by Gulhane Medical', legalName: 'Gulhane Medical Stores', url: SITE_URL,
   logo: `${SITE_URL}/favicon.svg`, contactPoint: { '@type': 'ContactPoint', telephone: PHONE, contactType: 'customer service', areaServed: 'IN' },
 }
 const siteLd = {
