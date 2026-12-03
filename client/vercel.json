@@ -90,6 +90,10 @@
       "destination": "/api/blog-sitemap"
     },
     {
+      "source": "/llms-full.txt",
+      "destination": "/api/llms-full"
+    },
+    {
       "source": "/blog",
       "destination": "/api/blog-page"
     },
