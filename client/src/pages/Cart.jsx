@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react'
 import { useCart, detailCart, MAX_PER_PRODUCT, productQty } from '@/store/cart'
@@ -14,6 +14,13 @@ export default function Cart() {
   const items = useMemo(() => detailCart(rawItems), [rawItems])
   const subtotal = useMemo(() => items.reduce((n, it) => n + it.lineTotal, 0), [items])
   const choice = useOffer((s) => s.choice)
+  const coupon = useOffer((s) => s.coupon)
+  const offerBusy = useOffer((s) => s.busy)
+  // Check an offer picked earlier (it may no longer apply) as soon as the cart opens
+  useEffect(() => {
+    if (useOffer.getState().choice !== 'everyday' && subtotal > 0) useOffer.getState().validate({ subtotal })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   if (items.length === 0)
     return (
@@ -26,8 +33,8 @@ export default function Cart() {
     )
 
   const shipping = subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
-  // Preview of the chosen offer (checkout confirms it with the server)
-  const percent = { first: OFFERS.firstOrder, reward: OFFERS.reward, friend: OFFERS.referral }[choice] || OFFERS.everyday
+  // The server-checked offer; the everyday 10% until a code or reward is confirmed
+  const percent = (choice !== 'everyday' && coupon?.percent) || OFFERS.everyday
   const discount = Math.round((subtotal * percent) / 100)
   const total = subtotal - discount + shipping
 
@@ -65,14 +72,15 @@ export default function Cart() {
 
         <aside className="card p-5 h-fit lg:sticky lg:top-24">
           <h2 className="font-extrabold text-lg mb-4">Order summary</h2>
-          <OfferPicker discount={discount} className="mb-4 !shadow-none" />
+          <OfferPicker id="offer-cart" ctx={{ subtotal }} discount={discount} className="mb-4 !shadow-none" />
           <Row label="Subtotal" value={inr(subtotal)} />
           <Row label={`Offer (${percent}% off)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />
           <Row label="Shipping" value={shipping === 0 ? 'FREE' : inr(shipping)} />
           {shipping > 0 && <p className="text-xs text-brand-600 mt-1">Add {inr(FREE_SHIP_ABOVE - subtotal)} more for free delivery</p>}
           <div className="border-t border-[#ecece7] my-3" />
           <Row label="Total" value={inr(total)} big />
-          <Link to="/checkout" className="btn-primary w-full mt-5">Checkout <ArrowRight size={18} /></Link>
+          <Link to="/checkout" onClick={(e) => { if (offerBusy) e.preventDefault() }} aria-disabled={offerBusy || undefined}
+            className={`btn-primary w-full mt-5 ${offerBusy ? 'opacity-60 pointer-events-none' : ''}`}>{offerBusy ? 'Checking your offer…' : <>Checkout <ArrowRight size={18} /></>}</Link>
           <Link to="/products" className="block text-center text-sm text-brand-600 font-semibold mt-3">Continue shopping</Link>
         </aside>
       </div>
