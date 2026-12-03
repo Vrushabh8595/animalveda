@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ShieldCheck, BadgeCheck, ExternalLink, FileLock2, MapPin, UserRound } from 'lucide-react'
+import { ShieldCheck, BadgeCheck, ExternalLink, FileLock2, MapPin, UserRound, X, ZoomIn } from 'lucide-react'
 
 // Licences & registrations of Gulhane Medical Stores, the licensed medical store behind AnimalVeda.
 // Document previews (served from the API image store) are redacted (photo, signatures, QR codes, phone
@@ -19,24 +20,60 @@ const DRUG_LICENCES = [
   ['Form 21B', 'MH-YEO-460182', 'Wholesale of Schedule C and C(1) drugs (excluding Schedule X)', 'https://pawstore-awtw.onrender.com/api/blog/images/6b11a89e94b7d577d5c83d8e'],
 ]
 
-function Doc({ title, sub, src }) {
+// Hover (mouse) or tap opens the preview in a popup on this page. We never link
+// to the image file itself, so it doesn't open as a bare URL in a new tab.
+function Doc({ title, sub, src, onOpen }) {
+  const timer = useRef(null)
+  const canHover = () => window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
+  const open = () => onOpen({ title, sub, src })
   return (
-    <a href={src} target="_blank" rel="noopener noreferrer"
-      className="group block rounded-2xl bg-white ring-1 ring-ink-100 overflow-hidden hover:ring-brand-300 hover:shadow-md transition"
-      onContextMenu={(e) => e.preventDefault()}>
-      <div className="aspect-[3/4] bg-ink-50 overflow-hidden">
+    <button type="button" onClick={open}
+      onMouseEnter={() => { if (canHover()) timer.current = setTimeout(open, 450) }}
+      onMouseLeave={() => clearTimeout(timer.current)}
+      onContextMenu={(e) => e.preventDefault()}
+      aria-label={`View ${title} preview`}
+      className="group text-left block w-full rounded-2xl bg-white ring-1 ring-ink-100 overflow-hidden hover:ring-brand-300 hover:shadow-md transition">
+      <div className="relative aspect-[3/4] bg-ink-50 overflow-hidden">
         <img src={src} alt={`${title} (redacted preview)`} loading="lazy" draggable="false"
-          className="w-full h-full object-cover object-top select-none group-hover:scale-[1.02] transition" />
+          className="w-full h-full object-cover object-top select-none pointer-events-none group-hover:scale-[1.02] transition" />
+        <span className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-white/90 shadow grid place-items-center text-ink-700"><ZoomIn size={16} /></span>
       </div>
       <div className="p-3">
         <p className="font-bold text-ink-900 text-sm">{title}</p>
         <p className="text-xs text-ink-500 mt-0.5">{sub}</p>
       </div>
-    </a>
+    </button>
+  )
+}
+
+function Lightbox({ doc, onClose }) {
+  useEffect(() => {
+    if (!doc) return
+    const key = (e) => e.key === 'Escape' && onClose()
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', key)
+    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = prev }
+  }, [doc, onClose])
+  if (!doc) return null
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${doc.title} preview`} onClick={onClose} onContextMenu={(e) => e.preventDefault()}
+      className="fixed inset-0 z-[100] bg-ink-900/80 backdrop-blur-sm grid place-items-center p-3 sm:p-6">
+      <div onClick={(e) => e.stopPropagation()} className="relative bg-white rounded-2xl shadow-2xl max-w-[min(92vw,720px)] w-full max-h-[92vh] flex flex-col overflow-hidden">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-ink-100">
+          <div className="min-w-0 flex-1"><p className="font-bold text-ink-900 truncate">{doc.title}</p><p className="text-xs text-ink-500">{doc.sub} · redacted preview, for display only</p></div>
+          <button type="button" onClick={onClose} autoFocus aria-label="Close preview" className="w-9 h-9 rounded-full bg-ink-50 hover:bg-ink-100 grid place-items-center shrink-0"><X size={18} /></button>
+        </div>
+        <div className="overflow-auto bg-ink-50">
+          <img src={doc.src} alt={`${doc.title} (redacted preview)`} draggable="false" className="w-full h-auto select-none pointer-events-none" />
+        </div>
+      </div>
+    </div>
   )
 }
 
 export default function Licences() {
+  const [doc, setDoc] = useState(null)
   return (
     <div className="container-x py-10 sm:py-14 max-w-4xl">
       <nav aria-label="Breadcrumb" className="text-xs text-ink-500 mb-3"><Link to="/" className="hover:text-brand-600">Home</Link> <span aria-hidden="true">›</span> <span className="text-ink-700 font-semibold">Licences &amp; Registrations</span></nav>
@@ -106,12 +143,13 @@ export default function Licences() {
           <span>For safety, personal photos, signatures, QR codes, phone numbers and e-sign codes are hidden, and every page is watermarked “For display only”. These previews are not valid copies of the licences and may not be used for any other purpose. Government authorities and business partners can request certified copies at <a href="mailto:care@animalveda.com" className="text-brand-600 font-semibold">care@animalveda.com</a>.</span>
         </p>
         <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {DRUG_LICENCES.map(([f, no, , src]) => <Doc key={no} title={`Drug licence ${f}`} sub={no} src={src} />)}
-          <Doc title="FSSAI registration" sub="21522253000108" src="https://pawstore-awtw.onrender.com/api/blog/images/6b11a89d94b7d577d5c83d8b" />
+          {DRUG_LICENCES.map(([f, no, , src]) => <Doc key={no} title={`Drug licence ${f}`} sub={no} src={src} onOpen={setDoc} />)}
+          <Doc onOpen={setDoc} title="FSSAI registration" sub="21522253000108" src="https://pawstore-awtw.onrender.com/api/blog/images/6b11a89d94b7d577d5c83d8b" />
         </div>
       </section>
 
       <Link to="/" className="inline-block mt-10 text-brand-600 font-semibold">← Back to home</Link>
+      <Lightbox doc={doc} onClose={() => setDoc(null)} />
     </div>
   )
 }
