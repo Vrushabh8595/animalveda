@@ -42,6 +42,7 @@ const OrderSuccess = page(() => import('./pages/OrderSuccess'))
 const Login = clerkPage(() => import('./pages/Login'))
 const Register = clerkPage(() => import('./pages/Register'))
 const Policy = page(() => import('./pages/Policy'))
+const Licences = page(() => import('./pages/Licences'))
 const Request = page(() => import('./pages/Request'))
 const AuthComplete = clerkPage(() => import('./pages/AuthComplete'))
 const SsoCallback = clerkPage(() => import('./pages/AuthComplete'), 'SsoCallback')
@@ -125,6 +126,8 @@ export const router = createBrowserRouter([
       { path: '/auth/complete', element: <AuthComplete /> },
       ...['about-us', 'contact-us', 'shipping-policy', 'refund-policy', 'privacy-policy', 'terms-and-conditions']
         .map((slug) => ({ path: `/${slug}`, element: <Policy slug={slug} /> })),
+      { path: '/licences-and-registrations', element: <Licences /> },
+      { path: '/licences', element: <Navigate to="/licences-and-registrations" replace /> },
       { path: '/policy/:slug', element: <LegacyPolicy /> },
       { path: '/request', element: <Navigate to="/request-medicine" replace /> },
       { path: '/request-medicine', element: <Request /> },
