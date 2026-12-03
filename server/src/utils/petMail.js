@@ -63,7 +63,7 @@ function petEmailHtml({ pet, tip, post, period, unsubUrl }) {
       <p style="margin:12px 0 22px;font-size:14px;color:#4b5563">Can’t find a medicine? <a href="${link('/request-medicine')}" style="color:#c2410c;font-weight:700">Send us a photo</a> and we’ll source it.</p>
     </td></tr>
     <tr><td style="background:#fff7ed;padding:14px 24px;font-size:12px;line-height:1.6;color:#6b7280">
-      With love, team AnimalVeda by Gulhane Medical · licensed medical store, Ner, Yavatmal, Maharashtra 445102 · Just reply to this email to talk to us.<br>
+      With love, team AnimalVeda · licensed medical store, Ner, Yavatmal, Maharashtra 445102 · Just reply to this email to talk to us.<br>
       We send this note twice a month. <a href="${unsubUrl}" style="color:#6b7280">Stop these emails</a> · <a href="${SITE()}/account/profile" style="color:#6b7280">Add your pet’s name</a>
     </td></tr>
   </table></td></tr></table></body></html>`
