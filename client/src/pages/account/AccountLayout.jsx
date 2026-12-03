@@ -11,7 +11,7 @@ export default function AccountLayout() {
   const { unread } = useNotificationFeed()
 
   const item = ({ isActive }) =>
-    `flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-4 py-2 lg:py-2.5 rounded-xl font-semibold text-[11px] lg:text-sm whitespace-nowrap ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-ink-50'}`
+    `flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-4 py-2 lg:py-2.5 min-w-0 rounded-xl font-semibold text-[11px] lg:text-sm whitespace-nowrap [&>span:last-child]:max-w-full [&>span:last-child]:truncate ${isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-ink-50'}`
 
   return (
     <div className="container-x py-5 sm:py-8 grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-5 lg:gap-8">
@@ -23,8 +23,8 @@ export default function AccountLayout() {
             <span className="block text-sm text-ink-500 truncate">{user?.email}</span>
           </span>
         </div>
-        {/* Phones: one row of tabs. Desktop: stacked menu. */}
-        <nav className="card p-1.5 lg:p-2 grid grid-cols-7 gap-0.5 lg:block lg:space-y-1">
+        {/* Phones: two rows of tabs (4 + 3). Tablet: one row. Desktop: stacked menu. */}
+        <nav className="card p-1.5 lg:p-2 grid grid-cols-4 sm:grid-cols-7 gap-0.5 lg:block lg:space-y-1">
           <NavLink to="/account" end className={item}><Package size={18} className="shrink-0" /> <span>Orders</span></NavLink>
           <NavLink to="/account/notifications" className={item}>
             <span className="relative shrink-0"><Bell size={18} />{unread > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-0.5 rounded-full bg-red-500 text-white text-[9px] font-extrabold grid place-items-center">{unread > 9 ? '9+' : unread}</span>}</span>
@@ -34,7 +34,7 @@ export default function AccountLayout() {
           <NavLink to="/account/reviews" className={item}><Star size={18} className="shrink-0" /> <span>Reviews</span></NavLink>
           <NavLink to="/account/referrals" className={item}><Gift size={18} className="shrink-0" /> <span>Refer</span></NavLink>
           <NavLink to="/account/profile" className={item}><User size={18} className="shrink-0" /> <span>Profile</span></NavLink>
-          <button onClick={() => { logout(); nav('/') }} className="w-full flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-4 py-2 lg:py-2.5 rounded-xl font-semibold text-[11px] lg:text-sm text-red-600 hover:bg-red-50">
+          <button onClick={() => { logout(); nav('/') }} className="w-full min-w-0 flex flex-col lg:flex-row items-center justify-center lg:justify-start gap-1 lg:gap-3 px-1 lg:px-4 py-2 lg:py-2.5 rounded-xl font-semibold text-[11px] lg:text-sm whitespace-nowrap text-red-600 hover:bg-red-50 [&>span:last-child]:max-w-full [&>span:last-child]:truncate">
             <LogOut size={18} className="shrink-0" /> <span>Logout</span>
           </button>
         </nav>
