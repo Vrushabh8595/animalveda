@@ -13,9 +13,16 @@ import net from 'node:net'
 import { normalizeIp, refreshBlockedIps } from '../utils/ipBlock.js'
 import { getAdminKey, rotateAdminKey } from '../utils/adminKey.js'
 import { onOrderStatus } from '../utils/referrals.js'
+import { buildPetEmail, latestPost } from '../utils/petMail.js'
 
 const router = Router()
 router.use(authenticate, requireAdmin)
+
+// Preview the twice-monthly pet care note (?pet=Bruno, or leave empty for "Baby")
+router.get('/pet-mail-preview', asyncHandler(async (req, res) => {
+  const { subject, html } = buildPetEmail({ _id: req.user._id, petName: String(req.query.pet || '').slice(0, 30) }, { post: await latestPost() })
+  res.set('Content-Type', 'text/html; charset=utf-8').send(html.replace('<body', `<title>${subject.replace(/</g, '')}</title><body`))
+}))
 
 // The private admin sign-in link (admin only) and replacing it
 router.get('/login-link', asyncHandler(async (req, res) => { res.json({ key: await getAdminKey() }) }))
