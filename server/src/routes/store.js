@@ -37,6 +37,7 @@ const orderSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(120).optional(),
   coupon: z.string().trim().max(30).optional(),
   useReward: z.boolean().optional(), // use one referral reward (can't be combined with a code)
+  everyday: z.boolean().optional(), // the customer picked the everyday 10%; false = no offer picked
 })
 
 router.post(
@@ -45,7 +46,7 @@ router.post(
   honeypot(),
   validate(orderSchema),
   asyncHandler(async (req, res) => {
-    const { items, address, paymentMethod, utr, email, coupon: couponCode, useReward } = req.body
+    const { items, address, paymentMethod, utr, email, coupon: couponCode, useReward, everyday } = req.body
     if (!req.user && !email) return res.status(400).json({ message: 'Enter your email so we can send your order updates.' })
     // Blocked customers can't order — also when they check out as a guest with the same email/phone
     const blockedUser = req.user?.blocked ? req.user : await User.findOne({ blocked: true, $or: [...(email ? [{ email }] : []), { phone: address.phone }] }).select('_id').lean()
@@ -93,9 +94,10 @@ router.post(
     }
     const shippingFee = subtotal >= (settings.freeShipAbove ?? 999) ? 0 : (settings.shippingFee ?? 59)
     const codFee = paymentMethod === 'COD' ? (settings.codFee ?? 49) : 0
-    // No code or reward used → the everyday 10% applies instead (still only one offer per order)
-    if (!couponInfo) couponInfo = everydayOffer()
-    const discount = Math.round((subtotal * couponInfo.percent) / 100)
+    // No code or reward: the everyday 10% if the customer picked it (older pages that
+    // don't send `everyday` still get it). Still only one offer per order.
+    if (!couponInfo && everyday !== false) couponInfo = everydayOffer()
+    const discount = couponInfo ? Math.round((subtotal * couponInfo.percent) / 100) : 0
     const order = await Order.create({
       orderNo: genOrderNo(),
       ip: normalizeIp(req.ip),
