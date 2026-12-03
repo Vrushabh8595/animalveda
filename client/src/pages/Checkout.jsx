@@ -436,7 +436,7 @@ function Summary({ items, subtotal, shipping, codFee, total, mrpTotal, saving, c
       <div className="space-y-3 max-h-56 overflow-y-auto no-scrollbar mb-3">
         {items.map((it) => (
           <div key={it.id + it.sku} className="flex gap-3 text-sm min-w-0">
-            <img src={it.product.images[0]} alt="" className="w-12 h-12 rounded-lg object-cover bg-sand-100 shrink-0" />
+            <img src={it.product.images[0]} alt={it.product.name} className="w-12 h-12 rounded-lg object-cover bg-sand-100 shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="font-semibold line-clamp-2 leading-snug">{it.product.name}</p>
               <p className="text-ink-500 text-xs">{it.variant.size} × {it.qty}</p>
