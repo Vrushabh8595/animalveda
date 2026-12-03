@@ -7,6 +7,7 @@ import { locateAddress } from '@/lib/geolocate'
 import { Field, useFieldErrors, errorFeedback, isEmail, Honeypot } from '@/components/FormField'
 import { RX, textError } from '@/lib/validate'
 import BlockedNotice from '@/components/BlockedNotice'
+import { UpiAppPicker, PaymentCheckNotice } from '@/components/UpiApps'
 import { useCart, detailCart } from '@/store/cart'
 import { useOrders } from '@/store/orders'
 import { playSound, haptic } from '@/lib/feedback'
@@ -170,7 +171,7 @@ export default function Checkout() {
     haptic([30, 50, 30, 50, 70])
     placed.current = true
     clear()
-    nav(`/order/${orderNoFinal}`, { state: { animal: forCat ? 'cat' : 'dog' } })
+    nav(`/order/${orderNoFinal}`, { state: { animal: forCat ? 'cat' : 'dog', method } })
   }
 
   const set = (k) => (v) => { touched.current = true; setAddr((a) => ({ ...a, [k]: v })); fe.clear(k) }
@@ -289,10 +290,11 @@ export default function Checkout() {
                     <code className="flex-1 min-w-0 bg-ink-50 px-3 py-2 rounded-lg font-bold break-all text-[13px]">{UPI.id}</code>
                     <button type="button" onClick={copyUpi} aria-label="Copy UPI ID" className="btn-ghost !px-3 !py-2 shrink-0">{copied ? <Check size={16} className="text-green-600" /> : <Copy size={16} />}</button>
                   </div>
-                  <a href={link} className="btn-primary w-full sm:hidden">Pay {inr(total)} with UPI app</a>
+                  <UpiAppPicker amount={total} note={no} total={inr(total)} />
                   <Field name="utr" required error={E.utr} label="UPI reference / UTR" hint="12 digits" value={utr} inputMode="numeric" maxLength={12} placeholder="e.g. 402311889076"
                     onChange={(v) => { setUtr(v.replace(/\D/g, '').slice(0, 12)); fe.clear('utr') }} />
-                  <p className="text-xs text-ink-500 -mt-1">Enter the reference number shown in your UPI app after paying. Admin confirms the order once received.</p>
+                  <p className="text-xs text-ink-500 -mt-1">Enter the reference number shown in your UPI app after paying.</p>
+                  {/^\d{12}$/.test(utr) && <PaymentCheckNotice className="animate-fade-in" />}
                 </div>
               </div>
             )}
