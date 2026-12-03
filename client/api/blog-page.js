@@ -31,6 +31,8 @@ async function shell(req) {
     .replace(/<meta\s+(name|property)="(description|robots|og:[a-z:_]+|twitter:[a-z:_]+)"[^>]*>\s*/g, '')
     .replace(/<link\s+rel="canonical"[^>]*>\s*/g, '')
     .replace(/<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/g, '')
+    // index.html carries the home page's crawler copy; drop it so each blog page gets its own
+    .replace(/<noscript data-prerender>[\s\S]*?<\/noscript>/, '')
   shellCache = { html, at: Date.now() }
   return html
 }
