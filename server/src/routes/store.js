@@ -9,6 +9,7 @@ import { recordOrderCost } from '../utils/costs.js'
 import { normalizeIp } from '../utils/ipBlock.js'
 import { evaluateCoupon } from '../utils/coupons.js'
 import { sendDueOrderReminders } from '../utils/orderReminders.js'
+import { sendDuePetMails, checkUnsubToken } from '../utils/petMail.js'
 import { textField, mobileField, pincodeField, NAME_RX, LINE_RX, PLACE_RX } from '../utils/profile.js'
 
 export const BLOCKED_MSG = 'Your account has been blocked, so you can’t place orders right now. Please contact our support team to get unblocked and keep shopping with AnimalVeda.'
@@ -133,6 +134,26 @@ router.post(
 // time: each order gets at most one reminder per 7 hours, sent only to the admin.
 router.post('/order-reminders', trackLimiter, asyncHandler(async (req, res) => {
   res.json(await sendDueOrderReminders())
+}))
+
+// Twice-monthly pet care note, called daily around the 1st and 15th by a GitHub
+// Actions job. Each customer gets at most one per half-month (see utils/petMail.js).
+router.post('/pet-mails', trackLimiter, asyncHandler(async (req, res) => {
+  res.json(await sendDuePetMails())
+}))
+
+// One-click "stop these emails" link from the pet care note
+router.get('/unsubscribe', trackLimiter, asyncHandler(async (req, res) => {
+  const id = String(req.query.u || '')
+  const ok = /^[a-f0-9]{24}$/.test(id) && checkUnsubToken(id, req.query.t)
+  if (ok) await User.updateOne({ _id: id }, { $set: { petMails: false } })
+  const site = (process.env.SITE_URL || 'https://animalveda.com').replace(/\/+$/, '')
+  res.set('Content-Type', 'text/html; charset=utf-8').status(ok ? 200 : 400).send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>AnimalVeda</title>
+<body style="font-family:Arial,sans-serif;background:#faf6ef;margin:0;padding:40px 16px;text-align:center;color:#1a3450">
+<div style="max-width:440px;margin:auto;background:#fff;border-radius:16px;padding:28px;border:1px solid #f0e6d6">
+<h1 style="font-family:Georgia,serif;font-size:22px">${ok ? 'You won’t get pet care notes any more' : 'This link is not valid'}</h1>
+<p style="color:#4b5563;line-height:1.5">${ok ? 'Order updates still reach you as usual. You can turn the notes back on any time in your profile.' : 'Please manage your emails from your profile.'}</p>
+<p><a href="${site}/account/profile" style="color:#c2410c;font-weight:bold">Open my profile</a> · <a href="${site}" style="color:#c2410c;font-weight:bold">Visit AnimalVeda</a></p></div></body>`)
 }))
 
 /* --------------------------------- Tracking -------------------------------- */
