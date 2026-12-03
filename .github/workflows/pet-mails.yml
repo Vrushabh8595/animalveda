@@ -1,0 +1,20 @@
+# Twice a month (1st and 15th): the "pet care note" email to customers.
+# Runs daily at 10:00 IST on the 1st–6th and 15th–20th. The API sends a small
+# batch each run (to stay inside the daily email quota) and never emails anyone
+# twice in the same half-month, so extra runs are harmless.
+name: Pet care emails
+
+on:
+  schedule:
+    - cron: '30 4 1-6,15-20 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send due pet care notes
+        run: curl -fsS -X POST --retry 4 --retry-delay 30 --retry-all-errors --max-time 170 https://pawstore-awtw.onrender.com/api/store/pet-mails
