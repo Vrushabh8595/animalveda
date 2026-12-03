@@ -1,6 +1,16 @@
-# AnimalVeda
+# AnimalVeda by Gulhane Medical
 
-> AnimalVeda (https://animalveda.com) is an online store in India for pet and animal medicine, food, treats and care products. Customers can also request a medicine or product that is not listed by sending a photo and details.
+> AnimalVeda (https://animalveda.com) is the online store of Gulhane Medical Stores, a licensed medical store in Ner, Yavatmal, Maharashtra, India (FDA Maharashtra drug licences MH-YEO-460179 to MH-YEO-460182, FSSAI registration 21522253000108). It sells veterinary medicines, pet food, treats and care products for dogs, cats, cattle, goats, poultry and other animals, delivered across India with cash on delivery or UPI. Customers can also request a medicine that is not listed by sending a photo.
+
+Full version with every product, FAQ and blog article summary: https://animalveda.com/llms-full.txt
+
+## Key facts
+
+- Licensed medical store: Gulhane Medical Stores, Main Road, Nerparsopant, Ner, Dist. Yavatmal, Maharashtra 445102
+- Delivery across India in 2 to 5 business days; free delivery over ₹999
+- Payment: cash on delivery (COD) or UPI
+- Prescription medicines are supplied only against a valid veterinarian's prescription, checked by a registered pharmacist
+- Contact: +91-7620377278, care@animalveda.com
 
 ## What the store offers
 
@@ -16,7 +26,7 @@
 - [All products](https://animalveda.com/products): full catalogue
 - [Offers](https://animalveda.com/offers): current deals
 - [Request a medicine or product](https://animalveda.com/request-medicine): ask for an item that is not listed
-- [Blog](https://animalveda.com/blog): pet and animal care articles
+- [Blog](https://animalveda.com/blog): pet and animal care articles; each article starts with an AI summary (quick answer and key takeaways)
 
 ## Categories
 
@@ -38,7 +48,8 @@
 - [Privacy policy](https://animalveda.com/privacy-policy)
 - [Terms and conditions](https://animalveda.com/terms-and-conditions)
 
-## Sitemaps
+## Sitemaps and AI files
 
+- https://animalveda.com/llms-full.txt
 - https://animalveda.com/sitemap.xml
 - https://animalveda.com/blog-sitemap.xml
