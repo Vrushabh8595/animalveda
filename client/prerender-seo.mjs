@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { seoFor, indexablePaths, SITE_URL } from './src/lib/seo.js'
+import { seoFor, indexablePaths, SITE_URL, STORE_FAQS } from './src/lib/seo.js'
 import { products, categories } from './src/data/products.js'
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist')
@@ -44,7 +44,8 @@ function staticBody(path, s) {
     const list = products.filter((p) => p.category === category.slug)
     main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p><ul>${list.map(productLi).join('')}</ul>`
   } else if (path === '/' || path === '/products' || path === '/offers') {
-    main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p><h2>Products</h2><ul>${products.map(productLi).join('')}</ul>`
+    main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p><h2>Products</h2><ul>${products.map(productLi).join('')}</ul>` +
+      (path === '/' ? `<h2>Frequently asked questions</h2>${STORE_FAQS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p><a href="/licences-and-registrations">Licences and registrations</a></p>` : '')
   } else {
     main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p>`
   }
@@ -89,6 +90,13 @@ writeFileSync(join(dist, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   paths.map((p) => `  <url><loc>${SITE_URL}${p === '/' ? '/' : p}</loc><lastmod>${today}</lastmod><priority>${prio(p)}</priority></url>`).join('\n') +
   `\n</urlset>\n`)
+// Search engines and AI assistants (ChatGPT, Claude, Gemini, Perplexity, Copilot…)
+// are all welcome on public pages. Bots with their own group ignore the "*"
+// group, so every group repeats the same private-page rules.
+const PRIVATE = ['/cart', '/checkout', '/account', '/admin', '/login', '/register', '/search', '/wishlist', '/order/', '/author', '/api/']
+const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'anthropic-ai', 'Google-Extended', 'PerplexityBot', 'Perplexity-User', 'Applebot-Extended', 'Bingbot', 'CCBot', 'meta-externalagent', 'Amazonbot', 'DuckAssistBot', 'YouBot', 'cohere-ai', 'MistralAI-User']
+const group = (agents) => `${agents.map((a) => `User-agent: ${a}`).join('\n')}\nAllow: /\n${PRIVATE.map((p) => `Disallow: ${p}`).join('\n')}\n`
 writeFileSync(join(dist, 'robots.txt'),
-  `User-agent: *\nAllow: /\nDisallow: /cart\nDisallow: /checkout\nDisallow: /account\nDisallow: /admin\nDisallow: /login\nDisallow: /register\nDisallow: /search\nDisallow: /wishlist\nDisallow: /order/\nDisallow: /author\nDisallow: /api/\n\nSitemap: ${SITE_URL}/sitemap.xml\nSitemap: ${SITE_URL}/blog-sitemap.xml\n`)
+  `# AnimalVeda by Gulhane Medical: ${SITE_URL}\n# AI-readable summary of this site: ${SITE_URL}/llms.txt (full version: ${SITE_URL}/llms-full.txt)\n\n` +
+  `${group(['*'])}\n${group(AI_BOTS)}\nSitemap: ${SITE_URL}/sitemap.xml\nSitemap: ${SITE_URL}/blog-sitemap.xml\n`)
 console.log(`✓ SEO: prerendered ${paths.length} routes + sitemap.xml + robots.txt`)
