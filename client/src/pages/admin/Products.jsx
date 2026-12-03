@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Trash2, X, AlertTriangle, Lock, Truck, Download, FileText, FileSpreadsheet, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, X, AlertTriangle, Lock, Truck, Download, FileText, FileSpreadsheet, Loader2, ImagePlus, Link2 } from 'lucide-react'
+import { compressImage } from '@/lib/blog'
 import { exportInventoryCSV, exportInventoryPDF, inStockRows } from '@/lib/inventoryExport'
 import { api } from '@/lib/api'
 import { useFieldErrors } from '@/components/FormField'
@@ -193,7 +194,7 @@ function ProductForm({ initial, categories, rates, saving, error, onCancel, onSa
     const payload = {
       ...rest,
       slug: f.slug || slugify(f.name),
-      images: (f.images || []).map((s) => s.trim()).filter(Boolean),
+      images: cleanImages(f.images),
       diet: String(f.diet || '').split(',').map((s) => s.trim()).filter(Boolean),
       tags: String(f.tags || '').split(',').map((s) => s.trim()).filter(Boolean),
       rating: Number(f.rating) || 0,
@@ -201,6 +202,7 @@ function ProductForm({ initial, categories, rates, saving, error, onCancel, onSa
       variants: (f.variants || []).map((v) => ({
         sku: v.sku, size: v.size, flavour: v.flavour,
         price: Number(v.price) || 0, mrp: Number(v.mrp) || 0, stock: Number(v.stock) || 0,
+        images: cleanImages(v.images),
         costPrice: Number(v.costPrice) || 0,
         weight: Number(v.weight) > 0 ? Number(v.weight) : '',
       })),
@@ -235,7 +237,8 @@ function ProductForm({ initial, categories, rates, saving, error, onCancel, onSa
               </div>
             </div>
           </Row>
-          <Input label="Image URL" value={f.images?.[0] || ''} onChange={(v) => set('images', [v])} />
+          <ImageList label="Product photos" hint="Shown for every size that has no photos of its own. First photo = main photo."
+            value={f.images} onChange={(v) => set('images', v)} />
           <Input label="Short description" value={f.short} onChange={(v) => set('short', v)} />
           <div>
             <Label>Full description</Label>
@@ -268,6 +271,10 @@ function ProductForm({ initial, categories, rates, saving, error, onCancel, onSa
                   <Mini className="col-span-4" label="Your cost price * 🔒" type="number" value={v.costPrice} onChange={(x) => setVariant(i, 'costPrice', x)} admin />
                   <Mini className="col-span-6 sm:col-span-4" label="Shipping weight (g) 🔒" type="number" value={v.weight} onChange={(x) => setVariant(i, 'weight', x)} admin
                     placeholder={parseWeight(v.size) ? `${parseWeight(v.size)} (from size)` : '500 (assumed)'} />
+                  <div className="col-span-12">
+                    <ImageList small label={`Photos of ${v.size || 'this size'}`} hint="Optional. Customers see these when they pick this size."
+                      value={v.images} onChange={(x) => setVariant(i, 'images', x)} />
+                  </div>
                   {Number(v.price) > 0 && hasCost(v) && rates && (
                     <p className={`col-span-12 sm:col-span-8 self-center text-[11px] font-semibold leading-snug ${unitProfit(v, soloCourier(v, rates)) < 0 ? 'text-red-600' : 'text-green-700'}`}>
                       {unitProfit(v, soloCourier(v, rates)) < 0 ? 'Loss' : 'Profit'} if sent alone: {inr(unitProfit(v, soloCourier(v, rates)))} ({marginPct(v, soloCourier(v, rates))}%)
@@ -325,6 +332,61 @@ function Select({ label, value, onChange, options }) {
     </label>
   )
 }
+const cleanImages = (list) => [...new Set((Array.isArray(list) ? list : []).map((s) => String(s || '').trim()).filter(Boolean))]
+
+// Photos for a product or one size: upload from the device (saved on our server)
+// or paste a link. Shows thumbnails; × removes; the first one is the main photo.
+function ImageList({ label, hint, value, onChange, small }) {
+  const list = cleanImages(value)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const add = (urls) => onChange(cleanImages([...list, ...urls]))
+  const onFiles = async (e) => {
+    const files = [...(e.target.files || [])]; e.target.value = ''
+    if (!files.length) return
+    setBusy(true); setErr('')
+    try {
+      const urls = []
+      for (const file of files) {
+        const image = await compressImage(file)
+        urls.push((await api.post('/admin/blog/images', { image })).url)
+      }
+      add(urls)
+    } catch (x) { setErr(x.message || 'Upload failed. Please try again.') } finally { setBusy(false) }
+  }
+  const onLink = () => {
+    const url = (prompt('Paste the photo link (https://…)') || '').trim()
+    if (!url) return
+    if (!/^https?:\/\//i.test(url)) { setErr('The link should start with https://'); return }
+    setErr(''); add([url])
+  }
+  const size = small ? 'w-14 h-14' : 'w-20 h-20'
+  return (
+    <div>
+      <span className={small ? 'text-[11px] font-semibold text-ink-500' : 'font-bold text-sm'}>{label}</span>
+      {hint && <span className="block text-[11px] text-ink-500">{hint}</span>}
+      <div className="mt-1.5 flex flex-wrap gap-2 items-center">
+        {list.map((src, i) => (
+          <span key={src} className={`relative ${size} rounded-lg overflow-hidden ring-1 ring-ink-200 bg-white`}>
+            <img src={src} alt="" className="w-full h-full object-cover" />
+            {i === 0 && list.length > 1 && <span className="absolute left-0 bottom-0 bg-ink-900/70 text-white text-[9px] font-bold px-1">Main</span>}
+            <button type="button" onClick={() => onChange(list.filter((x) => x !== src))} aria-label="Remove photo"
+              className="absolute top-0.5 right-0.5 w-5 h-5 grid place-items-center rounded-full bg-white/90 text-red-600 shadow"><X size={12} /></button>
+          </span>
+        ))}
+        <label className={`${size} grid place-items-center rounded-lg border-2 border-dashed border-ink-200 text-ink-500 hover:border-brand-400 hover:text-brand-600 cursor-pointer`} title="Upload photos">
+          {busy ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={onFiles} disabled={busy} />
+        </label>
+        <button type="button" onClick={onLink} className={`${size} grid place-items-center rounded-lg border-2 border-dashed border-ink-200 text-ink-500 hover:border-brand-400 hover:text-brand-600`} title="Add a photo link">
+          <Link2 size={18} />
+        </button>
+      </div>
+      {err && <p role="alert" className="mt-1 text-xs font-semibold text-red-600">{err}</p>}
+    </div>
+  )
+}
+
 function Mini({ label, value, onChange, type = 'text', className = '', admin, placeholder }) {
   return (
     <label className={'block ' + className}>
