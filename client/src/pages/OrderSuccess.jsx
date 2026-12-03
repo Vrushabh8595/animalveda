@@ -3,11 +3,14 @@ import { playSound } from '@/lib/feedback'
 import { Package } from 'lucide-react'
 import { useOrders } from '@/store/orders'
 import { inr } from '@/lib/format'
+import { PaymentCheckNotice } from '@/components/UpiApps'
 
 export default function OrderSuccess() {
   const { orderNo } = useParams()
   const order = useOrders((s) => s.get(orderNo))
-  const animal = useLocation().state?.animal || 'dog'
+  const state = useLocation().state
+  const animal = state?.animal || 'dog'
+  const isUpi = (order?.payment?.method || state?.method) === 'UPI_MANUAL'
 
   return (
     <div className="container-x py-16 max-w-xl text-center">
@@ -22,6 +25,8 @@ export default function OrderSuccess() {
         Thank you. Your order <b className="text-ink-900">{orderNo}</b> has been received and is
         <b> pending verification</b>. You'll get an update once it's confirmed.
       </p>
+
+      {isUpi && <PaymentCheckNotice className="mt-6" />}
 
       {order && (
         <div className="card p-5 mt-6 text-left">
