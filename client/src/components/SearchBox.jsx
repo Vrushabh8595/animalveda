@@ -120,7 +120,7 @@ export default function SearchBox({ placeholder, variant = 'desktop', onDone }) 
               {prods.map((p) => { i += 1; const n = i; const v = p.variants[0]; return (
                 <button key={p.id} id={rowId(n)} role="option" aria-selected={n === active} type="button" onClick={() => go({ kind: 'link', to: `/product/${p.slug}` })}
                   className={`w-full flex items-center gap-3 px-4 py-2 text-left hover:bg-sand-100 ${isActive(n)}`}>
-                  <span className="w-11 h-11 rounded-xl bg-sand-100 overflow-hidden shrink-0">{p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-contain" loading="lazy" />}</span>
+                  <span className="w-11 h-11 rounded-xl bg-sand-100 overflow-hidden shrink-0">{p.images?.[0] && <img src={p.images[0]} alt={p.name} className="w-full h-full object-contain" loading="lazy" />}</span>
                   <span className="flex-1 min-w-0">
                     <Highlight text={p.name} term={term} />
                     <span className="block text-xs text-ink-500">{p.brand}{v?.size ? ` · ${v.size}` : ''}</span>
