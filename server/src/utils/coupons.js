@@ -1,17 +1,24 @@
 import { Order, User } from '../models/index.js'
 
-// Store discounts. Only ONE discount can be used per order (never 10% + 10%):
-//  • a coupon code (e.g. NewAnimalVeda): first order only
-//  • a friend's referral code: first order only, not your own code
-//  • a referral reward (10% off one order), earned when a friend you referred
+// Store discounts. Exactly ONE offer per order, never two together:
+//  • the everyday offer (10% off), applied automatically when nothing else is used
+//  • a coupon code (NewAnimalVeda, 12% off): first order only
+//  • a friend's referral code (15% off): first order only, not your own code
+//  • a referral reward (15% off one order), earned when a friend you referred
 //    gets their first order delivered
+// A code or reward REPLACES the everyday 10%; it is never added on top.
 // Coupon and referral codes go in the same "code" box; a reward is used with
 // `useReward`. Codes are matched without caring about upper/lower case.
+export const EVERYDAY_PERCENT = 10
+export const FIRST_ORDER_PERCENT = 12
 export const COUPONS = {
-  NEWANIMALVEDA: { code: 'NewAnimalVeda', percent: 10, firstOrderOnly: true, label: '10% off your first order' },
+  NEWANIMALVEDA: { code: 'NewAnimalVeda', percent: FIRST_ORDER_PERCENT, firstOrderOnly: true, label: `${FIRST_ORDER_PERCENT}% off your first order` },
 }
-export const REFERRAL_PERCENT = 10
-export const REWARD_PERCENT = 10
+export const REFERRAL_PERCENT = 15
+export const REWARD_PERCENT = 15
+
+// The automatic offer used when the customer applies no code or reward
+export const everydayOffer = () => ({ code: 'Everyday offer', percent: EVERYDAY_PERCENT, label: `${EVERYDAY_PERCENT}% off every order`, kind: 'everyday' })
 
 const NOT_COUNTED = ['Cancelled', 'Payment Rejected'] // these don't use up a "first order"
 export const cleanCode = (s) => String(s || '').trim().toUpperCase().replace(/\s+/g, '')
@@ -56,7 +63,7 @@ export async function evaluateCoupon({ code, useReward, subtotal, user, email, p
   const mail = (email || user?.email || '').toLowerCase()
   const own = (user?._id && String(user._id) === String(referrer._id)) || (mail && mail === referrer.email) ||
     (referrer.phone && (phone === referrer.phone || user?.phone === referrer.phone))
-  if (own) return { error: 'You can’t use your own referral code. Share it with friends instead: when their first order is delivered, you get 10% off your next order.' }
+  if (own) return { error: `You can’t use your own referral code. Share it with friends instead: when their first order is delivered, you get ${REWARD_PERCENT}% off a later order.` }
   if (await hasOrdered({ user, email, phone }))
     return { error: 'Referral codes work only on a customer’s first order. This account, email or phone number already has an order with us.' }
   const first = (referrer.name || '').split(' ')[0]
