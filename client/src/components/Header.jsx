@@ -104,20 +104,21 @@ export default function Header() {
 
         {/* Main bar */}
         <div className="bg-white lg:bg-white/95 lg:backdrop-blur border-b border-ink-100">
-          <div className="container-x flex items-center gap-2 sm:gap-4 h-14 sm:h-[68px]">
-            <button onClick={() => setOpen(true)} className="lg:hidden p-2 -ml-2 rounded-lg hover:bg-ink-50 active:scale-90 transition" aria-label="Open menu">
+          <div className="container-x flex items-center gap-1 min-[380px]:gap-2 sm:gap-4 h-14 sm:h-[68px]">
+            <button onClick={() => setOpen(true)} className="lg:hidden shrink-0 p-2 -ml-2 max-[379px]:p-1.5 max-[379px]:-ml-1.5 max-[379px]:[&_svg]:size-5 rounded-lg hover:bg-ink-50 active:scale-90 transition" aria-label="Open menu">
               <Menu size={22} />
             </button>
 
             <Link to="/" className="shrink-0 min-w-0 text-[1.3rem] min-[360px]:text-[1.4rem] sm:text-2xl" aria-label="AnimalVeda home">
-              <Logo className="h-[30px] min-[380px]:h-8 sm:h-10" />
+              <Logo className="h-[25px] min-[380px]:h-8 sm:h-10" />
             </Link>
 
             <div className="hidden md:flex items-center flex-1 max-w-xl mx-2">
               <SearchBox placeholder="Search dog food, treats, beds…" />
             </div>
 
-            <div className="flex items-center ml-auto">
+            {/* Small phones (under 380px): smaller icons and padding so nothing is cut off */}
+            <div className="flex items-center ml-auto shrink-0 max-[379px]:[&_a]:p-1.5 max-[379px]:[&_button]:p-1.5 max-[379px]:[&_svg]:size-[19px]">
               {/* Cart & pharmacy live in the bottom bar on phones; offers, wishlist and account stay up here */}
               <Link to="/offers" className={`relative p-2 sm:p-2.5 rounded-xl hover:bg-sand-100 ${pathname === '/offers' ? 'text-brand-600' : ''}`} aria-label="Offers">
                 <BadgePercent size={21} />
