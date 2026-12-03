@@ -24,7 +24,7 @@ const catNav = [
 
 const COUPON = 'NewAnimalVeda'
 const COUPON_SLIDE = 'coupon' // shown as a tap-to-copy code
-const PROMO = [COUPON_SLIDE, '🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', '💵 COD & UPI available across India']
+const PROMO = ['🎉 10% off every order, no code needed', COUPON_SLIDE, '🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', '💵 COD & UPI available across India']
 
 export default function Header() {
   const count = useCart((s) => s.count())
@@ -100,7 +100,7 @@ export default function Header() {
               ? <CouponCopy key={promo} className="animate-fade-in flex sm:hidden" onHold={(v) => { holdPromo.current = v }} />
               : <span key={promo} className="animate-fade-in font-semibold truncate sm:hidden">{PROMO[promo]}</span>}
             <span className="hidden sm:flex items-center gap-3 font-medium min-w-0">
-              <span className="truncate">Free delivery over ₹999 · COD & UPI available</span>
+              <span className="truncate"><b className="text-brand-300">10% off every order</b> · Free delivery over ₹999 · COD & UPI</span>
               <CouponCopy className="hidden md:flex" />
             </span>
             <a href={`tel:${PHONES[0]}`} className="hidden sm:flex items-center gap-1.5 font-semibold hover:text-brand-300 shrink-0">
