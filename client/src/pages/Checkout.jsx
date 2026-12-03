@@ -18,7 +18,7 @@ import { api } from '@/lib/api'
 import { useQueryClient } from '@tanstack/react-query'
 import { forgetReferral } from '@/lib/referral'
 import { useAuth } from '@/store/auth'
-import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, COD_FEE, orderNo, upiLink, UPI, OFFERS } from '@/lib/format'
+import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, COD_FEE, orderNo, upiLink, UPI } from '@/lib/format'
 
 export default function Checkout() {
   const rawItems = useCart((s) => s.items)
@@ -68,7 +68,7 @@ export default function Checkout() {
   const qc = useQueryClient()
   const placed = useRef(false) // set once the order is placed, so emptying the cart doesn't bounce to /cart
   useEffect(() => {
-    if (offerChoice !== 'everyday') useOffer.getState().validate({ subtotal })
+    if (offerChoice && offerChoice !== 'everyday') useOffer.getState().validate({ subtotal })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const pin = usePincode(addr.pincode, (d) => setAddr((a) => ({ ...a, city: d.city, state: d.state }))) // stable across re-renders so QR note == order no
@@ -78,9 +78,8 @@ export default function Checkout() {
   const shipping = subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
   const mrpTotal = items.reduce((n, it) => n + Math.max(it.variant.mrp || 0, it.variant.price) * it.qty, 0)
   const codFee = method === 'COD' ? COD_FEE : 0
-  // One offer per order: the applied code/reward, otherwise the everyday 10%
-  const offer = coupon || { code: 'Everyday offer', percent: OFFERS.everyday, kind: 'everyday' }
-  const discount = Math.round((subtotal * offer.percent) / 100)
+  // One offer per order, and only the one the customer picked (none = no discount)
+  const discount = coupon ? Math.round((subtotal * coupon.percent) / 100) : 0
   const total = subtotal - discount + shipping + codFee
   const saving = mrpTotal - subtotal + discount + (shipping === 0 ? SHIPPING_FEE : 0) // MRP discount + coupon + free delivery
 
@@ -139,7 +138,7 @@ export default function Checkout() {
         items: items.map((it) => ({ slug: it.product.slug, sku: it.sku, qty: it.qty })),
         address: addr, paymentMethod: method, ...(method === 'UPI_MANUAL' ? { utr } : {}),
         ...(user ? {} : { email: email.trim().toLowerCase() }),
-        ...(coupon ? (coupon.kind === 'reward' ? { useReward: true } : { coupon: coupon.code }) : {}),
+        ...(!coupon ? { everyday: false } : coupon.kind === 'everyday' ? { everyday: true } : coupon.kind === 'reward' ? { useReward: true } : { coupon: coupon.code }),
         ...(hp ? { website: hp } : {}),
       })
       if (coupon?.kind === 'referral') forgetReferral()
@@ -168,7 +167,7 @@ export default function Checkout() {
       customer: addr.name,
       createdAt: Date.now(),
       items: items.map((it) => ({ name: it.product.name, sku: it.sku, size: it.variant.size, price: it.variant.price, qty: it.qty })),
-      subtotal, shippingFee: shipping, codFee, total, coupon: offer.code, discount,
+      subtotal, shippingFee: shipping, codFee, total, ...(coupon ? { coupon: coupon.code, discount } : {}),
       payment: method === 'UPI_MANUAL'
         ? { method: 'UPI_MANUAL', status: 'pending_verification', utr }
         : { method: 'COD', status: 'cod_pending' },
@@ -388,7 +387,7 @@ function Summary({ items, subtotal, shipping, codFee, total, mrpTotal, saving, c
         {mrpTotal > subtotal && <Row label="MRP total" value={inr(mrpTotal)} />}
         {mrpTotal > subtotal && <Row label="Discount" value={<span className="text-green-700 font-semibold">− {inr(mrpTotal - subtotal)}</span>} />}
         <Row label="Subtotal" value={inr(subtotal)} />
-        {discount > 0 && <Row label={!coupon ? `Everyday offer (${OFFERS.everyday}%)` : coupon.kind === 'reward' ? `Referral reward (${coupon.percent}%)` : `${coupon.kind === 'referral' ? 'Referral' : 'Coupon'} ${coupon.code} (${coupon.percent}%)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />}
+        {discount > 0 && <Row label={coupon.kind === 'everyday' ? `Everyday offer (${coupon.percent}%)` : coupon.kind === 'reward' ? `Referral reward (${coupon.percent}%)` : `${coupon.kind === 'referral' ? 'Referral' : 'Coupon'} ${coupon.code} (${coupon.percent}%)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />}
         <Row label="Delivery" value={shipping === 0 ? <span className="text-green-700 font-semibold"><span className="line-through text-ink-500 font-normal mr-1">{inr(SHIPPING_FEE)}</span>FREE</span> : inr(shipping)} />
         {codFee > 0 && <Row label="COD fee" value={inr(codFee)} />}
       </div>
