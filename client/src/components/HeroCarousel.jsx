@@ -131,7 +131,7 @@ export default function HeroCarousel() {
                   <div className="absolute inset-[6px] bottom-0 rounded-t-full overflow-hidden">
                     {/* First slide is usually the page's largest element (LCP): load it first,
                         and phone-sized on phones */}
-                    <img src={s.img} srcSet={heroSrcSet(s.img)} sizes="(max-width: 640px) 46vw, 40vw" alt={s.imgAlt || ""} draggable="false"
+                    <img src={s.img} srcSet={heroSrcSet(s.img)} sizes="(max-width: 640px) 46vw, 40vw" alt={s.imgAlt || `${s.cta} at AnimalVeda`} draggable="false"
                       loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} decoding={i === 0 ? 'sync' : 'async'}
                       className="hero-img w-full h-full object-cover" />
                   </div>
