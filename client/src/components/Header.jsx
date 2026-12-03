@@ -39,6 +39,15 @@ export default function Header() {
   const accountTo = user ? (user.role === 'admin' ? '/admin' : user.role === 'author' ? '/author' : '/account') : '/login'
 
   useEffect(() => { setOpen(false) }, [pathname, params])
+  // Category chips (phones): glide the selected chip into view
+  const chipRowRef = useRef(null)
+  useEffect(() => {
+    const row = chipRowRef.current
+    const el = row?.querySelector('[aria-current="page"]')
+    if (!el || row.scrollWidth <= row.clientWidth) return
+    const left = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2
+    row.scrollTo({ left: Math.max(0, left), behavior: 'smooth' })
+  }, [pathname])
   // Rotate the promo messages. The coupon code (shown first) stays longer so
   // there's time to tap and copy it; the rotation waits while "Copied!" shows.
   useEffect(() => {
@@ -149,17 +158,18 @@ export default function Header() {
             <SearchBox variant="mobile" placeholder="Search ‘Dry Food’, ‘Treats’…" />
           </div>
           <div className="lg:hidden">
-            <div className="container-x flex gap-2 overflow-x-auto no-scrollbar pb-2.5">
+            <div ref={chipRowRef} className="container-x flex gap-2 overflow-x-auto no-scrollbar pb-2.5">
               <Link to="/request-medicine"
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition active:scale-95 ${pathname === '/request-medicine' ? 'bg-pine-800 border-pine-800 text-white' : 'bg-pine-50 border-pine-200 text-pine-800'}`}>
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-[background-color,border-color,color,box-shadow,transform] duration-300 ease-out active:scale-95 ${pathname === '/request-medicine' ? 'bg-pine-800 border-pine-800 text-white nav-active-in' : 'bg-pine-50 border-pine-200 text-pine-800'}`}>
                 <Camera size={13} /> Request
               </Link>
               {catNav.map((l) => {
                 const on = activeCat === l.slug
                 return (
                   <Link key={l.label} to={l.to}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition active:scale-95
-                      ${on ? 'bg-brand-500 border-brand-500 text-white shadow-[0_6px_14px_-6px_rgba(248,131,11,.8)]' : 'bg-white border-ink-200 text-ink-700'}`}>
+                    aria-current={on ? 'page' : undefined}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-[background-color,border-color,color,box-shadow,transform] duration-300 ease-out active:scale-95
+                      ${on ? 'bg-brand-500 border-brand-500 text-white shadow-[0_6px_14px_-6px_rgba(248,131,11,.8)] nav-active-in' : 'bg-white border-ink-200 text-ink-700'}`}>
                     <span>{l.emoji}</span>{l.slug ? l.label : 'All'}
                   </Link>
                 )
