@@ -58,7 +58,7 @@ export default function Product() {
             {product.images.map((src, i) => (
               <button key={i} onClick={() => setImg(i)}
                 className={`w-20 h-20 rounded-xl overflow-hidden border-2 ${i === img ? 'border-brand-500' : 'border-transparent'}`}>
-                <img src={src} alt="" className="w-full h-full object-cover" />
+                <img src={src} alt={`${product.name}: photo ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
               </button>
             ))}
           </div>
