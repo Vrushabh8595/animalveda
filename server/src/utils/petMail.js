@@ -102,7 +102,11 @@ export async function sendDuePetMails() {
       const claimed = await User.updateOne({ _id: u._id, petMailPeriod: { $ne: period } }, { $set: { petMailPeriod: period, petMailAt: new Date() } })
       if (!claimed.modifiedCount) continue
       const r = await sendMail({ to: u.email, ...buildPetEmail(u, { post, period }) })
-      if (r?.ok) sent++
+      if (r?.ok) {
+        sent++
+        // Keep at least 50 of the day's emails free for order updates (Gmail allows ~100/day)
+        if (typeof r.remaining === 'number' && r.remaining < 50) break
+      }
       else {
         failed++
         // Not sent (quota or mail error): release the claim so the next run retries
