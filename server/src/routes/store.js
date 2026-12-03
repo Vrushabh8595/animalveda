@@ -7,7 +7,7 @@ import { notifyNewOrder } from '../utils/notify.js'
 import { orderLimiter, trackLimiter, honeypot } from '../middleware/security.js'
 import { recordOrderCost } from '../utils/costs.js'
 import { normalizeIp } from '../utils/ipBlock.js'
-import { evaluateCoupon } from '../utils/coupons.js'
+import { evaluateCoupon, everydayOffer } from '../utils/coupons.js'
 import { sendDueOrderReminders } from '../utils/orderReminders.js'
 import { sendDuePetMails, checkUnsubToken } from '../utils/petMail.js'
 import { textField, mobileField, pincodeField, NAME_RX, LINE_RX, PLACE_RX } from '../utils/profile.js'
@@ -93,7 +93,9 @@ router.post(
     }
     const shippingFee = subtotal >= (settings.freeShipAbove ?? 999) ? 0 : (settings.shippingFee ?? 59)
     const codFee = paymentMethod === 'COD' ? (settings.codFee ?? 49) : 0
-    const discount = couponInfo ? Math.round((subtotal * couponInfo.percent) / 100) : 0
+    // No code or reward used → the everyday 10% applies instead (still only one offer per order)
+    if (!couponInfo) couponInfo = everydayOffer()
+    const discount = Math.round((subtotal * couponInfo.percent) / 100)
     const order = await Order.create({
       orderNo: genOrderNo(),
       ip: normalizeIp(req.ip),
