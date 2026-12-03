@@ -119,7 +119,12 @@ h1 em, h2 em, .hero-accent { font-style: italic; }
 .nav-active-in { animation: nav-active-in .42s cubic-bezier(.22,1,.36,1) both; }
 @keyframes nav-icon-in { 0% { transform: translateY(3px) scale(.9); opacity: .6; } 55% { transform: translateY(-2px) scale(1.06); opacity: 1; } 100% { transform: none; } }
 .nav-icon-in { animation: nav-icon-in .45s cubic-bezier(.22,1,.36,1) both; }
-@media (prefers-reduced-motion: reduce) { .nav-active-in, .nav-icon-in { animation: none; } }
+/* While a bottom-bar tab is active: the pill breathes softly and the icon bobs now and then */
+@keyframes nav-pill-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(248,131,11,.28); } 50% { box-shadow: 0 0 0 5px rgba(248,131,11,0); } }
+.nav-pill-breathe { animation: nav-pill-breathe 2.6s ease-in-out .5s infinite; }
+@keyframes nav-icon-bob { 0%, 78%, 100% { transform: none; } 86% { transform: translateY(-2.5px) rotate(-6deg); } 93% { transform: translateY(0) rotate(4deg); } }
+.nav-icon-bob { animation: nav-icon-in .45s cubic-bezier(.22,1,.36,1) both, nav-icon-bob 3.2s ease-in-out 1s infinite; }
+@media (prefers-reduced-motion: reduce) { .nav-active-in, .nav-icon-in, .nav-pill-breathe, .nav-icon-bob { animation: none; } }
 .animate-bump { animation: bump .6s ease; }
 .animate-fade-in { animation: fade-in .25s ease both; }
 .animate-drawer { animation: slide-in-left .32s cubic-bezier(.22,1,.36,1) both; }
