@@ -25,6 +25,8 @@ const CAT_BANNER = {
   health: ['Care, recovery & supplements', 'from-pine-100 to-sand-100'],
   apparel: ['Cosy winter warmers', 'from-brand-100 to-sand-100'],
   bedding: ['Dreamy, comfy naps', 'from-pine-100 to-brand-50'],
+  'livestock-medicines': ['Dewormers, antibiotics & injections for cattle, goats & poultry', 'from-pine-100 to-sand-100'],
+  'feed-supplements': ['Calcium, liver tonics & vitamins for dairy and farm animals', 'from-sand-200 to-pine-50'],
 }
 
 export default function Shop() {
