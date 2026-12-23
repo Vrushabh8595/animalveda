@@ -470,6 +470,21 @@ export const products = [
     ],
     tags: [],
   },
+  {
+    id: 'p29', slug: 'steclin-injection-100ml-oxytetracycline-zenex', name: 'Steclin Injection 100 ml (Oxytetracycline 50 mg/ml), Zenex',
+    category: 'health', brand: 'Zenex Animal Health', rating: 0, reviews: 0,
+    lifeStage: 'all', breedSize: 'medium', foodType: 'accessory', diet: [],
+    images: ['https://pawstore-awtw.onrender.com/api/blog/images/6b2c07753a1d96303b073e68'],
+    short: 'Oxytetracycline Hydrochloride Injection IP 50 mg/ml, 100 ml sterile vial. Veterinary use only, supplied against a veterinarian prescription.',
+    description: 'Steclin Injection by Zenex Animal Health contains Oxytetracycline Hydrochloride Injection IP, 50 mg per ml, in a 100 ml sterile multi-dose vial. Oxytetracycline is a broad-spectrum tetracycline antibiotic used by veterinarians for livestock such as cows, buffaloes, goats and sheep. For animal treatment only, not for human use. Prescription medicine (Schedule H): supplied only against a valid prescription from a registered veterinarian, checked by our registered pharmacist. Bulk orders for farms, clinics and agri-vet shops: call or WhatsApp 7620377278.',
+    ingredients: 'Each ml contains Oxytetracycline Hydrochloride IP equivalent to Oxytetracycline 50 mg. Pack: 100 ml sterile vial.',
+    feeding: 'Use only as prescribed by a registered veterinarian, who decides the dose and route. Follow the milk and meat withdrawal periods printed on the label.',
+    nutrition: {},
+    variants: [
+      { sku: 'ZNX-STECLIN-100ML', size: '100 ml', price: 104, mrp: 110, stock: 10 },
+    ],
+    tags: ['new', 'prescription'],
+  },
 ]
 
 export const getProduct = (slug) => products.find((p) => p.slug === slug)
