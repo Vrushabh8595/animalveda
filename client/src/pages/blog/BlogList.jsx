@@ -61,7 +61,7 @@ export default function BlogList() {
       </section>
 
       <div className="container-x">
-        <nav aria-label="Blog categories" className="flex gap-2 overflow-x-auto no-scrollbar py-4">
+        <nav aria-label="Blog categories" className="flex gap-2 overflow-x-auto no-scrollbar py-4 sm:flex-wrap sm:overflow-visible">
           <Link to="/blog" className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm font-bold border ${!category ? 'bg-brand-500 border-brand-500 text-white' : 'bg-white border-ink-200 text-ink-700 hover:border-brand-300'}`}>All</Link>
           {navCats.map(({ slug, name }) => {
             const n = d?.categories?.find((c) => c.slug === slug)?.count
