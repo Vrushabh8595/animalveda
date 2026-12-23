@@ -10,6 +10,13 @@ const SLIDES = [
     img: 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=1000&q=70',
   },
   {
+    eyebrow: 'Cows, buffaloes & goats', title: ['Healthy herd,', 'more', 'milk.'], sub: 'Vet medicines, mineral mixture, feed and farm supplies for dairy animals.',
+    cta: 'Request farm products', to: '/request-medicine', price: 'Farms get 20% off wholesale', sticker: ['Wholesale', '20% OFF', 'for farms'],
+    theme: { bg: 'bg-gradient-to-br from-[#f4ead6] via-[#f8f1e4] to-[#e6f0dc]', text: 'text-ink-900', sub: 'text-ink-700', hi: 'text-pine-600', arch: 'bg-pine-800', ring: 'border-pine-400/40', chip: 'bg-white text-pine-800 ring-ink-200', sticker: 'bg-brand-500 text-white', blob: 'bg-[#e8dcc0]' },
+    img: 'https://images.unsplash.com/photo-1673229266917-89abfa3ebc58?auto=format&fit=crop&crop=faces,center&w=1000&q=72',
+    imgAlt: 'Brown Indian cow with large horns',
+  },
+  {
     eyebrow: 'For your fur baby', title: ['Love your', 'baby?', 'So do we.'], sub: 'The best for their health, made with love.',
     cta: 'Shop baby’s health', to: '/category/health', price: 'Vet-approved care', sticker: ['Made with', 'LOVE', 'for babies'],
     theme: { bg: 'bg-gradient-to-br from-[#dff0fb] via-[#eef6fc] to-[#fff1e2]', text: 'text-ink-900', sub: 'text-ink-700', hi: 'text-brand-600', arch: 'bg-pine-800', ring: 'border-brand-300', chip: 'bg-white text-pine-800 ring-brand-200', sticker: 'bg-pine-800 text-white', blob: 'bg-brand-100' },
@@ -21,6 +28,13 @@ const SLIDES = [
     cta: 'Shop treats', to: '/category/treats', price: 'From ₹99', sticker: ['First', '12% OFF', 'order'],
     theme: { bg: 'bg-brand-500', text: 'text-white', sub: 'text-white/85', hi: 'text-ink-900', arch: 'bg-brand-200', ring: 'border-white/35', chip: 'bg-white/15 text-white ring-white/25', sticker: 'bg-ink-900 text-white', blob: 'bg-brand-400' },
     img: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=1000&q=70',
+  },
+  {
+    eyebrow: 'Birds, poultry & horses', title: ['Every animal,', 'well', 'cared for.'], sub: 'Food, supplements and medicines for parrots, poultry, horses and more.',
+    cta: 'Request any product', to: '/request-medicine', price: 'Not listed? We source it', sticker: ['Birds', 'HORSES', '& more'],
+    theme: { bg: 'bg-pine-800', text: 'text-white', sub: 'text-white/75', hi: 'text-brand-400', arch: 'bg-brand-400', ring: 'border-white/25', chip: 'bg-white/10 text-white ring-white/20', sticker: 'bg-brand-400 text-ink-900', blob: 'bg-pine-600' },
+    img: 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&crop=faces,center&w=1000&q=72',
+    imgAlt: 'Green parrot perched on a twig',
   },
   {
     eyebrow: 'Cats, dogs & every animal', title: ['Care for', 'every', 'paw.'], sub: 'Medicines & food for cats, dogs and every animal.',
