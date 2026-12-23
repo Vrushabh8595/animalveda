@@ -10,7 +10,7 @@ import { NotificationBell } from './Notifications'
 import SearchBox from './SearchBox'
 import { soundOn, setSoundOn, playSound } from '@/lib/feedback'
 
-const PHONES = ['7620377278', '8982826363']
+const PHONES = ['7620377278']
 // Bulk / wholesale orders: this number gets the maximum discount
 const BULK_PHONE = '7620377278'
 const BULK_WA = `https://wa.me/91${BULK_PHONE}?text=${encodeURIComponent('Hi AnimalVeda, I want to place a bulk order: ')}`
