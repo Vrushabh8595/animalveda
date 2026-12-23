@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import Avatar from '@/components/Avatar'
-import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX, Copy, Check } from 'lucide-react'
+import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX, Copy, Check, MessageCircle, Boxes } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useCart } from '@/store/cart'
 import { useWishlist } from '@/store/wishlist'
@@ -11,6 +11,9 @@ import SearchBox from './SearchBox'
 import { soundOn, setSoundOn, playSound } from '@/lib/feedback'
 
 const PHONES = ['7620377278', '8982826363']
+// Bulk / wholesale orders: this number gets the maximum discount
+const BULK_PHONE = '7620377278'
+const BULK_WA = `https://wa.me/91${BULK_PHONE}?text=${encodeURIComponent('Hi AnimalVeda, I want to place a bulk order: ')}`
 
 const catNav = [
   { to: '/products', label: 'All Products', slug: '', emoji: '🐾' },
@@ -24,7 +27,8 @@ const catNav = [
 
 const COUPON = 'NewAnimalVeda'
 const COUPON_SLIDE = 'coupon' // shown as a tap-to-copy code
-const PROMO = ['🎉 Save 10% on every order: pick it in your cart', COUPON_SLIDE, '🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', '💵 COD & UPI available across India']
+const BULK_SLIDE = 'bulk' // tap to call the bulk-order number
+const PROMO = [BULK_SLIDE, '🎉 Save 10% on every order: pick it in your cart', COUPON_SLIDE, '🏡 Coming soon: vet care & vaccination at your doorstep', '🐾 Free delivery on orders over ₹999', '📸 Can’t find a medicine? Send us a photo', '💵 COD & UPI available across India']
 
 export default function Header() {
   const count = useCart((s) => s.count())
@@ -96,18 +100,24 @@ export default function Header() {
         {/* Utility bar — rotating promo on mobile */}
         <div className="bg-pine-800 text-white/90 text-xs">
           <div className="container-x flex items-center justify-between h-8 sm:h-9 gap-3">
-            {PROMO[promo] === COUPON_SLIDE
+            {PROMO[promo] === BULK_SLIDE
+              ? <a key={promo} href={`tel:+91${BULK_PHONE}`} className="animate-fade-in sm:hidden flex items-center gap-1.5 font-semibold min-w-0"><span className="truncate">📦 Bulk orders, max discount:</span><b className="shrink-0 rounded bg-brand-500 text-white px-1.5">{BULK_PHONE}</b></a>
+              : PROMO[promo] === COUPON_SLIDE
               ? <CouponCopy key={promo} className="animate-fade-in flex sm:hidden" onHold={(v) => { holdPromo.current = v }} />
               : <span key={promo} className="animate-fade-in font-semibold truncate sm:hidden">{PROMO[promo]}</span>}
             <span className="hidden sm:flex items-center gap-3 font-medium min-w-0">
               <span className="truncate"><b className="text-brand-300">10% off every order</b> · Free delivery over ₹999 · COD & UPI</span>
               <CouponCopy className="hidden md:flex" />
             </span>
-            <a href={`tel:${PHONES[0]}`} className="hidden sm:flex items-center gap-1.5 font-semibold hover:text-brand-300 shrink-0">
-              <Phone size={13} /> Call us: {PHONES[0]}
-              <span className="hidden md:inline text-white/50">·</span>
-              <span className="hidden md:inline">{PHONES[1]}</span>
-            </a>
+            <span className="hidden sm:flex items-center gap-2 shrink-0">
+              <a href={`tel:+91${BULK_PHONE}`} className="flex items-center gap-1.5 font-semibold hover:text-brand-300" title="Call for bulk and wholesale orders">
+                <Boxes size={13} /> <span className="hidden md:inline">Bulk orders, max discount:</span><span className="md:hidden">Bulk orders:</span>
+                <b className="rounded-md bg-brand-500 text-white px-2 py-0.5 tracking-wide">{BULK_PHONE}</b>
+              </a>
+              <a href={BULK_WA} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp us for bulk orders" className="grid place-items-center w-6 h-6 rounded-full bg-[#1f9d55] text-white hover:bg-[#188046]"><MessageCircle size={13} /></a>
+              <span className="hidden lg:inline text-white/50">·</span>
+              <a href={`tel:+91${PHONES[1]}`} className="hidden lg:inline font-semibold hover:text-brand-300">{PHONES[1]}</a>
+            </span>
           </div>
         </div>
 
@@ -197,6 +207,7 @@ export default function Header() {
                   </Link>
                 )
               })}
+              <NavLink to="/farm-supplies" className={({ isActive }) => `relative px-3 py-1.5 text-sm font-semibold transition ${isActive ? 'text-brand-600' : 'text-ink-700 hover:text-brand-600'}`}>Farm & Wholesale</NavLink>
               <NavLink to="/blog" className={({ isActive }) => `relative px-3 py-1.5 text-sm font-semibold transition ${isActive ? 'text-brand-600' : 'text-ink-700 hover:text-brand-600'}`}>Blog</NavLink>
               <Link to="/request-medicine" className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-bold bg-pine-800 text-white hover:bg-pine-700 transition">
                 <Camera size={15} /> Request a medicine
@@ -227,6 +238,12 @@ export default function Header() {
                 <span className="min-w-0"><span className="block font-bold text-sm text-ink-900">Request a medicine / product</span>
                   <span className="block text-xs text-ink-500">Not on the site? Send a photo, we’ll source it.</span></span>
               </Link>
+              <a href={`tel:+91${BULK_PHONE}`} className="flex items-center gap-3 m-1 mb-3 p-3 rounded-2xl bg-pine-800 text-white">
+                <span className="w-10 h-10 rounded-xl bg-brand-500 grid place-items-center shrink-0"><Boxes size={19} /></span>
+                <span className="min-w-0"><span className="block text-xs text-white/75">Bulk orders, maximum discount</span>
+                  <span className="block font-extrabold text-lg tracking-wide">{BULK_PHONE}</span></span>
+              </a>
+              <Link to="/farm-supplies" className="flex items-center gap-3 px-3 py-2.5 mb-1 rounded-xl font-semibold text-ink-700 hover:bg-sand-100"><span className="w-9 h-9 rounded-full bg-sand-100 grid place-items-center">🐄</span><span className="flex-1">Farm & wholesale supplies</span><ChevronRight size={16} className="text-ink-500" /></Link>
               <Link to="/blog" className="flex items-center gap-3 px-3 py-2.5 mb-1 rounded-xl font-semibold text-ink-700 hover:bg-sand-100"><span className="w-9 h-9 rounded-full bg-sand-100 grid place-items-center">📝</span><span className="flex-1">Pet care blog</span><ChevronRight size={16} className="text-ink-500" /></Link>
               <p className="px-3 pt-2 pb-1.5 text-[11px] font-extrabold tracking-widest text-ink-500 uppercase">Shop by category</p>
               {catNav.map((l, i) => (
