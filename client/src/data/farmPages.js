@@ -6,7 +6,7 @@
 const IMG = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1000&h=740&q=72`
 
 export const FARM_WHATSAPP = '917620377278'
-export const FARM_PHONES = ['7620377278', '8982826363']
+export const FARM_PHONES = ['7620377278']
 
 export const FARM_PAGES = [
   {
