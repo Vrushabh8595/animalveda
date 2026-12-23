@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams, Navigate } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Search, ChevronLeft, ChevronRight, PenLine } from 'lucide-react'
@@ -12,6 +12,28 @@ import PostCard from '@/components/blog/PostCard'
 export default function BlogList() {
   const { category } = useParams()
   const cats = useBlogCategories()
+  // Category bar: one scrollable row on every screen (wheel, arrows, swipe)
+  const catRef = useRef(null)
+  const [catEdge, setCatEdge] = useState({ left: false, right: false })
+  useEffect(() => {
+    const el = catRef.current
+    if (!el) return
+    const update = () => setCatEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
+    const onWheel = (e) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      const atStart = el.scrollLeft <= 0 && e.deltaY < 0
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && e.deltaY > 0
+      if (atStart || atEnd) return
+      e.preventDefault()
+      el.scrollLeft += e.deltaY
+    }
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    el.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('resize', update)
+    return () => { el.removeEventListener('scroll', update); el.removeEventListener('wheel', onWheel); window.removeEventListener('resize', update) }
+  })
+  const scrollCats = (dir) => catRef.current?.scrollBy({ left: dir * 260, behavior: 'smooth' })
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, parseInt(params.get('page')) || 1)
   const q = params.get('q') || ''
@@ -60,8 +82,13 @@ export default function BlogList() {
         </div>
       </section>
 
-      <div className="container-x">
-        <nav aria-label="Blog categories" className="flex gap-2 overflow-x-auto no-scrollbar py-4 sm:flex-wrap sm:overflow-visible">
+      <div className="container-x relative">
+        {catEdge.left && (
+          <button type="button" onClick={() => scrollCats(-1)} aria-label="Scroll categories left" className="hidden sm:grid absolute left-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 place-items-center rounded-full bg-white shadow-md ring-1 ring-ink-100 text-ink-700 hover:text-brand-600">
+            <ChevronLeft size={18} />
+          </button>
+        )}
+        <nav ref={catRef} aria-label="Blog categories" className={`flex gap-2 overflow-x-auto no-scrollbar py-4 ${catEdge.left ? 'sm:pl-11' : ''} ${catEdge.right ? 'sm:pr-11' : ''}`}>
           <Link to="/blog" className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm font-bold border ${!category ? 'bg-brand-500 border-brand-500 text-white' : 'bg-white border-ink-200 text-ink-700 hover:border-brand-300'}`}>All</Link>
           {navCats.map(({ slug, name }) => {
             const n = d?.categories?.find((c) => c.slug === slug)?.count
@@ -72,6 +99,11 @@ export default function BlogList() {
             )
           })}
         </nav>
+        {catEdge.right && (
+          <button type="button" onClick={() => scrollCats(1)} aria-label="Scroll categories right" className="hidden sm:grid absolute right-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 place-items-center rounded-full bg-white shadow-md ring-1 ring-ink-100 text-ink-700 hover:text-brand-600">
+            <ChevronRight size={18} />
+          </button>
+        )}
 
         {res.isLoading ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="card h-80 animate-pulse bg-sand-50" />)}</div>
