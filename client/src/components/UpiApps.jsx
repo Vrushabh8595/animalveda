@@ -67,8 +67,7 @@ export function PaymentCheckNotice({ className = '' }) {
         (tap <span className="inline-flex items-center gap-1 font-semibold"><RefreshCw size={12} /> Refresh</span> in your profile’s Orders).
       </p>
       <p>
-        Facing trouble? Call <a href="tel:+917620377278" className="font-bold text-brand-700 inline-flex items-center gap-1"><Phone size={12} />+91 76203 77278</a> or{' '}
-        <a href="tel:+918982826363" className="font-bold text-brand-700">+91 89828 26363</a>, or email{' '}
+        Facing trouble? Call <a href="tel:+917620377278" className="font-bold text-brand-700 inline-flex items-center gap-1"><Phone size={12} />+91 76203 77278</a>, or email{' '}
         <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-brand-700 inline-flex items-center gap-1"><Mail size={12} />{SUPPORT_EMAIL}</a>.
       </p>
       <p className="text-ink-500">Sometimes it takes a little time, but our team will get back to you.</p>
