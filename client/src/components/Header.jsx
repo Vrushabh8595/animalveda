@@ -23,6 +23,8 @@ const catNav = [
   { to: '/category/health', label: 'Health', slug: 'health', emoji: '💊' },
   { to: '/category/apparel', label: 'Apparel', slug: 'apparel', emoji: '🧥' },
   { to: '/category/bedding', label: 'Beds', slug: 'bedding', emoji: '🛏️' },
+  { to: '/category/livestock-medicines', label: 'Livestock Meds', slug: 'livestock-medicines', emoji: '💉' },
+  { to: '/category/feed-supplements', label: 'Feed Supplements', slug: 'feed-supplements', emoji: '🐄' },
 ]
 
 const COUPON = 'NewAnimalVeda'
