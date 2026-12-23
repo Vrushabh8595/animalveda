@@ -481,7 +481,7 @@ export const products = [
     feeding: 'Use only as prescribed by a registered veterinarian, who decides the dose and route. Follow the milk and meat withdrawal periods printed on the label.',
     nutrition: {},
     variants: [
-      { sku: 'ZNX-STECLIN-100ML', size: '100 ml', price: 104, mrp: 110, stock: 10 },
+      { sku: 'ZNX-STECLIN-100ML', size: '100 ml', price: 99, mrp: 110, stock: 10 },
     ],
     tags: ['new', 'prescription'],
   },
