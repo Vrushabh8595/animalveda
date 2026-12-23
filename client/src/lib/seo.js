@@ -8,7 +8,6 @@ export const SITE_URL = 'https://animalveda.com'
 export const SITE_NAME = 'AnimalVeda'
 export const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`
 const PHONE = '+91-7620377278'
-const PHONE2 = '+91-8982826363'
 
 export const CATEGORY_META = {
   'dry-food': { title: 'Dry Dog Food Online: Drools, Pedigree & More', h1: 'Dry Dog Food', desc: 'Buy dry dog food online at the best prices: Drools, Pedigree and vet-approved kibble for puppies, adults and seniors. Free delivery over ₹999, COD available.' },
@@ -54,7 +53,7 @@ const shippingFor = (price) => ({
 
 const orgLd = {
   '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, alternateName: 'AnimalVeda by Gulhane Medical', legalName: 'Gulhane Medical Stores', url: SITE_URL,
-  logo: `${SITE_URL}/apple-touch-icon.png`, contactPoint: [PHONE, PHONE2].map((telephone) => ({ '@type': 'ContactPoint', telephone, email: 'care@animalveda.com', contactType: 'customer service', areaServed: 'IN', availableLanguage: ['en', 'hi', 'mr'] })),
+  logo: `${SITE_URL}/apple-touch-icon.png`, contactPoint: [PHONE].map((telephone) => ({ '@type': 'ContactPoint', telephone, email: 'care@animalveda.com', contactType: 'customer service', areaServed: 'IN', availableLanguage: ['en', 'hi', 'mr'] })),
 }
 // Local business details (GEO): the licensed store behind AnimalVeda
 const ADDRESS = { '@type': 'PostalAddress', streetAddress: 'Shop No. 1, Property No. 35, Ward No. 9, Main Road, Nerparsopant', addressLocality: 'Ner', addressRegion: 'Maharashtra', postalCode: '445102', addressCountry: 'IN' }
@@ -77,7 +76,7 @@ export const STORE_FAQS = [
   ['What if the medicine I need is not listed?', 'Send a photo of the medicine or its prescription on the Request a medicine page and our team will source it for you.'],
   ['Do I need a prescription?', 'Prescription medicines (Schedule H and H1) are supplied only against a valid prescription from a registered veterinarian, checked by our registered pharmacist.'],
   ['Which animals do you have products for?', 'Dogs, cats, pet birds and poultry, horses, cows, buffaloes and goats: medicines, supplements, food, treats, feed and accessories. Items that are not listed can be requested and we source them for you.'],
-  ['Do you sell wholesale or in bulk?', 'Yes. Pet shops, breeders, kennels, shelters, clinics and dairy or poultry farms get 20% off on wholesale orders. WhatsApp or call +91 7620377278 or +91 8982826363, or email care@animalveda.com with your list.'],
+  ['Do you sell wholesale or in bulk?', 'Yes. Pet shops, breeders, kennels, shelters, clinics and dairy or poultry farms get 20% off on wholesale orders. WhatsApp or call +91 7620377278, or email care@animalveda.com with your list.'],
 ]
 const storeFaqLd = {
   '@context': 'https://schema.org', '@type': 'FAQPage',
