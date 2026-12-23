@@ -44,6 +44,9 @@ const Register = clerkPage(() => import('./pages/Register'))
 const Policy = page(() => import('./pages/Policy'))
 const Licences = page(() => import('./pages/Licences'))
 const Request = page(() => import('./pages/Request'))
+const FarmPage = page(() => import('./pages/FarmPage'))
+// Farm and wholesale landing pages (content in data/farmPages.js)
+const FARM_ROUTES = ['/farm-supplies', '/dairy-farm-supplies', '/poultry-farm-supplies', '/goat-farm-supplies', '/horse-care-supplies', '/wholesale-veterinary-medicines']
 const AuthComplete = clerkPage(() => import('./pages/AuthComplete'))
 const SsoCallback = clerkPage(() => import('./pages/AuthComplete'), 'SsoCallback')
 
@@ -131,6 +134,8 @@ export const router = createBrowserRouter([
       { path: '/policy/:slug', element: <LegacyPolicy /> },
       { path: '/request', element: <Navigate to="/request-medicine" replace /> },
       { path: '/request-medicine', element: <Request /> },
+      ...FARM_ROUTES.map((path) => ({ path, element: <FarmPage path={path} /> })),
+      { path: '/wholesale', element: <Navigate to="/wholesale-veterinary-medicines" replace /> },
       { path: '/blog', element: <BlogList /> },
       { path: '/blog/category/:category', element: <BlogList /> },
       { path: '/blog/author/*', element: <Navigate to="/blog" replace /> },
