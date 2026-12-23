@@ -485,6 +485,24 @@ export const products = [
     ],
     tags: ['new', 'prescription'],
   },
+  {
+    id: 'p30', slug: 'azivet-azithromycin-oral-suspension', name: 'Azivet Azithromycin Oral Suspension, Hindustan Therapeutics',
+    category: 'health', brand: 'Hindustan Therapeutics', rating: 0, reviews: 0,
+    lifeStage: 'all', breedSize: 'medium', foodType: 'accessory', diet: [],
+    images: ['https://pawstore-awtw.onrender.com/api/blog/images/6b2c0d873a1d96303b074255'],
+    short: 'Azithromycin oral suspension for veterinary use, pineapple flavour. Used by vets mainly for respiratory infections (CRD) in poultry. Prescription medicine.',
+    description: 'Azivet by Hindustan Therapeutics is an oral suspension of Azithromycin IP (as dihydrate) in a pineapple-flavoured syrupy base, for veterinary use only. The manufacturer lists it for chronic respiratory disease (CRD) caused by Mycoplasma and upper respiratory tract infections caused by gram-positive bacteria in poultry. Available in 100 ml, 250 ml, 500 ml and 1 litre packs; larger packs cost less per ml, suited to poultry farms. Prescription medicine (Schedule H): supplied only against a valid prescription from a registered veterinarian, checked by our registered pharmacist. Bulk orders for poultry farms, clinics and agri-vet shops: call or WhatsApp 7620377278 for the best price.',
+    ingredients: 'Azithromycin IP (as dihydrate) in a pineapple-flavoured syrupy base. Check the label for the exact strength per ml.',
+    feeding: 'Use only as advised by a registered veterinarian, who decides the dose and duration. Shake well before use; it may thicken on standing. Keep tightly closed below 30 degrees C. Not for human use. Follow the withdrawal period on the label before eggs or meat are used for food.',
+    nutrition: {},
+    variants: [
+      { sku: 'HT-AZIVET-100ML', size: '100 ml', price: 299, mrp: 345, stock: 10 },
+      { sku: 'HT-AZIVET-250ML', size: '250 ml', price: 719, mrp: 862, stock: 10 },
+      { sku: 'HT-AZIVET-500ML', size: '500 ml', price: 1399, mrp: 1675, stock: 10 },
+      { sku: 'HT-AZIVET-1L', size: '1 litre', price: 2699, mrp: 3250, stock: 10 },
+    ],
+    tags: ['new', 'prescription'],
+  },
 ]
 
 export const getProduct = (slug) => products.find((p) => p.slug === slug)
