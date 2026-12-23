@@ -82,7 +82,8 @@ export default function BlogList() {
         </div>
       </section>
 
-      <div className="container-x relative">
+      <div className="container-x">
+        <div className="relative">
         {catEdge.left && (
           <button type="button" onClick={() => scrollCats(-1)} aria-label="Scroll categories left" className="hidden sm:grid absolute left-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 place-items-center rounded-full bg-white shadow-md ring-1 ring-ink-100 text-ink-700 hover:text-brand-600">
             <ChevronLeft size={18} />
@@ -104,6 +105,7 @@ export default function BlogList() {
             <ChevronRight size={18} />
           </button>
         )}
+        </div>
 
         {res.isLoading ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="card h-80 animate-pulse bg-sand-50" />)}</div>
