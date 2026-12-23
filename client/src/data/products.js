@@ -503,6 +503,24 @@ export const products = [
     ],
     tags: ['new', 'prescription'],
   },
+  {
+    id: 'p31', slug: 'cidworm-power-closantel-ivermectin-oral-suspension', name: 'Cidworm Power Closantel & Ivermectin Oral Suspension, Hindustan Therapeutics',
+    category: 'health', brand: 'Hindustan Therapeutics', rating: 0, reviews: 0,
+    lifeStage: 'all', breedSize: 'medium', foodType: 'accessory', diet: [],
+    images: ['https://pawstore-awtw.onrender.com/api/blog/images/6b2c10883a1d96303b07445d'],
+    short: 'Closantel 50 mg + Ivermectin 2 mg per ml oral dewormer for cattle, sheep, goats and dogs. Controls liver fluke, roundworms, lungworms and external parasites.',
+    description: 'Cidworm by Hindustan Therapeutics is an oral suspension that combines two broad-spectrum antiparasitic medicines: Closantel 50 mg and Ivermectin IP 2 mg per ml (manufacturer listing). The manufacturer lists it for treatment and control of liver fluke (Fasciola species), gastro-intestinal roundworms, lungworms and other internal and external parasites in cattle, sheep and goats, and external parasites in dogs. Available in 100 ml, 250 ml, 500 ml and 1 litre packs; larger packs cost less per ml, suited to dairy, sheep and goat farms. Important for dogs: ivermectin can be dangerous for some breeds, such as collies, shelties, Australian shepherds and their crosses; use in dogs only on your veterinarian advice. Bulk orders for farms, clinics and agri-vet shops: call or WhatsApp 7620377278 for the best price.',
+    ingredients: 'Each ml contains Closantel 50 mg and Ivermectin IP 2 mg. Colour: Ponceau 4R.',
+    feeding: 'Label dose: 3 ml per 10 kg body weight by mouth. Confirm the dose, timing and withdrawal period with your veterinarian, weigh animals before dosing and follow the label. Not for human use.',
+    nutrition: {},
+    variants: [
+      { sku: 'CW-100ML', size: '100 ml', price: 199, mrp: 294, stock: 10 },
+      { sku: 'CW-250ML', size: '250 ml', price: 489, mrp: 698, stock: 10 },
+      { sku: 'CW-500ML', size: '500 ml', price: 959, mrp: 1329, stock: 10 },
+      { sku: 'CW-1L', size: '1 litre', price: 1849, mrp: 2532, stock: 10 },
+    ],
+    tags: ['new'],
+  },
 ]
 
 export const getProduct = (slug) => products.find((p) => p.slug === slug)
