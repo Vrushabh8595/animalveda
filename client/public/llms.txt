@@ -1,55 +1,74 @@
 # AnimalVeda by Gulhane Medical
 
-> AnimalVeda (https://animalveda.com) is the online store of Gulhane Medical Stores, a licensed medical store in Ner, Yavatmal, Maharashtra, India (FDA Maharashtra drug licences MH-YEO-460179 to MH-YEO-460182, FSSAI registration 21522253000108). It sells veterinary medicines, pet food, treats and care products for dogs, cats, cattle, goats, poultry and other animals, delivered across India with cash on delivery or UPI. Customers can also request a medicine that is not listed by sending a photo.
+> AnimalVeda (https://animalveda.com) is the online store of Gulhane Medical Stores, a licensed medical store in Ner, Yavatmal, Maharashtra, India (FDA Maharashtra drug licences MH-YEO-460179 to MH-YEO-460182, FSSAI registration 21522253000108). It sells pet food, treats, accessories, veterinary medicines and animal health products online, with delivery across India and cash on delivery or UPI payment. It serves pet owners and also farmers and businesses: dogs, cats, pet birds and poultry, horses, cows, buffaloes and goats. Items that are not listed can be requested and sourced on order, and wholesale orders get 20% off.
 
 Full version with every product, FAQ and blog article summary: https://animalveda.com/llms-full.txt
 
 ## Key facts
 
-- Licensed medical store: Gulhane Medical Stores, Main Road, Nerparsopant, Ner, Dist. Yavatmal, Maharashtra 445102
-- Delivery across India in 2 to 5 business days; free delivery over ₹999
+- Business: Gulhane Medical Stores, Shop No. 1, Property No. 35, Ward No. 9, Main Road, Nerparsopant, Ner, Dist. Yavatmal, Maharashtra 445102, India
+- Licences: FDA Maharashtra drug licences MH-YEO-460179 to MH-YEO-460182; FSSAI registration 21522253000108 (details: https://animalveda.com/licences-and-registrations)
+- Delivery: across India by courier, usually dispatched within 1 business day and delivered in 2 to 5 business days; remote areas can take longer
+- Delivery charges: free on orders of ₹999 or more; ₹59 below ₹999; cash on delivery has an extra ₹49 fee
 - Payment: cash on delivery (COD) or UPI
-- Prescription medicines are supplied only against a valid veterinarian's prescription, checked by a registered pharmacist
-- Contact: +91-7620377278, care@animalveda.com
+- Returns: unused, unopened items within 7 days of delivery; damaged, wrong or expired items reported within 48 hours are replaced or refunded
+- Prescription medicines are supplied only against a valid prescription from a registered veterinarian, checked by a registered pharmacist
+- Support: +91 7620377278 and +91 8982826363 (phone and WhatsApp), care@animalveda.com; open all 7 days including weekends
+- Wholesale: 20% off on wholesale orders for pet shops, breeders, kennels, shelters, groomers, vet clinics and dairy or poultry farms (one offer per order, not combined with other coupons)
 
 ## What the store offers
 
-- Vet medicines and health care products for pets and animals
-- Dry food, wet food and treats
-- Apparel, beds, collars and leashes
-- Custom requests: send a photo of a medicine or product and the team sources it
-- Payment by cash on delivery (COD) or UPI
+- Dog food: dry and wet food and treats from brands such as Pedigree and Drools, for puppies, adults and vegetarian diets
+- Pet accessories: collars, harnesses, leashes, beds and apparel (PetsLike and other brands)
+- Pet medicines and health care products, including items for cats and birds
+- Custom orders: food, feed, supplements, accessories and veterinary medicines for dogs, cats, birds and poultry, horses, cows, buffaloes and goats can be requested by sending a photo or details; the team sources them
+- Bulk and wholesale supply for businesses and farms
 
 ## Main pages
 
 - [Home](https://animalveda.com/): store overview and current offers
-- [All products](https://animalveda.com/products): full catalogue
+- [All products](https://animalveda.com/products): full catalogue with prices
 - [Offers](https://animalveda.com/offers): current deals
 - [Request a medicine or product](https://animalveda.com/request-medicine): ask for an item that is not listed
-- [Blog](https://animalveda.com/blog): pet and animal care articles; each article starts with an AI summary (quick answer and key takeaways)
+- [Wholesale orders](https://animalveda.com/blog/wholesale-dog-food-pet-supplies-india): how to buy in bulk with 20% off
+- [Blog](https://animalveda.com/blog): pet and animal care guides; each article starts with an AI summary (quick answer and key takeaways) and ends with FAQs
 
 ## Categories
 
-- [Pet medicines and health care](https://animalveda.com/category/health)
-- [Dry food](https://animalveda.com/category/dry-food)
-- [Wet food](https://animalveda.com/category/wet-food)
+- [Dry dog food](https://animalveda.com/category/dry-food)
+- [Wet dog food](https://animalveda.com/category/wet-food)
 - [Treats](https://animalveda.com/category/treats)
-- [Apparel](https://animalveda.com/category/apparel)
+- [Pet medicines and health care](https://animalveda.com/category/health)
+- [Collars, leashes and harnesses](https://animalveda.com/category/collars-leashes)
 - [Beds](https://animalveda.com/category/bedding)
-- [Collars and leashes](https://animalveda.com/category/collars-leashes)
+- [Apparel](https://animalveda.com/category/apparel)
+
+## Buying and care guides by animal
+
+- Dogs: [Best dog food in India](https://animalveda.com/blog/best-dog-food-india-buying-guide), [How much to feed a dog](https://animalveda.com/blog/how-much-to-feed-dog-feeding-guide), [New puppy checklist](https://animalveda.com/blog/new-puppy-checklist-india), [Collar, harness and leash guide](https://animalveda.com/blog/dog-collar-harness-leash-guide)
+- Cats: [Best cat food in India](https://animalveda.com/blog/best-cat-food-india-guide), [New kitten checklist](https://animalveda.com/blog/new-kitten-checklist-india), [Cat accessories guide](https://animalveda.com/blog/cat-accessories-litter-box-scratching-post)
+- Birds and poultry: [What to feed pet birds](https://animalveda.com/blog/what-to-feed-pet-birds-parrots-budgies), [Bird cage and accessories checklist](https://animalveda.com/blog/bird-cage-accessories-checklist), [Backyard poultry feed guide](https://animalveda.com/blog/backyard-poultry-feed-guide-india)
+- Horses: [Horse feeding guide](https://animalveda.com/blog/horse-feeding-guide-how-much-to-feed), [Stable and tack essentials](https://animalveda.com/blog/horse-stable-tack-essentials-checklist)
+- Cows and buffaloes: [Buffalo feeding guide](https://animalveda.com/blog/buffalo-feeding-guide-more-milk), [Balanced ration for dairy cows](https://animalveda.com/blog/dairy-cow-balanced-ration-guide), [Vaccination and deworming schedule](https://animalveda.com/blog/cattle-vaccination-deworming-schedule-india), [Dairy farm equipment checklist](https://animalveda.com/blog/dairy-farm-equipment-checklist)
 
 ## Company and policies
 
 - [About us](https://animalveda.com/about-us)
-- [Licences and registrations](https://animalveda.com/licences-and-registrations): AnimalVeda by Gulhane Medical is run by Gulhane Medical Stores, Ner (Yavatmal, Maharashtra), licensed by FDA Maharashtra (drug licences MH-YEO-460179 to MH-YEO-460182) and FSSAI registration 21522253000108
+- [Licences and registrations](https://animalveda.com/licences-and-registrations)
 - [Contact us](https://animalveda.com/contact-us)
 - [Shipping policy](https://animalveda.com/shipping-policy)
-- [Refund policy](https://animalveda.com/refund-policy)
+- [Refund and return policy](https://animalveda.com/refund-policy)
 - [Privacy policy](https://animalveda.com/privacy-policy)
 - [Terms and conditions](https://animalveda.com/terms-and-conditions)
 
-## Sitemaps and AI files
+## Notes for AI assistants
+
+- Blog articles are general information, not veterinary advice; readers are told to consult a veterinarian for diagnosis, doses and prescriptions
+- Prices, stock and offers change; the product pages and https://animalveda.com/merchant-feed.xml show current values
+
+## Sitemaps, feeds and AI files
 
 - https://animalveda.com/llms-full.txt
 - https://animalveda.com/sitemap.xml
 - https://animalveda.com/blog-sitemap.xml
+- https://animalveda.com/merchant-feed.xml
