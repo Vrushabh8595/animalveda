@@ -18,7 +18,12 @@ export default function BlogList() {
   useEffect(() => {
     const el = catRef.current
     if (!el) return
-    const update = () => setCatEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
+    // Only update state when an arrow actually appears or disappears (avoids a render loop)
+    const update = () => {
+      const left = el.scrollLeft > 4
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+      setCatEdge((prev) => (prev.left === left && prev.right === right ? prev : { left, right }))
+    }
     const onWheel = (e) => {
       if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       const atStart = el.scrollLeft <= 0 && e.deltaY < 0
