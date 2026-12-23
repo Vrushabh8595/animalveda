@@ -115,8 +115,6 @@ export default function Header() {
                 <b className="rounded-md bg-brand-500 text-white px-2 py-0.5 tracking-wide">{BULK_PHONE}</b>
               </a>
               <a href={BULK_WA} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp us for bulk orders" className="grid place-items-center w-6 h-6 rounded-full bg-[#1f9d55] text-white hover:bg-[#188046]"><MessageCircle size={13} /></a>
-              <span className="hidden lg:inline text-white/50">·</span>
-              <a href={`tel:+91${PHONES[1]}`} className="hidden lg:inline font-semibold hover:text-brand-300">{PHONES[1]}</a>
             </span>
           </div>
         </div>
