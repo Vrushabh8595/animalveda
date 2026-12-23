@@ -8,6 +8,7 @@ const PHONES = ['7620377278', '8982826363']
 const CAT_EMOJI = { 'dry-food': '🦴', 'wet-food': '🍲', treats: '🍪', 'collars-leashes': '🦮', health: '💊', apparel: '🧥', bedding: '🛏️' }
 
 const COLS = [
+  { h: 'Farms & wholesale', links: [['Farm supplies', '/farm-supplies'], ['Dairy farms', '/dairy-farm-supplies'], ['Poultry farms', '/poultry-farm-supplies'], ['Goat & sheep farms', '/goat-farm-supplies'], ['Horse care', '/horse-care-supplies'], ['Vet clinics & agri-vet shops', '/wholesale-veterinary-medicines']] },
   { h: 'Quick links', links: [['All products', '/products'], ['Today’s offers', '/offers'], ['Request a medicine', '/request-medicine'], ['Under ₹300', '/products?sort=price-asc'], ['My orders', '/account'], ['Wishlist', '/wishlist']] },
   { h: 'Help', links: [['Track order', '/account'], ['Shipping policy', '/shipping-policy'], ['Refund & returns', '/refund-policy'], ['Contact us', '/contact-us']] },
   { h: 'Company', links: [['About AnimalVeda', '/about-us'], ['Pet care blog', '/blog'], ['Licences & registrations', '/licences-and-registrations'], ['Privacy policy', '/privacy-policy'], ['Terms & conditions', '/terms-and-conditions']] },
@@ -44,7 +45,7 @@ export default function Footer() {
         </div>
 
         {/* Main grid */}
-        <div className="py-12 grid gap-10 grid-cols-2 md:grid-cols-4 lg:grid-cols-[1.4fr_1.1fr_1fr_.8fr_1fr_1.3fr]">
+        <div className="py-12 grid gap-10 grid-cols-2 md:grid-cols-4 lg:grid-cols-[1.3fr_1fr_1.1fr_1fr_.8fr_1fr_1.2fr]">
           <div className="col-span-2 md:col-span-4 lg:col-span-1">
             <Logo light className="h-10" />
             <p className="text-sm text-white/60 max-w-sm mt-4 leading-relaxed">
