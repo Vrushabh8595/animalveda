@@ -68,6 +68,23 @@ export default function Home() {
         <OffersStrip />
       </section>
 
+      {/* ---------- Bulk & wholesale orders: highlighted number ---------- */}
+      <section className="container-x pt-10" aria-label="Bulk and wholesale orders">
+        <div className="relative overflow-hidden rounded-[1.6rem] bg-pine-800 text-white p-5 sm:p-8 flex flex-col md:flex-row md:items-center gap-5">
+          <span className="grid place-items-center w-14 h-14 rounded-2xl bg-brand-500 shrink-0 text-2xl" aria-hidden="true">📦</span>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-brand-300">Bulk &amp; wholesale orders</p>
+            <h2 className="mt-1 text-2xl sm:text-3xl text-white leading-tight">Buying in bulk? Call <a href="tel:+917620377278" className="text-brand-300 underline decoration-2 underline-offset-4 whitespace-nowrap">7620377278</a> for the maximum discount</h2>
+            <p className="mt-2 text-white/75 text-sm sm:text-base">Farms, vet clinics, agri-vet and pet shops get 20% off and our best bulk prices. Send your list on WhatsApp for a quick quote, delivered across India.</p>
+          </div>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <a href="tel:+917620377278" className="inline-flex items-center gap-2 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-sm px-5 py-3 transition">📞 Call 7620377278</a>
+            <a href={`https://wa.me/917620377278?text=${encodeURIComponent('Hi AnimalVeda, I want to place a bulk order: ')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#1f9d55] hover:bg-[#188046] text-white font-extrabold text-sm px-5 py-3 transition">WhatsApp</a>
+            <Link to="/wholesale-veterinary-medicines" className="inline-flex items-center gap-1.5 rounded-full bg-white/10 ring-1 ring-white/30 hover:bg-white/20 font-bold text-sm px-5 py-3 transition">Wholesale details <ArrowRight size={15} /></Link>
+          </div>
+        </div>
+      </section>
+
       {/* ---------- Request a product ---------- */}
       <section className="container-x pt-6 sm:pt-8">
         <Link to="/request-medicine" className="group relative flex items-center gap-4 sm:gap-6 overflow-hidden rounded-[1.6rem] bg-pine-800 text-white p-4 sm:p-7 active:scale-[.99] transition">
