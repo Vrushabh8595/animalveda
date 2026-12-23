@@ -2,6 +2,7 @@
 // (scripts/prerender-seo.mjs writes a static <head> per route for crawlers).
 // Keep this file free of JSX and "@/" aliases so Node can import it directly.
 import { products, categories } from '../data/products.js'
+import { FARM_PAGES } from '../data/farmPages.js'
 
 export const SITE_URL = 'https://animalveda.com'
 export const SITE_NAME = 'AnimalVeda'
@@ -133,6 +134,25 @@ export function seoFor(pathname) {
     }
   }
 
+  const farm = FARM_PAGES.find((x) => x.path === path)
+  if (farm) {
+    const parent = farm.path === '/farm-supplies' ? [] : [['Farm supplies', '/farm-supplies']]
+    return {
+      title: withBrand(farm.title), description: clip(farm.desc), canonical: abs(path), image: farm.image, type: 'website',
+      jsonLd: [
+        storeLd,
+        {
+          '@context': 'https://schema.org', '@type': 'Service', name: farm.h1, url: abs(path), description: farm.intro,
+          serviceType: farm.b2b ? 'Wholesale veterinary medicine supply' : 'Veterinary medicines and livestock farm supplies',
+          provider: { '@id': `${SITE_URL}/#store` }, areaServed: { '@type': 'Country', name: 'India' },
+          audience: { '@type': 'BusinessAudience', audienceType: farm.nav },
+        },
+        { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: farm.faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+        crumbs([['Home', '/'], ...parent, [farm.nav, path]]),
+      ],
+    }
+  }
+
   const s = STATIC_PAGES[path]
   if (s) return {
     title: path === '/' ? s.title : withBrand(s.title), description: clip(s.desc), canonical: abs(path), image: DEFAULT_IMAGE, type: 'website',
@@ -147,6 +167,7 @@ export function seoFor(pathname) {
 export function indexablePaths() {
   return [
     ...Object.keys(STATIC_PAGES),
+    ...FARM_PAGES.map((p) => p.path),
     ...categories.map((c) => `/category/${c.slug}`),
     ...products.map((p) => `/product/${p.slug}`),
   ]
