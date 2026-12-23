@@ -11,7 +11,7 @@ const SLIDES = [
   },
   {
     eyebrow: 'Cows, buffaloes & goats', title: ['Healthy herd,', 'more', 'milk.'], sub: 'Vet medicines, mineral mixture, feed and farm supplies for dairy animals.',
-    cta: 'Request farm products', to: '/request-medicine', price: 'Farms get 20% off wholesale', sticker: ['Wholesale', '20% OFF', 'for farms'],
+    cta: 'Shop farm supplies', to: '/dairy-farm-supplies', price: 'Farms get 20% off wholesale', sticker: ['Wholesale', '20% OFF', 'for farms'],
     theme: { bg: 'bg-gradient-to-br from-[#f4ead6] via-[#f8f1e4] to-[#e6f0dc]', text: 'text-ink-900', sub: 'text-ink-700', hi: 'text-pine-600', arch: 'bg-pine-800', ring: 'border-pine-400/40', chip: 'bg-white text-pine-800 ring-ink-200', sticker: 'bg-brand-500 text-white', blob: 'bg-[#e8dcc0]' },
     img: 'https://images.unsplash.com/photo-1788783305171-1e71dd9a4d8a?auto=format&fit=crop&w=1000&h=740&q=72',
     imgAlt: 'Brown Indian cow grazing in green grass with an egret',
