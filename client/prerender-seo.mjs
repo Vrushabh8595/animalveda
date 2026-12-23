@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { seoFor, indexablePaths, SITE_URL, STORE_FAQS } from './src/lib/seo.js'
 import { products, categories } from './src/data/products.js'
+import { FARM_PAGES } from './src/data/farmPages.js'
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist')
 const template = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -25,13 +26,24 @@ const HERO_PRELOAD = `<link rel="preload" as="image" href="${esc(HERO_IMG)}" ima
 // empty page.
 const fromPrice = (p) => (p.variants && p.variants[0] && p.variants[0].price ? `From Rs. ${p.variants[0].price}` : '')
 const productLi = (p) => `<li><a href="/product/${esc(p.slug)}">${esc(p.name)}</a>${p.short ? `: ${esc(p.short)}` : ''} ${esc(fromPrice(p))}</li>`
-const siteNav = `<nav><a href="/">Home</a> | <a href="/products">All products</a> | ${categories.map((c) => `<a href="/category/${esc(c.slug)}">${esc(c.name)}</a>`).join(' | ')} | <a href="/blog">Blog</a> | <a href="/request-medicine">Request a medicine</a> | <a href="/contact-us">Contact us</a></nav>`
+const siteNav = `<nav><a href="/">Home</a> | <a href="/products">All products</a> | ${categories.map((c) => `<a href="/category/${esc(c.slug)}">${esc(c.name)}</a>`).join(' | ')} | <a href="/farm-supplies">Farm supplies</a> | <a href="/wholesale-veterinary-medicines">Wholesale for clinics and shops</a> | <a href="/blog">Blog</a> | <a href="/request-medicine">Request a medicine</a> | <a href="/contact-us">Contact us</a></nav>`
 
 function staticBody(path, s) {
   const product = path.startsWith('/product/') ? products.find((p) => `/product/${p.slug}` === path) : null
   const category = path.startsWith('/category/') ? categories.find((c) => `/category/${c.slug}` === path) : null
+  const farm = FARM_PAGES.find((x) => x.path === path)
   let main
-  if (product) {
+  if (farm) {
+    main = [
+      `<h1>${esc(farm.h1)}</h1><p>${esc(farm.intro)}</p>`,
+      `<ul>${farm.highlights.map(([h, t]) => `<li><strong>${esc(h)}</strong>: ${esc(t)}</li>`).join('')}</ul>`,
+      ...farm.sections.map((sec) => `<h2>${esc(sec.h)}</h2>` + (sec.items ? `<ul>${sec.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '') + (sec.steps ? `<ol>${sec.steps.map(([h, t]) => `<li><strong>${esc(h)}</strong>: ${esc(t)}</li>`).join('')}</ol>` : '')),
+      `<h2>Helpful guides and links</h2><ul>${farm.links.map(([l, to]) => `<li><a href="${esc(to)}">${esc(l)}</a></li>`).join('')}</ul>`,
+      `<h2>Frequently asked questions</h2>${farm.faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`,
+      '<p>Get a quote: WhatsApp or call +91 7620377278 or +91 8982826363, or email care@animalveda.com. 20% off on wholesale orders, delivery across India.</p>',
+      `<p>Also see: ${FARM_PAGES.filter((x) => x !== farm).map((x) => `<a href="${x.path}">${esc(x.nav)}</a>`).join(' | ')}</p>`,
+    ].join('')
+  } else if (product) {
     main = [
       `<h1>${esc(product.name)}</h1>`,
       `<p>${product.brand ? `Brand: ${esc(product.brand)}. ` : ''}${esc(fromPrice(product))}</p>`,
@@ -85,7 +97,7 @@ for (const p of paths) {
 }
 
 const today = new Date().toISOString().slice(0, 10)
-const prio = (p) => (p === '/' ? '1.0' : p.startsWith('/category/') ? '0.9' : p.startsWith('/product/') ? '0.8' : '0.5')
+const prio = (p) => (p === '/' ? '1.0' : p.startsWith('/category/') ? '0.9' : p.startsWith('/product/') || FARM_PAGES.some((f) => f.path === p) ? '0.8' : '0.5')
 writeFileSync(join(dist, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   paths.map((p) => `  <url><loc>${SITE_URL}${p === '/' ? '/' : p}</loc><lastmod>${today}</lastmod><priority>${prio(p)}</priority></url>`).join('\n') +
