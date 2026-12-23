@@ -7,6 +7,7 @@ export const SITE_URL = 'https://animalveda.com'
 export const SITE_NAME = 'AnimalVeda'
 export const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`
 const PHONE = '+91-7620377278'
+const PHONE2 = '+91-8982826363'
 
 export const CATEGORY_META = {
   'dry-food': { title: 'Dry Dog Food Online: Drools, Pedigree & More', h1: 'Dry Dog Food', desc: 'Buy dry dog food online at the best prices: Drools, Pedigree and vet-approved kibble for puppies, adults and seniors. Free delivery over ₹999, COD available.' },
@@ -39,17 +40,28 @@ const abs = (p) => SITE_URL + (p === '/' ? '' : p)
 const clip = (s, n = 158) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
 const withBrand = (t) => (t.includes(SITE_NAME) ? t : `${t} | ${SITE_NAME}`)
 
+// Return and shipping terms (keep in sync with /refund-policy and /shipping-policy)
+const RETURN_POLICY = {
+  '@type': 'MerchantReturnPolicy', applicableCountry: 'IN', returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+  merchantReturnDays: 7, returnMethod: 'https://schema.org/ReturnByMail', url: `${SITE_URL}/refund-policy`,
+}
+const shippingFor = (price) => ({
+  '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: price >= 999 ? 0 : 59, currency: 'INR' },
+  shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+  deliveryTime: { '@type': 'ShippingDeliveryTime', handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' }, transitTime: { '@type': 'QuantitativeValue', minValue: 2, maxValue: 5, unitCode: 'DAY' } },
+})
+
 const orgLd = {
   '@context': 'https://schema.org', '@type': 'Organization', name: SITE_NAME, alternateName: 'AnimalVeda by Gulhane Medical', legalName: 'Gulhane Medical Stores', url: SITE_URL,
-  logo: `${SITE_URL}/favicon.svg`, contactPoint: { '@type': 'ContactPoint', telephone: PHONE, contactType: 'customer service', areaServed: 'IN' },
+  logo: `${SITE_URL}/apple-touch-icon.png`, contactPoint: [PHONE, PHONE2].map((telephone) => ({ '@type': 'ContactPoint', telephone, email: 'care@animalveda.com', contactType: 'customer service', areaServed: 'IN', availableLanguage: ['en', 'hi', 'mr'] })),
 }
 // Local business details (GEO): the licensed store behind AnimalVeda
 const ADDRESS = { '@type': 'PostalAddress', streetAddress: 'Shop No. 1, Property No. 35, Ward No. 9, Main Road, Nerparsopant', addressLocality: 'Ner', addressRegion: 'Maharashtra', postalCode: '445102', addressCountry: 'IN' }
 const storeLd = {
   '@context': 'https://schema.org', '@type': ['Pharmacy', 'PetStore'], '@id': `${SITE_URL}/#store`,
-  name: 'AnimalVeda by Gulhane Medical', legalName: 'Gulhane Medical Stores', url: SITE_URL, image: DEFAULT_IMAGE, logo: `${SITE_URL}/favicon.svg`,
+  name: 'AnimalVeda by Gulhane Medical', legalName: 'Gulhane Medical Stores', url: SITE_URL, image: DEFAULT_IMAGE, logo: `${SITE_URL}/apple-touch-icon.png`,
   telephone: PHONE, email: 'care@animalveda.com', address: ADDRESS, areaServed: { '@type': 'Country', name: 'India' }, priceRange: '₹₹',
-  paymentAccepted: 'Cash on delivery, UPI', currenciesAccepted: 'INR',
+  paymentAccepted: 'Cash on delivery, UPI', currenciesAccepted: 'INR', hasMerchantReturnPolicy: RETURN_POLICY,
   description: 'Licensed medical store (FDA Maharashtra drug licences MH-YEO-460179 to MH-YEO-460182, FSSAI 21522253000108) selling veterinary medicines, pet food and animal care products online across India.',
   hasCredential: [
     { '@type': 'EducationalOccupationalCredential', credentialCategory: 'Drug licence', name: 'Retail and wholesale drug licences MH-YEO-460179, MH-YEO-460180, MH-YEO-460181, MH-YEO-460182', recognizedBy: { '@type': 'GovernmentOrganization', name: 'Food and Drugs Administration, Maharashtra' } },
@@ -63,7 +75,8 @@ export const STORE_FAQS = [
   ['Can I pay cash on delivery?', 'Yes. You can pay by cash on delivery (COD) or UPI.'],
   ['What if the medicine I need is not listed?', 'Send a photo of the medicine or its prescription on the Request a medicine page and our team will source it for you.'],
   ['Do I need a prescription?', 'Prescription medicines (Schedule H and H1) are supplied only against a valid prescription from a registered veterinarian, checked by our registered pharmacist.'],
-  ['Which animals do you have products for?', 'Dogs, cats, cattle, buffaloes, goats, poultry and other farm animals: medicines, supplements, food, treats and care products.'],
+  ['Which animals do you have products for?', 'Dogs, cats, pet birds and poultry, horses, cows, buffaloes and goats: medicines, supplements, food, treats, feed and accessories. Items that are not listed can be requested and we source them for you.'],
+  ['Do you sell wholesale or in bulk?', 'Yes. Pet shops, breeders, kennels, shelters, clinics and dairy or poultry farms get 20% off on wholesale orders. WhatsApp or call +91 7620377278 or +91 8982826363, or email care@animalveda.com with your list.'],
 ]
 const storeFaqLd = {
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -111,6 +124,7 @@ export function seoFor(pathname) {
             offers: p.variants.map((x) => ({
               '@type': 'Offer', sku: x.sku, price: x.price, priceCurrency: 'INR', url: abs(path),
               availability: x.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', itemCondition: 'https://schema.org/NewCondition',
+              shippingDetails: shippingFor(x.price), hasMerchantReturnPolicy: RETURN_POLICY, seller: { '@id': `${SITE_URL}/#store` },
             })),
           },
           crumbs([['Home', '/'], ...(c ? [[c.name, `/category/${c.slug}`]] : []), [p.name, path]]),
