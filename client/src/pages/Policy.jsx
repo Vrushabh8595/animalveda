@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 // Lines starting with "- " become bullet points.
 const UPDATED = '29 November 2026'
 const EMAIL = 'care@animalveda.com'
-const PHONES = '+91 7620377278 / +91 8982826363'
+const PHONES = '+91 7620377278'
 
 const content = {
   'privacy-policy': {
