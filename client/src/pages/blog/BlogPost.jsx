@@ -121,7 +121,7 @@ export default function BlogPost() {
             <h2 id="faq-title" className="text-2xl sm:text-3xl">Frequently asked questions</h2>
             <div className="mt-4 divide-y divide-ink-100 rounded-2xl ring-1 ring-ink-100 bg-white">
               {faqs.map((f, i) => (
-                <details key={f.q} className="group p-4 sm:p-5" open={i === 0}>
+                <details key={f.q} name="post-faq" className="group p-4 sm:p-5" open={i === 0} onToggle={(e) => { const d = e.currentTarget; if (d.open) d.parentElement.querySelectorAll('details[open]').forEach((x) => { if (x !== d) x.open = false }) }}>
                   <summary className="flex items-start justify-between gap-3 cursor-pointer list-none font-bold text-ink-900">
                     <h3 className="text-base">{f.q}</h3>
                     <ChevronDown size={18} className="shrink-0 mt-0.5 text-ink-500 transition group-open:rotate-180" />
