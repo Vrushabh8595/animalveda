@@ -86,6 +86,10 @@
   ],
   "rewrites": [
     {
+      "source": "/merchant-feed.xml",
+      "destination": "/api/merchant-feed"
+    },
+    {
       "source": "/blog-sitemap.xml",
       "destination": "/api/blog-sitemap"
     },
