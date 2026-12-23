@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Clock } from 'lucide-react'
+import { Clock, ArrowRight } from 'lucide-react'
 import { blogDate } from '@/lib/blog'
 
 export default function PostCard({ p, big = false }) {
@@ -14,10 +14,16 @@ export default function PostCard({ p, big = false }) {
           <Link to={`/blog/${p.slug}`} className="hover:text-brand-700">{p.title}</Link>
         </h2>
         {p.excerpt && <p className={`mt-2 text-ink-700 text-sm leading-relaxed ${big ? 'sm:text-base line-clamp-4' : 'line-clamp-3'}`}>{p.excerpt}</p>}
-        <p className="mt-auto pt-4 text-xs text-ink-500 flex flex-wrap items-center gap-x-2 gap-y-1">
-          {p.publishedAt && <><time dateTime={p.publishedAt}>{blogDate(p.publishedAt)}</time><span aria-hidden="true">·</span></>}
-          <span className="inline-flex items-center gap-1"><Clock size={12} /> {p.readMinutes} min read</span>
-        </p>
+        <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-ink-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {p.publishedAt && <><time dateTime={p.publishedAt}>{blogDate(p.publishedAt)}</time><span aria-hidden="true">·</span></>}
+            <span className="inline-flex items-center gap-1"><Clock size={12} /> {p.readMinutes} min read</span>
+          </p>
+          <Link to={`/blog/${p.slug}`} aria-label={`Read article: ${p.title}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 hover:bg-brand-600 active:bg-brand-700 text-white text-sm font-bold px-4 py-2 min-h-[40px] transition">
+            Read article <ArrowRight size={15} />
+          </Link>
+        </div>
       </div>
     </article>
   )
