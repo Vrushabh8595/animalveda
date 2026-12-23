@@ -40,7 +40,7 @@ function staticBody(path, s) {
       ...farm.sections.map((sec) => `<h2>${esc(sec.h)}</h2>` + (sec.items ? `<ul>${sec.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '') + (sec.steps ? `<ol>${sec.steps.map(([h, t]) => `<li><strong>${esc(h)}</strong>: ${esc(t)}</li>`).join('')}</ol>` : '')),
       `<h2>Helpful guides and links</h2><ul>${farm.links.map(([l, to]) => `<li><a href="${esc(to)}">${esc(l)}</a></li>`).join('')}</ul>`,
       `<h2>Frequently asked questions</h2>${farm.faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`,
-      '<p>Get a quote: WhatsApp or call +91 7620377278 or +91 8982826363, or email care@animalveda.com. 20% off on wholesale orders, delivery across India.</p>',
+      '<p>Get a quote: WhatsApp or call +91 7620377278, or email care@animalveda.com. 20% off on wholesale orders, delivery across India.</p>',
       `<p>Also see: ${FARM_PAGES.filter((x) => x !== farm).map((x) => `<a href="${x.path}">${esc(x.nav)}</a>`).join(' | ')}</p>`,
     ].join('')
   } else if (product) {
