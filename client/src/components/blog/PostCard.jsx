@@ -19,9 +19,9 @@ export default function PostCard({ p, big = false }) {
             {p.publishedAt && <><time dateTime={p.publishedAt}>{blogDate(p.publishedAt)}</time><span aria-hidden="true">·</span></>}
             <span className="inline-flex items-center gap-1"><Clock size={12} /> {p.readMinutes} min read</span>
           </p>
-          <Link to={`/blog/${p.slug}`} aria-label={`Read article: ${p.title}`}
+          <Link to={`/blog/${p.slug}`} aria-label={`Read more: ${p.title}`}
             className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 hover:bg-brand-600 active:bg-brand-700 text-white text-sm font-bold px-4 py-2 min-h-[40px] transition">
-            Read article <ArrowRight size={15} />
+            Read more <ArrowRight size={15} />
           </Link>
         </div>
       </div>
