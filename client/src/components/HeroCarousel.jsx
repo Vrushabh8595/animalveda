@@ -33,7 +33,7 @@ const SLIDES = [
     eyebrow: 'Birds, poultry & horses', title: ['Every animal,', 'well', 'cared for.'], sub: 'Food, supplements and medicines for parrots, poultry, horses and more.',
     cta: 'Request any product', to: '/request-medicine', price: 'Not listed? We source it', sticker: ['Birds', 'HORSES', '& more'],
     theme: { bg: 'bg-pine-800', text: 'text-white', sub: 'text-white/75', hi: 'text-brand-400', arch: 'bg-brand-400', ring: 'border-white/25', chip: 'bg-white/10 text-white ring-white/20', sticker: 'bg-brand-400 text-ink-900', blob: 'bg-pine-600' },
-    img: 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&crop=faces,center&w=1000&q=72',
+    img: 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&crop=top&w=1000&h=740&q=72',
     imgAlt: 'Green parrot perched on a twig',
   },
   {
