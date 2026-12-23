@@ -13,6 +13,7 @@ import { OFFERS } from '@/lib/format'
 const CAT_EMOJI = {
   'dry-food': '🦴', 'wet-food': '🍲', treats: '🍪',
   'collars-leashes': '🦮', health: '💊', apparel: '🧥', bedding: '🛏️',
+  'livestock-medicines': '💉', 'feed-supplements': '🐄',
 }
 const CAT_TINT = ['bg-brand-50', 'bg-pine-50', 'bg-sand-100', 'bg-brand-50', 'bg-pine-50', 'bg-sand-100', 'bg-brand-50']
 
@@ -50,7 +51,7 @@ export default function Home() {
       {/* ---------- Category circles overlapping the banner ---------- */}
       <section className="container-x">
         <div className="relative mt-5 sm:mt-6 bg-white rounded-[1.75rem] ring-1 ring-ink-100 shadow-[0_18px_40px_-28px_rgba(26,26,23,.4)] px-4 sm:px-6 pt-5 pb-5">
-          <div className="flex gap-4 sm:gap-6 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-7">
+          <div className="flex gap-4 sm:gap-6 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-9">
             {categories.map((c, i) => (
               <Link key={c.slug} to={`/category/${c.slug}`} className="group flex flex-col items-center gap-2 shrink-0 w-[76px] sm:w-auto">
                 <span className={`w-[68px] h-[68px] sm:w-[72px] sm:h-[72px] rounded-full grid place-items-center text-3xl ${CAT_TINT[i % CAT_TINT.length]} ring-1 ring-ink-100 group-hover:ring-brand-300 group-hover:-translate-y-1 transition shadow-sm`}>
