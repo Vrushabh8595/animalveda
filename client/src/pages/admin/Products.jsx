@@ -79,6 +79,8 @@ export default function AdminProducts() {
   const [cat, setCat] = useState('')
   const [sort, setSort] = useState('newest')
   const [savedId, setSavedId] = useState(null)
+  const [onlyNoCost, setOnlyNoCost] = useState(false)
+  const noCostIds = useMemo(() => new Set(noCost.map((p) => p._id)), [noCost])
   const groupCount = useMemo(() => {
     const c = { all: products.length, food: 0, medicine: 0, accessories: 0 }
     products.forEach((p) => { c[groupOf(p.category)] += 1 })
@@ -87,6 +89,7 @@ export default function AdminProducts() {
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     const list = products.filter((p) => {
+      if (onlyNoCost && !noCostIds.has(p._id)) return false
       if (cat && p.category !== cat) return false
       if (group !== 'all' && groupOf(p.category) !== group) return false
       if (!words.length) return true
@@ -103,7 +106,7 @@ export default function AdminProducts() {
       stockLow: (a, b) => totalStock(a) - totalStock(b),
     }[sort]
     return [...list].sort(by)
-  }, [products, q, group, cat, sort])
+  }, [products, q, group, cat, sort, onlyNoCost, noCostIds])
   const groupCats = categories.filter((c) => group === 'all' || groupOf(c.slug) === group)
 
   // Price-only update: cost and weight fields are left out on purpose, so this never
@@ -160,9 +163,15 @@ export default function AdminProducts() {
       )}
 
       {noCost.length > 0 && (
-        <div className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-4 flex gap-3">
-          <Lock className="text-sky-600 shrink-0 mt-0.5" size={18} />
-          <p className="text-sm text-sky-800"><b>{noCost.length} product{noCost.length > 1 ? 's use' : ' uses'} sample or missing costs.</b> Open each one and enter your real buying price, so the Profit &amp; loss page is accurate.</p>
+        <div className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex gap-3 flex-1">
+            <Lock className="text-sky-600 shrink-0 mt-0.5" size={18} />
+            <p className="text-sm text-sky-800"><b>{noCost.length} product{noCost.length > 1 ? 's use' : ' uses'} sample or missing costs.</b> Open each one with the pencil (Edit) button and enter your real buying price, so the Profit &amp; loss page is accurate.</p>
+          </div>
+          <button type="button" onClick={() => { setOnlyNoCost((v) => !v); setQ(''); setGroup('all'); setCat('') }}
+            className="shrink-0 self-start sm:self-center px-3.5 py-2 rounded-lg text-sm font-bold bg-sky-600 text-white hover:bg-sky-700">
+            {onlyNoCost ? 'Show all products' : 'Show these ' + noCost.length + ' products'}
+          </button>
         </div>
       )}
 
@@ -192,6 +201,11 @@ export default function AdminProducts() {
               {g.label} <span className="opacity-75">({groupCount[g.id]})</span>
             </button>
           ))}
+          {onlyNoCost && (
+            <button type="button" onClick={() => setOnlyNoCost(false)} className="px-3 py-1.5 rounded-full text-sm font-semibold bg-sky-100 text-sky-800 ring-1 ring-sky-300">
+              Missing costs only <X size={13} className="inline -mt-0.5" />
+            </button>
+          )}
           <span className="ml-auto text-sm text-ink-500">Showing {shown.length} of {products.length}</span>
         </div>
         <p className="text-xs text-ink-500">Change a price or MRP in the list and press <b>Save</b> (or Enter). Products added in the last {NEW_DAYS} days are marked <b>New</b>.</p>
@@ -220,6 +234,7 @@ export default function AdminProducts() {
                         <ItemImg src={p.images?.[0]} alt={p.name} className="w-10 h-10 shrink-0" />
                         <div className="min-w-0">
                           <span className="font-semibold leading-snug">{p.name}</span>
+                          {noCostIds.has(p._id) && <span className="ml-1.5 align-middle inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">{p.costDummy ? 'Sample cost' : 'Cost missing'}</span>}
                           {isNew(p) && <span className="ml-1.5 align-middle inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-green-100 text-green-700">New</span>}
                           {p.brand && <span className="block text-xs text-ink-500">{p.brand}</span>}
                         </div>
