@@ -15,8 +15,8 @@ export const CATEGORY_META = {
   treats: { title: 'Dog Treats, Biscuits & Chews Online', h1: 'Dog Treats & Chews', desc: 'Healthy dog treats, biscuits and chews for training and rewards. Shop Pedigree Biscrok and more with fast delivery and COD.' },
   'collars-leashes': { title: 'Dog Collars, Leashes & Harnesses Online', h1: 'Collars, Leashes & Harnesses', desc: 'Durable dog collars, leashes and no-pull harnesses for every size. Shop reflective and designer styles online at AnimalVeda.' },
   health: { title: 'Pet Medicines, Supplements & Health Care Online', h1: 'Pet Medicines & Health Care', desc: 'Buy vet medicines, supplements and recovery care for dogs, cats and farm animals. Can’t find a medicine? Send a photo and we’ll source it.' },
-  'livestock-medicines': { title: 'Livestock Medicines Online: Cattle, Goat & Poultry Dewormers, Antibiotics', h1: 'Livestock Medicines', desc: 'Buy Leo Bio-Care dewormers, liver fluke medicines, antibiotics and injections for cows, buffaloes, goats, sheep and poultry. Delivery across India, bulk rates on call.' },
-  'feed-supplements': { title: 'Poultry Feed & Cattle Supplements Online: Venky’s Feed, Calcium, Liver Tonic', h1: 'Feeds & Supplements', desc: 'Buy Venky’s broiler, layer and deshi poultry feed (50 kg bags), plus calcium, liver tonics, mineral mixture and vitamins for dairy cattle, goats and poultry.' },
+  'livestock-medicines': { title: 'Livestock Medicines: Cattle & Goat Dewormers', h1: 'Livestock Medicines', desc: 'Buy Leo Bio-Care dewormers, liver fluke medicines, antibiotics and injections for cows, buffaloes, goats, sheep and poultry. Delivery across India, bulk rates on call.' },
+  'feed-supplements': { title: 'Poultry Feed & Cattle Supplements Online', h1: 'Feeds & Supplements', desc: 'Buy Venky’s broiler, layer and deshi poultry feed (50 kg bags), plus calcium, liver tonics, mineral mixture and vitamins for dairy cattle, goats and poultry.' },
   apparel: { title: 'Dog Clothes, Sweaters & Raincoats Online', h1: 'Dog Clothes & Apparel', desc: 'Warm dog sweaters, raincoats and winter wear in all sizes. Shop comfy dog apparel online with delivery across India.' },
   bedding: { title: 'Dog Beds & Bedding Online', h1: 'Dog Beds & Bedding', desc: 'Soft, washable dog beds and bedding for restful naps. Shop dog beds online at AnimalVeda with free delivery over ₹999.' },
 }
@@ -40,7 +40,16 @@ export const NOINDEX = ['/author', '/cart', '/checkout', '/wishlist', '/login', 
 
 const abs = (p) => SITE_URL + (p === '/' ? '' : p)
 const clip = (s, n = 158) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
-const withBrand = (t) => (t.includes(SITE_NAME) ? t : `${t} | ${SITE_NAME}`)
+// Google shows about 60 characters of a title, so the brand is added only when it fits.
+const withBrand = (t) => (t.includes(SITE_NAME) || t.length > 47 ? t : `${t} | ${SITE_NAME}`)
+// Short product name for titles: the part before the first comma, cut at a word near 38 characters.
+const shortName = (name) => {
+  const first = String(name || '').split(',')[0].trim()
+  const base = first.length >= 12 ? first : String(name || '')
+  if (base.length <= 38) return base
+  const cut = base.slice(0, 39)
+  return cut.slice(0, cut.lastIndexOf(' ') > 20 ? cut.lastIndexOf(' ') : 38).replace(/[\s,&:;-]+$/, '')
+}
 
 // Return and shipping terms (keep in sync with /refund-policy and /shipping-policy)
 const RETURN_POLICY = {
@@ -117,7 +126,7 @@ export function seoFor(pathname) {
       const v = p.variants.reduce((m, x) => (x.price < m.price ? x : m), p.variants[0])
       const c = categories.find((x) => x.slug === p.category)
       return {
-        title: withBrand(`${p.name}: Buy Online ${p.variants.length > 1 ? 'from' : 'at'} ₹${v.price}`), description: clip(`${p.short} ${p.brand} ${v.size} at ₹${v.price}${v.mrp > v.price ? ` (MRP ₹${v.mrp})` : ''}. COD & free delivery over ₹999.`),
+        title: withBrand(`${shortName(p.name)}: Buy Online ${p.variants.length > 1 ? 'from' : 'at'} ₹${v.price}`), description: clip(`${p.short} ${p.brand} ${v.size} at ₹${v.price}${v.mrp > v.price ? ` (MRP ₹${v.mrp})` : ''}. COD & free delivery over ₹999.`),
         canonical: abs(path), image: p.images[0], type: 'product',
         jsonLd: [
           {
