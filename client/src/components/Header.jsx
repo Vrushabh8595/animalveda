@@ -381,7 +381,7 @@ function LangSwitch() {
     <label translate="no" title="Language / भाषा" className="notranslate shrink-0 ml-auto flex items-center gap-px text-[9px] font-bold text-white/80 hover:text-white cursor-pointer">
       <Globe size={9} aria-hidden="true" />
       <select aria-label="Choose language" value={lang} onChange={(e) => setSiteLang(e.target.value)}
-        style={{ background: 'transparent', backgroundImage: 'none', color: 'inherit', padding: 0, border: 0, width: 'auto', minWidth: 0, height: 'auto', boxShadow: 'none' }}
+        style={{ background: 'transparent', backgroundImage: 'none', color: 'inherit', padding: 0, border: 0, width: 'auto', minWidth: 0, height: 'auto', boxShadow: 'none', fontSize: '9px', lineHeight: 1 }}
         className="notranslate bg-transparent text-[9px] font-bold leading-none cursor-pointer outline-none appearance-none border-0 p-0 focus-visible:ring-1 focus-visible:ring-white/60 rounded">
         {LANGS.map(([v, l]) => <option key={v} value={v} className="text-ink-900">{l}</option>)}
       </select>
