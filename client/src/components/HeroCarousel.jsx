@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronLeft, ChevronRight, PawPrint } from 'lucide-react'
 
@@ -52,6 +52,10 @@ const heroSrcSet = (url) => (/images\.unsplash\.com/.test(url) ? [400, 700, 1000
 
 export default function HeroCarousel() {
   const [slide, setSlide] = useState(0)
+  // The first slide shows without its entrance animation, so the banner is visible at once
+  // (faster first paint and a measurable Largest Contentful Paint). Later slides animate.
+  const [leftFirst, setLeftFirst] = useState(false)
+  useEffect(() => { if (slide !== 0) setLeftFirst(true) }, [slide])
   const [cycle, setCycle] = useState(0)   // bumps to restart the autoplay timer
   const [hover, setHover] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -111,7 +115,7 @@ export default function HeroCarousel() {
   const paused = hover || dragging
 
   return (
-    <section className={`relative overflow-hidden pt-3 sm:pt-5 ${paused ? 'hero-paused' : ''}`}
+    <section className={`relative overflow-hidden pt-3 sm:pt-5 ${paused ? 'hero-paused' : ''} ${leftFirst ? '' : 'hero-first'}`}
       aria-roledescription="carousel" aria-label="Featured offers"
       onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(false)}>
@@ -147,7 +151,7 @@ export default function HeroCarousel() {
                         and phone-sized on phones */}
                     <img src={s.img} srcSet={heroSrcSet(s.img)} sizes="(max-width: 640px) 46vw, 40vw" alt={s.imgAlt || `${s.cta} at AnimalVeda`} draggable="false"
                       loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} decoding={i === 0 ? 'sync' : 'async'}
-                      className="hero-img w-full h-full object-cover" />
+                      width={800} height={800} className="hero-img w-full h-full object-cover" />
                   </div>
                   {/* Sticker */}
                   <div style={{ '--r': '-10deg' }}
