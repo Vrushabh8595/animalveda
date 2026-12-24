@@ -7,6 +7,7 @@ import { useWishlist } from '@/store/wishlist'
 import { useAddToCart } from '@/lib/useAddToCart'
 import { cartFeedback } from '@/lib/feedback'
 import { useProductRating } from '@/lib/reviews'
+import { useLivePrices } from '@/lib/livePrices'
 
 /**
  * size: 'default' (grid / desktop) | 'compact' (3-up mobile grid & tight rails)
@@ -20,6 +21,7 @@ export const cdnImg = (u, w) => (isShopify(u) ? `${u}${u.includes('?') ? '&' : '
 export const cdnSrcSet = (u, widths = [320, 500, 640]) => (isShopify(u) || isOwn(u) ? widths.map((w) => `${cdnImg(u, w)} ${w}w`).join(', ') : undefined)
 
 export default function ProductCard({ product, size = 'default' }) {
+  useLivePrices((s) => s.version) // re-render when live prices arrive
   const v = product.variants[0]
   const addToCart = useAddToCart()
   const setQty = useCart((s) => s.setQty)
