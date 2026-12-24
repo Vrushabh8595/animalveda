@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Truck, ShieldCheck, Leaf, HeartHandshake, Camera, Copy, Check } from 'lucide-react'
+import { ArrowRight, Truck, ShieldCheck, Leaf, HeartHandshake, Camera, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { LogoMark } from '@/components/Logo'
 import { products, categories } from '@/data/products'
 import ProductCard from '@/components/ProductCard'
@@ -32,6 +32,8 @@ const PROMOS = [
 ]
 
 export default function Home() {
+  const catRef = useRef(null)
+  const scrollCats = (dir) => catRef.current?.scrollBy({ left: dir * Math.max(240, catRef.current.clientWidth * 0.7), behavior: 'smooth' })
   const picked = products.filter((p) => p.tags?.includes('bestseller'))
   const bestsellers = (picked.length ? picked : products).slice(0, 8)
   const under300 = products.filter((p) => p.variants[0].price <= 300).slice(0, 9)
@@ -50,17 +52,23 @@ export default function Home() {
 
       {/* ---------- Category circles overlapping the banner ---------- */}
       <section className="container-x">
-        <div className="relative mt-5 sm:mt-6 bg-white rounded-[1.75rem] ring-1 ring-ink-100 shadow-[0_18px_40px_-28px_rgba(26,26,23,.4)] px-4 sm:px-6 pt-5 pb-5">
-          <div className="flex gap-4 sm:gap-6 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-9">
+        <div className="relative mt-5 sm:mt-6 bg-white rounded-[1.75rem] ring-1 ring-ink-100 shadow-[0_18px_40px_-28px_rgba(26,26,23,.4)] px-2 sm:px-12 pt-5 pb-5">
+          <button type="button" onClick={() => scrollCats(-1)} aria-label="Scroll categories left" className="hidden sm:grid absolute left-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white ring-1 ring-ink-200 shadow place-items-center text-ink-700 hover:text-brand-600"><ChevronLeft size={18} /></button>
+          <button type="button" onClick={() => scrollCats(1)} aria-label="Scroll categories right" className="hidden sm:grid absolute right-2 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white ring-1 ring-ink-200 shadow place-items-center text-ink-700 hover:text-brand-600"><ChevronRight size={18} /></button>
+          <nav ref={catRef} aria-label="Shop by category" className="flex gap-3 sm:gap-5 overflow-x-auto no-scrollbar snap-x scroll-smooth px-2">
             {categories.map((c, i) => (
-              <Link key={c.slug} to={`/category/${c.slug}`} className="group flex flex-col items-center gap-2 shrink-0 w-[76px] sm:w-auto">
-                <span className={`w-[68px] h-[68px] sm:w-[72px] sm:h-[72px] rounded-full grid place-items-center text-3xl ${CAT_TINT[i % CAT_TINT.length]} ring-1 ring-ink-100 group-hover:ring-brand-300 group-hover:-translate-y-1 transition shadow-sm`}>
+              <Link key={c.slug} to={`/category/${c.slug}`} title={`Buy ${c.name} online`} className="group snap-start flex flex-col items-center gap-2 shrink-0 w-[84px] sm:w-[112px]">
+                <span aria-hidden="true" className={`w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-full grid place-items-center text-3xl ${CAT_TINT[i % CAT_TINT.length]} ring-1 ring-ink-100 group-hover:ring-brand-300 group-hover:-translate-y-1 transition shadow-sm`}>
                   {CAT_EMOJI[c.slug] || '🐾'}
                 </span>
                 <span className="text-[11px] sm:text-xs font-bold text-center text-ink-700 group-hover:text-brand-600 leading-tight">{c.name}</span>
               </Link>
             ))}
-          </div>
+            <Link to="/farm-supplies" title="Farm and wholesale supplies" className="group snap-start flex flex-col items-center gap-2 shrink-0 w-[84px] sm:w-[112px]">
+              <span aria-hidden="true" className="w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-full grid place-items-center text-3xl bg-brand-50 ring-1 ring-ink-100 group-hover:ring-brand-300 group-hover:-translate-y-1 transition shadow-sm">🚜</span>
+              <span className="text-[11px] sm:text-xs font-bold text-center text-ink-700 group-hover:text-brand-600 leading-tight">Farm &amp; Wholesale</span>
+            </Link>
+          </nav>
         </div>
       </section>
 
