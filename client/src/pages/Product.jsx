@@ -13,6 +13,7 @@ import { useAddToCart } from '@/lib/useAddToCart'
 import ProductReviews from '@/components/ProductReviews'
 import Stars from '@/components/Stars'
 import { useProductRating } from '@/lib/reviews'
+import { cdnImg, cdnSrcSet } from '@/components/ProductCard'
 
 export default function Product() {
   const { slug } = useParams()
@@ -63,13 +64,13 @@ export default function Product() {
         {/* Gallery */}
         <div>
           <div className="card overflow-hidden">
-            <img key={shown} ref={imgRef} src={shown} alt={`${product.name} ${variant.size || ''}, ${(product.category || '').replace(/-/g, ' ')}${product.brand ? ' by ' + product.brand : ''}, buy online in India`.replace(/ +/g, ' ')} className="w-full aspect-square object-cover animate-fade-in" />
+            <img key={shown} ref={imgRef} src={cdnImg(shown, 800)} srcSet={cdnSrcSet(shown, [500, 800, 1000, 1200])} sizes="(max-width: 768px) 100vw, 560px" decoding="async" alt={`${product.name} ${variant.size || ''}, ${(product.category || '').replace(/-/g, ' ')}${product.brand ? ' by ' + product.brand : ''}, buy online in India`.replace(/ +/g, ' ')} className="w-full aspect-square object-cover animate-fade-in" />
           </div>
           {gallery.length > 1 && <div className="flex gap-3 mt-3 overflow-x-auto no-scrollbar">
             {gallery.map((src, i) => (
               <button key={i} onClick={() => setImg(i)}
                 className={`shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 ${i === img ? 'border-brand-500' : 'border-transparent'}`}>
-                <img src={src} alt={`${product.name}${product.brand ? ' by ' + product.brand : ''}: photo ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
+                <img src={cdnImg(src, 240)} alt={`${product.name}${product.brand ? ' by ' + product.brand : ''}: photo ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
               </button>
             ))}
           </div>}
