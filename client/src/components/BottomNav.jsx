@@ -10,13 +10,13 @@ export default function BottomNav() {
   const count = useCart((s) => s.count())
   const { pathname } = useLocation()
 
-  // Exactly one tab is active: Pharmacy owns /category/health, Categories the rest
-  const pharmacy = pathname === '/category/health' || pathname.startsWith('/category/health/')
+  // Exactly one tab is active: Pharmacy owns /category/livestock-medicines, Categories the rest
+  const pharmacy = pathname === '/category/livestock-medicines' || pathname.startsWith('/category/livestock-medicines/')
   const items = [
     { to: '/', label: 'Home', Icon: Home, active: pathname === '/' },
     { to: '/products', label: 'Categories', Icon: LayoutGrid, active: !pharmacy && (['/products', '/search'].includes(pathname) || pathname.startsWith('/category/') || pathname.startsWith('/product/')) },
     { to: '/request-medicine', label: 'Request', center: true, active: pathname === '/request-medicine' },
-    { to: '/category/health', label: 'Pharmacy', Icon: BriefcaseMedical, active: pharmacy },
+    { to: '/category/livestock-medicines', label: 'Pharmacy', Icon: BriefcaseMedical, active: pharmacy },
     { to: '/cart', label: 'Cart', Icon: ShoppingCart, active: pathname === '/cart' || pathname === '/checkout', badge: count, cartTarget: true },
   ]
   const activeIdx = items.findIndex((i) => i.active)
