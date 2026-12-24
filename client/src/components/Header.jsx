@@ -246,8 +246,6 @@ export default function Header() {
                 <span className="min-w-0"><span className="block text-xs text-white/75">Bulk orders, maximum discount</span>
                   <span className="block font-extrabold text-lg tracking-wide">{BULK_PHONE}</span></span>
               </a>
-              <Link to="/farm-supplies" className="flex items-center gap-3 px-3 py-2.5 mb-1 rounded-xl font-semibold text-ink-700 hover:bg-sand-100"><span className="w-9 h-9 rounded-full bg-sand-100 grid place-items-center">🐄</span><span className="flex-1">Farm & wholesale supplies</span><ChevronRight size={16} className="text-ink-500" /></Link>
-              <Link to="/blog" className="flex items-center gap-3 px-3 py-2.5 mb-1 rounded-xl font-semibold text-ink-700 hover:bg-sand-100"><span className="w-9 h-9 rounded-full bg-sand-100 grid place-items-center">📝</span><span className="flex-1">Pet care blog</span><ChevronRight size={16} className="text-ink-500" /></Link>
               <p className="px-3 pt-2 pb-1.5 text-[11px] font-extrabold tracking-widest text-ink-500 uppercase">Shop by category</p>
               {catNav.map((l, i) => (
                 <Link key={l.label} to={l.to} style={{ animation: `fade-up .4s ${0.04 * i + 0.1}s both` }}
@@ -257,6 +255,9 @@ export default function Header() {
                   <ChevronRight size={16} className="text-ink-500" />
                 </Link>
               ))}
+              <p className="px-3 pt-4 pb-1.5 text-[11px] font-extrabold tracking-widest text-ink-500 uppercase">More</p>
+              <Link to="/farm-supplies" className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-ink-700 hover:bg-sand-100"><span className="w-9 h-9 rounded-full bg-sand-100 grid place-items-center">🐄</span><span className="flex-1">Farm & wholesale supplies</span><ChevronRight size={16} className="text-ink-500" /></Link>
+              <Link to="/blog" className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-ink-700 hover:bg-sand-100"><span className="w-9 h-9 rounded-full bg-sand-100 grid place-items-center">📝</span><span className="flex-1">Pet care blog</span><ChevronRight size={16} className="text-ink-500" /></Link>
             </nav>
             <div className="border-t border-ink-100 p-4 space-y-2">
               <SoundToggle />
