@@ -185,7 +185,7 @@ router.post('/images', validate(z.object({ image: z.string().max(1_000_000) }).s
 
 // Copy a product photo from an approved manufacturer image host onto our own image store.
 // Admin only (router-level guard). Strict host allowlist, https only, no redirects, size and type checked.
-const IMPORT_HOSTS = /^(cpimg|tiimg)\.tistatic\.com$|^[0-9]\.imimg\.com$/
+const IMPORT_HOSTS = /^(cpimg|tiimg)\.tistatic\.com$|^[0-9]\.imimg\.com$|^cdn\.shopify\.com$/
 router.post('/images/import', validate(z.object({ url: z.string().url().max(500) }).strict()), asyncHandler(async (req, res) => {
   let u
   try { u = new URL(req.body.url) } catch { return res.status(400).json({ message: 'Invalid image link.' }) }
