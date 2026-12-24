@@ -15,6 +15,8 @@ export const CATEGORY_META = {
   treats: { title: 'Dog Treats, Biscuits & Chews Online', h1: 'Dog Treats & Chews', desc: 'Healthy dog treats, biscuits and chews for training and rewards. Shop Pedigree Biscrok and more with fast delivery and COD.' },
   'collars-leashes': { title: 'Dog Collars, Leashes & Harnesses Online', h1: 'Collars, Leashes & Harnesses', desc: 'Durable dog collars, leashes and no-pull harnesses for every size. Shop reflective and designer styles online at AnimalVeda.' },
   health: { title: 'Pet Medicines, Supplements & Health Care Online', h1: 'Pet Medicines & Health Care', desc: 'Buy vet medicines, supplements and recovery care for dogs, cats and farm animals. Can’t find a medicine? Send a photo and we’ll source it.' },
+  'livestock-medicines': { title: 'Livestock Medicines Online: Cattle, Goat & Poultry Dewormers, Antibiotics', h1: 'Livestock Medicines', desc: 'Buy Leo Bio-Care dewormers, liver fluke medicines, antibiotics and injections for cows, buffaloes, goats, sheep and poultry. Delivery across India, bulk rates on call.' },
+  'feed-supplements': { title: 'Cattle Feed Supplements Online: Calcium, Liver Tonic & Vitamins', h1: 'Cattle & Poultry Feed Supplements', desc: 'Buy calcium, liver tonics, mineral mixture, vitamins and electrolytes for dairy cattle, buffaloes, goats and poultry. Leo Bio-Care packs from 100 ml to 40 litre.' },
   apparel: { title: 'Dog Clothes, Sweaters & Raincoats Online', h1: 'Dog Clothes & Apparel', desc: 'Warm dog sweaters, raincoats and winter wear in all sizes. Shop comfy dog apparel online with delivery across India.' },
   bedding: { title: 'Dog Beds & Bedding Online', h1: 'Dog Beds & Bedding', desc: 'Soft, washable dog beds and bedding for restful naps. Shop dog beds online at AnimalVeda with free delivery over ₹999.' },
 }
@@ -112,10 +114,10 @@ export function seoFor(pathname) {
   if (prod) {
     const p = products.find((x) => x.slug === prod[1])
     if (p) {
-      const v = p.variants[0]
+      const v = p.variants.reduce((m, x) => (x.price < m.price ? x : m), p.variants[0])
       const c = categories.find((x) => x.slug === p.category)
       return {
-        title: withBrand(`${p.name}: Buy Online at ₹${v.price}`), description: clip(`${p.short} ${p.brand} ${v.size} at ₹${v.price}${v.mrp > v.price ? ` (MRP ₹${v.mrp})` : ''}. COD & free delivery over ₹999.`),
+        title: withBrand(`${p.name}: Buy Online ${p.variants.length > 1 ? 'from' : 'at'} ₹${v.price}`), description: clip(`${p.short} ${p.brand} ${v.size} at ₹${v.price}${v.mrp > v.price ? ` (MRP ₹${v.mrp})` : ''}. COD & free delivery over ₹999.`),
         canonical: abs(path), image: p.images[0], type: 'product',
         jsonLd: [
           {
