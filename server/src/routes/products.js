@@ -40,6 +40,24 @@ router.get(
   })
 )
 
+// Live prices for the shop. The shop's product file is built at deploy time, so price
+// changes made in the admin are laid over it from here. Public fields only, cached briefly.
+let priceCache = { at: 0, data: null }
+router.get(
+  '/prices',
+  asyncHandler(async (req, res) => {
+    if (!priceCache.data || Date.now() - priceCache.at > 30_000) {
+      const rows = await Product.find({ isActive: true }, { slug: 1, 'variants.sku': 1, 'variants.price': 1, 'variants.mrp': 1, 'variants.stock': 1 }).lean()
+      priceCache = {
+        at: Date.now(),
+        data: rows.map((p) => ({ s: p.slug, v: (p.variants || []).map((v) => [v.sku, v.price, v.mrp, v.stock]) })),
+      }
+    }
+    res.set('Cache-Control', 'public, max-age=30')
+    res.json(priceCache.data)
+  })
+)
+
 router.get(
   '/:slug',
   asyncHandler(async (req, res) => {
