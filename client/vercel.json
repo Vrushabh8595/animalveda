@@ -92,6 +92,16 @@
       "source": "/policy/contact",
       "destination": "/contact-us",
       "permanent": true
+    },
+    {
+      "source": "/product/leo-piperazine-citrate-syrup-syrup",
+      "destination": "/product/leo-piperazine-citrate-syrup",
+      "permanent": true
+    },
+    {
+      "source": "/product/venkys-stall-feed-feed-50kg",
+      "destination": "/product/venkys-stall-feed-50kg",
+      "permanent": true
     }
   ],
   "rewrites": [
