@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Trash2, X, AlertTriangle, Lock, Truck, Download, FileText, FileSpreadsheet, Loader2, ImagePlus, Link2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, X, AlertTriangle, Lock, Truck, Download, FileText, FileSpreadsheet, Loader2, ImagePlus, Link2, Search, Check } from 'lucide-react'
 import { compressImage } from '@/lib/blog'
 import { exportInventoryCSV, exportInventoryPDF, inStockRows } from '@/lib/inventoryExport'
 import { api } from '@/lib/api'
@@ -10,6 +10,27 @@ import { inr } from '@/lib/format'
 import { courierFor, parseWeight, fmtKg } from '@/lib/courier'
 
 const LOW_STOCK = 3
+
+// Quick filters for the product list: Food, Medicine, Accessories
+const FOOD_CATS = ['dry-food', 'wet-food', 'treats', 'feed-supplements']
+const MEDICINE_CATS = ['health', 'livestock-medicines']
+const groupOf = (slug) => (FOOD_CATS.includes(slug) ? 'food' : MEDICINE_CATS.includes(slug) ? 'medicine' : 'accessories')
+const GROUPS = [
+  { id: 'all', label: 'All' },
+  { id: 'food', label: 'Food & feeds' },
+  { id: 'medicine', label: 'Medicines' },
+  { id: 'accessories', label: 'Accessories' },
+]
+const SORTS = [
+  { id: 'newest', label: 'Recently added' },
+  { id: 'oldest', label: 'Oldest first' },
+  { id: 'name', label: 'Name A to Z' },
+  { id: 'priceLow', label: 'Price: low to high' },
+  { id: 'priceHigh', label: 'Price: high to low' },
+  { id: 'stockLow', label: 'Lowest stock first' },
+]
+const NEW_DAYS = 7
+const isNew = (p) => p.createdAt && Date.now() - new Date(p.createdAt).getTime() < NEW_DAYS * 864e5
 
 const cx = (...a) => a.filter(Boolean).join(' ')
 const slugify = (s) =>
@@ -52,6 +73,50 @@ export default function AdminProducts() {
   const categories = categoriesQ.data || []
   const lowStock = useMemo(() => products.filter((p) => totalStock(p) < LOW_STOCK), [products])
   const noCost = useMemo(() => products.filter((p) => p.costDummy || (p.variants || []).some((v) => !hasCost(v))), [products])
+
+  const [q, setQ] = useState('')
+  const [group, setGroup] = useState('all')
+  const [cat, setCat] = useState('')
+  const [sort, setSort] = useState('newest')
+  const [savedId, setSavedId] = useState(null)
+  const groupCount = useMemo(() => {
+    const c = { all: products.length, food: 0, medicine: 0, accessories: 0 }
+    products.forEach((p) => { c[groupOf(p.category)] += 1 })
+    return c
+  }, [products])
+  const shown = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    const list = products.filter((p) => {
+      if (cat && p.category !== cat) return false
+      if (group !== 'all' && groupOf(p.category) !== group) return false
+      if (!words.length) return true
+      const hay = [p.name, p.brand, p.slug, ...(p.variants || []).map((v) => v.sku)].join(' ').toLowerCase()
+      return words.every((w) => hay.includes(w))
+    })
+    const time = (p) => new Date(p.createdAt || 0).getTime()
+    const by = {
+      newest: (a, b) => time(b) - time(a),
+      oldest: (a, b) => time(a) - time(b),
+      name: (a, b) => a.name.localeCompare(b.name),
+      priceLow: (a, b) => minPrice(a) - minPrice(b),
+      priceHigh: (a, b) => minPrice(b) - minPrice(a),
+      stockLow: (a, b) => totalStock(a) - totalStock(b),
+    }[sort]
+    return [...list].sort(by)
+  }, [products, q, group, cat, sort])
+  const groupCats = categories.filter((c) => group === 'all' || groupOf(c.slug) === group)
+
+  // Price-only update: cost and weight fields are left out on purpose, so this never
+  // overwrites buying prices (or marks sample costs as real) on the Profit & loss page.
+  const quick = useMutation({
+    mutationFn: ({ _id, variants }) => api.patch('/admin/products/' + _id, { variants }),
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: ['admin-products'] })
+      qc.invalidateQueries({ queryKey: ['catalog'] })
+      qc.invalidateQueries({ queryKey: ['admin-profit'] })
+      setSavedId(vars._id)
+    },
+  })
 
   const save = useMutation({
     mutationFn: (payload) =>
@@ -101,6 +166,37 @@ export default function AdminProducts() {
         </div>
       )}
 
+      {/* Search, filters and sort */}
+      <div className="card p-3 sm:p-4 mb-4 flex flex-col gap-3">
+        <div className="flex flex-col md:flex-row gap-2">
+          <label className="relative flex-1">
+            <span className="sr-only">Search products</span>
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400 pointer-events-none" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by product name, brand or SKU"
+              className="w-full rounded-xl border border-ink-200 bg-white pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-300" />
+          </label>
+          <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category"
+            className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm">
+            <option value="">All categories</option>
+            {groupCats.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort products"
+            className="rounded-xl border border-ink-200 bg-white px-3 py-2.5 text-sm">
+            {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {GROUPS.map((g) => (
+            <button key={g.id} type="button" onClick={() => { setGroup(g.id); setCat('') }}
+              className={cx('px-3 py-1.5 rounded-full text-sm font-semibold ring-1 transition', group === g.id ? 'bg-brand-500 text-white ring-brand-500' : 'bg-white text-ink-700 ring-ink-200 hover:ring-brand-300')}>
+              {g.label} <span className="opacity-75">({groupCount[g.id]})</span>
+            </button>
+          ))}
+          <span className="ml-auto text-sm text-ink-500">Showing {shown.length} of {products.length}</span>
+        </div>
+        <p className="text-xs text-ink-500">Change a price or MRP in the list and press <b>Save</b> (or Enter). Products added in the last {NEW_DAYS} days are marked <b>New</b>.</p>
+      </div>
+
       {productsQ.isLoading ? (
         <div className="card p-10 text-center text-ink-500">Loading products…</div>
       ) : productsQ.isError ? (
@@ -109,22 +205,29 @@ export default function AdminProducts() {
         <div className="card overflow-x-auto">
           <table className="w-full text-sm min-w-[860px]">
             <thead className="bg-ink-50 text-left text-ink-500">
-              <tr><Th>Product</Th><Th>Category</Th><Th>Variants</Th><Th>Price from</Th><Th>Margin</Th><Th>Total stock</Th><Th>Actions</Th></tr>
+              <tr><Th>Product</Th><Th>Category</Th><Th>Price / MRP (quick edit)</Th><Th>Margin</Th><Th>Total stock</Th><Th>Actions</Th></tr>
             </thead>
             <tbody>
-              {products.map((p) => {
+              {shown.length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-10 text-center text-ink-500">No products match. Clear the search or pick another category.</td></tr>
+              )}
+              {shown.map((p) => {
                 const stock = totalStock(p)
                 return (
                   <tr key={p._id} className="border-t border-[#f0f0ec]">
-                    <Td>
-                      <div className="flex items-center gap-3">
-                        <ItemImg src={p.images?.[0]} alt={p.name} className="w-10 h-10" />
-                        <span className="font-semibold">{p.name}</span>
+                    <Td className="!whitespace-normal min-w-[240px] max-w-[340px] align-top">
+                      <div className="flex items-start gap-3">
+                        <ItemImg src={p.images?.[0]} alt={p.name} className="w-10 h-10 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="font-semibold leading-snug">{p.name}</span>
+                          {isNew(p) && <span className="ml-1.5 align-middle inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-green-100 text-green-700">New</span>}
+                          {p.brand && <span className="block text-xs text-ink-500">{p.brand}</span>}
+                        </div>
                       </div>
                     </Td>
-                    <Td className="capitalize">{(p.category || '').replace(/-/g, ' ')}</Td>
-                    <Td>{(p.variants || []).map((v) => v.size).filter(Boolean).join(', ') || 'None'}</Td>
-                    <Td className="font-semibold">{inr(minPrice(p))}</Td>
+                    <Td className="capitalize align-top">{(p.category || '').replace(/-/g, ' ')}</Td>
+                    <Td className="align-top"><QuickPrice key={p._id + (p.updatedAt || '')} p={p} saving={quick.isPending && quick.variables?._id === p._id} saved={savedId === p._id}
+                      onSave={(variants) => { setSavedId(null); return quick.mutateAsync({ _id: p._id, variants }) }} /></Td>
                     <Td><MarginCell p={p} rates={rates} /></Td>
                     <Td>
                       <span className={cx('font-bold', stock >= 30 ? 'text-green-600' : stock >= LOW_STOCK ? 'text-amber-600' : 'text-red-600')}>{stock}</span>
@@ -308,6 +411,63 @@ function ProductForm({ initial, categories, rates, saving, error, onCancel, onSa
 }
 
 const inputCls = 'w-full mt-1 border border-ink-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100 bg-white'
+// Inline price editor for the product list. Sends only price and MRP per pack size.
+function QuickPrice({ p, onSave, saving, saved }) {
+  const variants = p.variants || []
+  const start = () => variants.map((v) => ({ price: String(v.price ?? ''), mrp: String(v.mrp ?? '') }))
+  const [vals, setVals] = useState(start)
+  const [err, setErr] = useState('')
+  const set = (i, k, val) => { setErr(''); setVals((a) => a.map((x, j) => (j === i ? { ...x, [k]: val } : x))) }
+  const dirty = vals.some((x, i) => Number(x.price) !== Number(variants[i].price) || Number(x.mrp) !== Number(variants[i].mrp))
+  const bad = vals.some((x) => !(Number(x.price) > 0) || !(Number(x.mrp) > 0) || Number(x.price) > Number(x.mrp))
+  const submit = async () => {
+    if (!dirty || bad || saving) return
+    try {
+      await onSave(variants.map(({ costPrice, weight, detectedWeight, ...v }, i) => ({ ...v, price: Math.round(Number(vals[i].price)), mrp: Math.round(Number(vals[i].mrp)) })))
+    } catch (e) {
+      setErr(String(e?.message || 'Could not save. Try again.'))
+    }
+  }
+  const onKey = (e) => { if (e.key === 'Enter') { e.preventDefault(); submit() } if (e.key === 'Escape') setVals(start()) }
+  const box = 'w-[76px] rounded-lg border px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-300'
+  if (!variants.length) return <span className="text-ink-500">No pack sizes</span>
+  return (
+    <div className="space-y-1.5">
+      {variants.map((v, i) => {
+        const price = Number(vals[i].price)
+        const loss = hasCost(v) && price > 0 && price * 0.8 < Number(v.costPrice)
+        const over = Number(vals[i].price) > Number(vals[i].mrp)
+        return (
+          <div key={v.sku || i} className="flex items-center gap-1.5">
+            <span className="w-[72px] shrink-0 text-xs text-ink-500 truncate" title={v.size}>{v.size || 'Pack'}</span>
+            <span className="text-xs text-ink-400">₹</span>
+            <input type="number" min="1" step="1" inputMode="numeric" value={vals[i].price} onChange={(e) => set(i, 'price', e.target.value)} onKeyDown={onKey}
+              aria-label={'Price for ' + (v.size || 'pack')} title="Selling price" className={cx(box, over ? 'border-red-400' : 'border-ink-200', 'font-semibold')} />
+            <span className="text-xs text-ink-400">MRP</span>
+            <input type="number" min="1" step="1" inputMode="numeric" value={vals[i].mrp} onChange={(e) => set(i, 'mrp', e.target.value)} onKeyDown={onKey}
+              aria-label={'MRP for ' + (v.size || 'pack')} title="MRP" className={cx(box, 'border-ink-200 text-ink-500')} />
+            {loss && <span className="text-[10px] font-bold text-red-600" title={'Below your cost of ' + inr(v.costPrice) + ' after a 20% discount'}>loss at 20% off</span>}
+          </div>
+        )
+      })}
+      <div className="flex items-center gap-2 min-h-[24px]">
+        {dirty && (
+          <>
+            <button type="button" onClick={submit} disabled={bad || saving}
+              className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-50">
+              {saving ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Save
+            </button>
+            <button type="button" onClick={() => setVals(start())} className="text-xs text-ink-500 underline">Undo</button>
+          </>
+        )}
+        {!dirty && saved && <span className="text-xs font-semibold text-green-600 inline-flex items-center gap-1"><Check size={12} /> Saved</span>}
+        {bad && <span className="text-xs text-red-600">Price must be above 0 and not more than MRP</span>}
+        {err && <span className="text-xs text-red-600">{err}</span>}
+      </div>
+    </div>
+  )
+}
+
 const Th = ({ children }) => <th className="px-4 py-3 font-semibold whitespace-nowrap">{children}</th>
 const Td = ({ children, className = '' }) => <td className={'px-4 py-3 whitespace-nowrap ' + className}>{children}</td>
 const Row = ({ children }) => <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">{children}</div>
