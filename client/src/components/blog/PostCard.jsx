@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import { Clock, ArrowRight } from 'lucide-react'
 import { blogDate } from '@/lib/blog'
+import { cdnImg, cdnSrcSet } from '@/components/ProductCard'
 
 export default function PostCard({ p, big = false }) {
   return (
     <article className={`group card overflow-hidden flex flex-col hover:shadow-[0_20px_40px_-24px_rgba(17,37,58,.45)] transition ${big ? 'md:flex-row md:col-span-2 lg:col-span-3' : ''}`}>
-      <Link to={`/blog/${p.slug}`} className={`block relative overflow-hidden bg-sand-100 ${big ? 'md:w-[55%] aspect-[16/9] md:aspect-auto' : 'aspect-[16/9]'}`} tabIndex={-1} aria-hidden="true">
-        {p.cover && <img src={p.cover} alt={p.coverAlt || p.title} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition duration-500" />}
+      <Link to={`/blog/${p.slug}`} className={`block relative overflow-hidden bg-sand-100 ${big ? 'md:w-[55%] md:shrink-0 md:self-center aspect-[16/9]' : 'aspect-[16/9]'}`} tabIndex={-1} aria-hidden="true">
+        {p.cover && <img src={cdnImg(p.cover, big ? 800 : 640)} srcSet={cdnSrcSet(p.cover, [400, 640, 800])} sizes={big ? '(max-width: 768px) 100vw, 55vw' : '(max-width: 768px) 100vw, 33vw'} alt={p.coverAlt || p.title} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition duration-500" />}
       </Link>
       <div className={`flex-1 flex flex-col p-5 ${big ? 'md:p-8 md:justify-center' : ''}`}>
         {p.categoryName && <Link to={`/blog/category/${p.category}`} className="eyebrow hover:underline w-fit">{p.categoryName}</Link>}
