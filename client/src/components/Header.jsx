@@ -192,7 +192,8 @@ export default function Header() {
 
           {/* Desktop category strip */}
           <div className="hidden lg:block border-t border-ink-100">
-            <div className="container-x flex items-center gap-1 h-11">
+            <div className="container-x flex items-center gap-3 h-11">
+            <nav aria-label="Shop categories" className="flex-1 min-w-0 flex items-center gap-1 h-11 overflow-x-auto no-scrollbar whitespace-nowrap [&>*]:shrink-0">
               <NavLink to="/" end className={({ isActive }) =>
                 `relative px-3 py-1.5 text-sm font-bold transition ${isActive ? 'text-brand-600' : 'text-ink-700 hover:text-brand-600'}`}>
                 Home
@@ -209,7 +210,8 @@ export default function Header() {
               })}
               <NavLink to="/farm-supplies" className={({ isActive }) => `relative px-3 py-1.5 text-sm font-semibold transition ${isActive ? 'text-brand-600' : 'text-ink-700 hover:text-brand-600'}`}>Farm & Wholesale</NavLink>
               <NavLink to="/blog" className={({ isActive }) => `relative px-3 py-1.5 text-sm font-semibold transition ${isActive ? 'text-brand-600' : 'text-ink-700 hover:text-brand-600'}`}>Blog</NavLink>
-              <Link to="/request-medicine" className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-bold bg-pine-800 text-white hover:bg-pine-700 transition">
+            </nav>
+              <Link to="/request-medicine" className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-bold bg-pine-800 text-white hover:bg-pine-700 transition">
                 <Camera size={15} /> Request a medicine
               </Link>
             </div>
