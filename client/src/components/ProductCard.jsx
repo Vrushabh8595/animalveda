@@ -14,8 +14,10 @@ import { useProductRating } from '@/lib/reviews'
 // Shopify's image CDN resizes on the fly: ask for a card-sized file instead of
 // the full-size original (saves several hundred KB per page on phones).
 const isShopify = (u) => /^https:\/\/cdn\.shopify\.com\//.test(u || '')
-const cdnImg = (u, w) => (isShopify(u) ? `${u}${u.includes('?') ? '&' : '?'}width=${w}` : u)
-const cdnSrcSet = (u) => (isShopify(u) ? [300, 500, 700].map((w) => `${cdnImg(u, w)} ${w}w`).join(', ') : undefined)
+// Our own image server (Render) returns a resized WebP for ?w=<width>.
+const isOwn = (u) => /^https:\/\/pawstore-awtw\.onrender\.com\/api\/blog\/images\/[0-9a-f]{24}$/.test(u || '')
+export const cdnImg = (u, w) => (isShopify(u) ? `${u}${u.includes('?') ? '&' : '?'}width=${w}` : isOwn(u) ? `${u}?w=${w}` : u)
+export const cdnSrcSet = (u, widths = [320, 500, 640]) => (isShopify(u) || isOwn(u) ? widths.map((w) => `${cdnImg(u, w)} ${w}w`).join(', ') : undefined)
 
 export default function ProductCard({ product, size = 'default' }) {
   const v = product.variants[0]
@@ -74,10 +76,10 @@ export default function ProductCard({ product, size = 'default' }) {
         </div>
 
         <Link to={`/product/${product.slug}`}
-          className={`font-bold text-ink-900 leading-snug hover:text-brand-600 line-clamp-2 ${compact ? 'text-[11px]' : 'text-[13px] sm:text-base'}`}>
+          className={`font-bold text-ink-900 leading-snug hover:text-brand-600 line-clamp-2 ${compact ? 'text-[11px] min-h-[2.6em]' : 'text-[13px] sm:text-base min-h-[2.6em]'}`} title={product.name}>
           {product.name}
         </Link>
-        {!compact && <p className="hidden sm:block text-sm text-ink-500 mt-1 line-clamp-2">{product.short}</p>}
+        {!compact && <p className="hidden sm:line-clamp-2 text-sm leading-5 text-ink-500 mt-1 min-h-10">{product.short}</p>}
         <span className={`text-ink-500 mt-0.5 truncate ${compact ? 'text-[10px]' : 'text-[11px] sm:text-xs'}`}>{v.size}</span>
 
         <div className="mt-auto pt-2 sm:pt-3">
