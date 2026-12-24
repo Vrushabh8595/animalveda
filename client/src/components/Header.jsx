@@ -99,6 +99,7 @@ export default function Header() {
 
   return (
     <>
+      <Snowfall />
       <header className={`sticky top-0 z-40 transition-transform duration-300 ease-out will-change-transform ${hidden && !open ? 'max-lg:-translate-y-full' : ''}`}>
         {/* Utility bar — rotating promo on mobile */}
         <div className="bg-pine-800 text-white/90 text-xs">
@@ -422,6 +423,71 @@ function LangSwitch() {
       )}
     </div>
   )
+}
+
+// ---- Winter snowfall: light snow from Christmas to the end of January ----
+// A see-through canvas over the page: it never blocks clicks, pauses when the tab is hidden,
+// starts after the page has loaded (no effect on load speed) and is skipped for visitors who
+// ask their phone or computer for reduced motion.
+const SNOW_UNTIL = Date.parse('2027-02-01T00:00:00+05:30')
+function Snowfall() {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (Date.now() >= SNOW_UNTIL) return
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const canvas = ref.current
+    const ctx = canvas && canvas.getContext('2d')
+    if (!ctx) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let w = 0, h = 0, flakes = [], raf = 0, last = 0, started = false
+    const make = (anywhere) => ({
+      x: Math.random() * w, y: anywhere ? Math.random() * h : -8,
+      r: 1.2 + Math.random() * 2.3, s: 0.35 + Math.random() * 0.75,
+      d: Math.random() * Math.PI * 2, o: 0.55 + Math.random() * 0.4,
+    })
+    const resize = () => {
+      w = window.innerWidth; h = window.innerHeight
+      canvas.width = w * dpr; canvas.height = h * dpr
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px'
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      flakes = Array.from({ length: w < 640 ? 26 : 55 }, () => make(true))
+    }
+    const tick = (t) => {
+      raf = requestAnimationFrame(tick)
+      if (t - last < 33) return // about 30 frames a second is plenty for snow
+      const step = last ? Math.min((t - last) / 16.7, 3) : 1
+      last = t
+      ctx.clearRect(0, 0, w, h)
+      ctx.shadowColor = 'rgba(60, 110, 170, 0.85)'
+      ctx.shadowBlur = 4
+      for (const f of flakes) {
+        f.d += 0.012 * step
+        f.y += f.s * step
+        f.x += Math.sin(f.d) * 0.45 * step
+        if (f.y > h + 6) Object.assign(f, make(false))
+        if (f.x > w + 6) f.x = -6
+        else if (f.x < -6) f.x = w + 6
+        ctx.beginPath()
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + f.o + ')'
+        ctx.fill()
+      }
+    }
+    const start = () => { if (started || document.hidden) return; started = true; last = 0; raf = requestAnimationFrame(tick) }
+    const stop = () => { started = false; cancelAnimationFrame(raf) }
+    const onVis = () => (document.hidden ? stop() : start())
+    resize()
+    const begin = setTimeout(start, 1500)
+    window.addEventListener('resize', resize)
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearTimeout(begin); stop()
+      window.removeEventListener('resize', resize)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [])
+  if (Date.now() >= SNOW_UNTIL) return null
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[45]" />
 }
 
 function SoundToggle() {
