@@ -16,7 +16,14 @@ const sorts = {
 const CAT_EMOJI = {
   'dry-food': '🦴', 'wet-food': '🍲', treats: '🍪',
   'collars-leashes': '🦮', health: '💊', apparel: '🧥', bedding: '🛏️',
+  'livestock-medicines': '💉', 'feed-supplements': '🐄',
 }
+// Three easy groups for shoppers: Food, Medicines, Accessories (/products?group=food)
+export const SHOP_GROUPS = [
+  { id: 'food', label: 'Food & Feeds', emoji: '🍖', tagline: 'Pet food, treats, poultry feed and supplements', cats: ['dry-food', 'wet-food', 'treats', 'feed-supplements'] },
+  { id: 'medicine', label: 'Medicines', emoji: '💊', tagline: 'Pet and livestock medicines from trusted brands', cats: ['health', 'livestock-medicines'] },
+  { id: 'accessories', label: 'Accessories', emoji: '🦮', tagline: 'Collars, leashes, clothes, beds and more', cats: ['collars-leashes', 'apparel', 'bedding'] },
+]
 const CAT_BANNER = {
   'dry-food': ['Complete everyday nutrition', 'from-brand-100 to-sand-100'],
   'wet-food': ['Tender, tempting meals', 'from-pine-100 to-sand-100'],
@@ -37,6 +44,7 @@ export default function Shop() {
   const q = pathname === '/search' ? (params.get('q') || '').toLowerCase() : ''
   const [sort, setSort] = useState(() => (sorts[params.get('sort')] ? params.get('sort') : 'popular'))
   const deal = pathname === '/offers' ? 'sale' : null
+  const group = !cat && pathname === '/products' ? SHOP_GROUPS.find((g) => g.id === params.get('group')) : null
   const [quickState, setQuick] = useState(null) // 'bestseller' | 'sale' | null
   const quick = quickState ?? (deal === 'sale' ? 'sale' : null)
   const [cols, setCols] = useState(() => { try { return localStorage.getItem('pawstore-cols') || '2' } catch { return '2' } })
@@ -54,6 +62,7 @@ export default function Shop() {
   const list = useMemo(() => {
     let out = products.filter((p) => {
       if (cat && p.category !== cat) return false
+      if (group && !group.cats.includes(p.category)) return false
       if (q && !qIds.has(p.id)) return false
       if (quick === 'bestseller' && !p.tags?.includes('bestseller')) return false
       if (quick === 'sale' && !(p.variants[0].mrp > p.variants[0].price)) return false
@@ -64,27 +73,48 @@ export default function Shop() {
       return true
     })
     return out.sort(sorts[sort])
-  }, [cat, q, qIds, f, sort, quick])
+  }, [cat, q, qIds, f, sort, quick, group])
 
   const catName = categories.find((c) => c.slug === cat)?.name
-  const title = CATEGORY_META[cat]?.h1 || catName || (q ? `Results for “${q}”` : deal ? 'Offers & Deals' : 'All Products')
-  const [tagline, grad] = CAT_BANNER[cat] || ['Everything your dog will love', 'from-brand-100 to-pine-50']
+  const title = CATEGORY_META[cat]?.h1 || catName || (group ? group.label : null) || (q ? `Results for “${q}”` : deal ? 'Offers & Deals' : 'All Products')
+  const [tagline, grad] = CAT_BANNER[cat] || (group ? [group.tagline, 'from-brand-100 to-sand-100'] : null) || ['Everything your dog will love', 'from-brand-100 to-pine-50']
   const activeFilterCount = Object.values(f).flat().length + (quick && quick !== 'none' ? 1 : 0)
 
   const setCat = (slug) => {
     navigate(slug ? `/category/${slug}` : '/products')
     setMobileFilters(false)
   }
+  const setGroup = (id) => {
+    navigate(`/products?group=${id}`)
+    setMobileFilters(false)
+  }
 
+  const catBtn = (on) => `flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-sm font-semibold transition ${on ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-sand-100'}`
   const CategoryList = () => (
     <div className="space-y-1">
-      <button onClick={() => setCat('')}
-        className={`flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-sm font-semibold transition ${!cat ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-sand-100'}`}>
+      <button onClick={() => setCat('')} className={catBtn(!cat && !group && !q && !deal)}>
         <span className="w-8 h-8 rounded-full bg-sand-100 grid place-items-center text-base shrink-0">🐾</span> All Products
       </button>
-      {categories.map((c) => (
-        <button key={c.slug} onClick={() => setCat(c.slug)}
-          className={`flex items-center gap-3 w-full text-left px-2.5 py-2 rounded-xl text-sm font-semibold transition ${cat === c.slug ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-sand-100'}`}>
+      {SHOP_GROUPS.map((g) => {
+        const inGroup = categories.filter((c) => g.cats.includes(c.slug))
+        return (
+          <div key={g.id} className="pt-3">
+            <button onClick={() => setGroup(g.id)}
+              className={`flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide transition ${group?.id === g.id ? 'bg-brand-500 text-white' : 'text-ink-500 hover:text-brand-600'}`}>
+              <span>{g.emoji} {g.label}</span><span className="normal-case font-semibold">Shop all</span>
+            </button>
+            <div className="mt-1 space-y-1">
+              {inGroup.map((c) => (
+                <button key={c.slug} onClick={() => setCat(c.slug)} className={catBtn(cat === c.slug)}>
+                  <span className="w-8 h-8 rounded-full bg-sand-100 grid place-items-center text-base shrink-0">{CAT_EMOJI[c.slug] || '🐾'}</span> {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+      {categories.filter((c) => !SHOP_GROUPS.some((g) => g.cats.includes(c.slug))).map((c) => (
+        <button key={c.slug} onClick={() => setCat(c.slug)} className={catBtn(cat === c.slug)}>
           <span className="w-8 h-8 rounded-full bg-sand-100 grid place-items-center text-base shrink-0">{CAT_EMOJI[c.slug] || '🐾'}</span> {c.name}
         </button>
       ))}
@@ -121,7 +151,7 @@ export default function Shop() {
 
       {/* Category banner */}
       <div className={`relative overflow-hidden rounded-[1.6rem] bg-gradient-to-r ${grad} px-5 sm:px-10 py-5 sm:py-10 mb-4 sm:mb-6`}>
-        <div className="absolute -right-4 -bottom-6 text-[5.5rem] sm:text-[11rem] opacity-20 leading-none select-none">{CAT_EMOJI[cat] || '🐾'}</div>
+        <div className="absolute -right-4 -bottom-6 text-[5.5rem] sm:text-[11rem] opacity-20 leading-none select-none">{CAT_EMOJI[cat] || group?.emoji || '🐾'}</div>
         <div className="relative">
           <h1 className="font-display text-2xl sm:text-5xl font-semibold text-ink-900">{title}</h1>
           <p className="text-ink-700 mt-1 text-sm sm:text-lg">{tagline}</p>
@@ -145,6 +175,18 @@ export default function Shop() {
         </aside>
 
         <div className="flex-1 min-w-0">
+          {/* Quick groups: Food, Medicines, Accessories */}
+          <div className="flex gap-2 mb-3 overflow-x-auto no-scrollbar -mx-[1.1rem] px-[1.1rem] sm:mx-0 sm:px-0">
+            {SHOP_GROUPS.map((g) => {
+              const on = group?.id === g.id || (cat && g.cats.includes(cat))
+              return (
+                <button key={g.id} type="button" onClick={() => setGroup(g.id)}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-bold ring-1 transition ${on ? 'bg-brand-500 text-white ring-brand-500' : 'bg-white text-ink-700 ring-ink-200 hover:ring-brand-300'}`}>
+                  <span aria-hidden="true">{g.emoji}</span> {g.label}
+                </button>
+              )
+            })}
+          </div>
           {/* Toolbar */}
           <div className="flex items-center gap-2 mb-4 sm:mb-5 overflow-x-auto no-scrollbar -mx-[1.1rem] px-[1.1rem] sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible">
             <button onClick={() => setMobileFilters(true)} className="lg:hidden btn-ghost !py-2 !px-3.5 text-sm relative shrink-0">
