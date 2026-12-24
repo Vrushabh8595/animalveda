@@ -2,7 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronLeft, ChevronRight, PawPrint } from 'lucide-react'
 
-const SLIDES = [
+const ALL_SLIDES = [
+  {
+    // Christmas offer: shows first, and hides itself after New Year (see `until`)
+    until: '2027-01-02T00:00:00+05:30',
+    eyebrow: 'Christmas offer', title: ['Merry', 'Christmas', ''], sub: 'Treats, food and cosy gifts your pets will love this Christmas.',
+    cta: 'Shop Christmas treats', to: '/category/treats', price: 'Free delivery over ₹999', sticker: ['Up to', '20%', 'OFF'],
+    theme: { bg: 'bg-gradient-to-br from-[#8f0f19] via-[#c1202c] to-[#7a0c14]', text: 'text-white', sub: 'text-white/80', hi: 'text-[#ffd36b]', arch: 'bg-[#1d6b3b]', ring: 'border-white/25', chip: 'bg-white/15 text-white ring-white/25', sticker: 'bg-[#ffd36b] text-[#7a0c14]', blob: 'bg-[#e04450]' },
+    img: 'https://images.unsplash.com/photo-1675543999462-3b3157b044c2?auto=format&fit=crop&w=1000&q=70',
+    imgPos: 'center 72%',
+    imgAlt: 'Golden retriever puppy in a Santa hat by a Christmas tree',
+  },
   {
     eyebrow: 'Everyday nutrition', title: ['Food they’ll', 'wag', 'for.'], sub: 'Vet-approved meals made with real meat, first.',
     cta: 'Shop dry food', to: '/category/dry-food', price: 'From ₹236', sticker: ['Up to', '20%', 'OFF'],
@@ -44,6 +54,9 @@ const SLIDES = [
     imgAlt: 'Tabby cat looking up',
   },
 ]
+
+// Seasonal slides carry an `until` date and drop out on their own after it
+const SLIDES = ALL_SLIDES.filter((s) => !s.until || Date.now() < Date.parse(s.until))
 
 const DURATION = 5.5 // seconds per slide
 
@@ -151,7 +164,7 @@ export default function HeroCarousel() {
                         and phone-sized on phones */}
                     <img src={s.img} srcSet={heroSrcSet(s.img)} sizes="(max-width: 640px) 46vw, 40vw" alt={s.imgAlt || `${s.cta} at AnimalVeda`} draggable="false"
                       loading={i === 0 ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} decoding={i === 0 ? 'sync' : 'async'}
-                      width={800} height={800} className="hero-img w-full h-full object-cover" />
+                      width={800} height={800} className="hero-img w-full h-full object-cover" style={s.imgPos ? { objectPosition: s.imgPos } : undefined} />
                   </div>
                   {/* Sticker */}
                   <div style={{ '--r': '-10deg' }}
