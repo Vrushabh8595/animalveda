@@ -18,7 +18,7 @@ const isShopify = (u) => /^https:\/\/cdn\.shopify\.com\//.test(u || '')
 // Our own image server (Render) returns a resized WebP for ?w=<width>.
 const isOwn = (u) => /^https:\/\/pawstore-awtw\.onrender\.com\/api\/blog\/images\/[0-9a-f]{24}$/.test(u || '')
 export const cdnImg = (u, w) => (isShopify(u) ? `${u}${u.includes('?') ? '&' : '?'}width=${w}` : isOwn(u) ? `${u}?w=${w}` : u)
-export const cdnSrcSet = (u, widths = [320, 500, 640]) => (isShopify(u) || isOwn(u) ? widths.map((w) => `${cdnImg(u, w)} ${w}w`).join(', ') : undefined)
+export const cdnSrcSet = (u, widths = [240, 320, 400, 500, 640]) => (isShopify(u) || isOwn(u) ? widths.map((w) => `${cdnImg(u, w)} ${w}w`).join(', ') : undefined)
 
 export default function ProductCard({ product, size = 'default' }) {
   useLivePrices((s) => s.version) // re-render when live prices arrive
@@ -50,7 +50,7 @@ export default function ProductCard({ product, size = 'default' }) {
     <div className="group card overflow-hidden flex flex-col h-full transition duration-200 hover:shadow-[0_16px_40px_-20px_rgba(26,26,23,.3)] lg:hover:-translate-y-0.5 !rounded-2xl sm:!rounded-[1.25rem]">
       <div className="relative bg-sand-100">
         <Link to={`/product/${product.slug}`} className="block aspect-square overflow-hidden">
-          <img ref={imgRef} src={cdnImg(product.images[0], 500)} srcSet={cdnSrcSet(product.images[0])} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" alt={`${product.name}, ${(product.category || '').replace(/-/g, ' ')}${product.brand ? ' by ' + product.brand : ''}, buy online in India`} loading="lazy" decoding="async"
+          <img ref={imgRef} src={cdnImg(product.images[0], 500)} srcSet={cdnSrcSet(product.images[0])} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" alt={`${product.name}, ${(product.category || '').replace(/-/g, ' ')}${product.brand ? ' by ' + product.brand : ''}, buy online in India`} width={500} height={500} loading="lazy" decoding="async"
             className="block w-full h-full object-cover text-transparent group-hover:scale-[1.04] transition duration-500" />
         </Link>
         {off > 0 && (
