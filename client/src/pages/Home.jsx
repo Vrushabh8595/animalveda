@@ -47,6 +47,8 @@ export default function Home() {
     { slug: 'livestock-medicines', eyebrow: 'Animal pharmacy', title: 'Livestock medicines', items: byCat('livestock-medicines') },
     { slug: 'health', eyebrow: 'Pet pharmacy', title: 'Pet health & recovery', items: byCat('health') },
     { slug: 'feed-supplements', eyebrow: 'For dairy & poultry farms', title: 'Feeds & supplements', items: byCat('feed-supplements') },
+    // Accessories mix collars, clothes and beds, newest-first within each, so the row shows a bit of everything
+    { slug: 'accessories', to: '/products?group=accessories', eyebrow: 'Walks, comfort & style', title: 'Pet accessories', items: [...byCat('collars-leashes', 5), ...byCat('apparel', 4), ...byCat('bedding', 4)] },
   ].filter((r) => r.items.length)
 
 
@@ -84,6 +86,20 @@ export default function Home() {
         <OffersStrip />
       </section>
 
+      {/* ---------- Bestsellers ---------- */}
+      <section className="container-x pt-8 sm:pt-12">
+        <div className="flex items-end justify-between mb-3 sm:mb-7">
+          <div>
+            <p className="eyebrow mb-1">Loved by pups</p>
+            <h2 className="text-xl sm:text-3xl font-semibold">Bestsellers</h2>
+          </div>
+          <Link to="/products" className="text-brand-600 font-bold text-sm flex items-center gap-1 shrink-0">View all <ArrowRight size={16} /></Link>
+        </div>
+        {/* Phones: 2-column grid so more products show at once; desktop: scroll row */}
+        <div className="grid grid-cols-2 gap-3 sm:hidden">{bestsellers.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+        <div className="hidden sm:block"><ProductRail products={bestsellers} scroll /></div>
+      </section>
+
       {/* ---------- Bulk & wholesale orders: highlighted number ---------- */}
       <section className="container-x pt-10" aria-label="Bulk and wholesale orders">
         <div className="relative overflow-hidden rounded-[1.6rem] bg-pine-800 text-white p-5 sm:p-8 flex flex-col md:flex-row md:items-center gap-5">
@@ -119,20 +135,6 @@ export default function Home() {
         </Link>
       </section>
 
-      {/* ---------- Bestsellers ---------- */}
-      <section className="container-x pt-8 sm:pt-12">
-        <div className="flex items-end justify-between mb-3 sm:mb-7">
-          <div>
-            <p className="eyebrow mb-1">Loved by pups</p>
-            <h2 className="text-xl sm:text-3xl font-semibold">Bestsellers</h2>
-          </div>
-          <Link to="/products" className="text-brand-600 font-bold text-sm flex items-center gap-1 shrink-0">View all <ArrowRight size={16} /></Link>
-        </div>
-        {/* Phones: 2-column grid so more products show at once; desktop: scroll row */}
-        <div className="grid grid-cols-2 gap-3 sm:hidden">{bestsellers.map((p) => <ProductCard key={p.id} product={p} />)}</div>
-        <div className="hidden sm:block"><ProductRail products={bestsellers} scroll /></div>
-      </section>
-
       {/* ---------- Pharmacy and farm rows ---------- */}
       {PHARMACY_ROWS.map((r) => (
         <section key={r.slug} className="container-x pt-8 sm:pt-12" aria-labelledby={`home-${r.slug}`}>
@@ -141,7 +143,7 @@ export default function Home() {
               <p className="eyebrow mb-1">{r.eyebrow}</p>
               <h2 id={`home-${r.slug}`} className="text-xl sm:text-3xl font-semibold">{r.title}</h2>
             </div>
-            <Link to={`/category/${r.slug}`} className="text-brand-600 font-bold text-sm flex items-center gap-1 shrink-0">View all <ArrowRight size={16} /></Link>
+            <Link to={r.to || `/category/${r.slug}`} className="text-brand-600 font-bold text-sm flex items-center gap-1 shrink-0">View all <ArrowRight size={16} /></Link>
           </div>
           <ProductRail products={r.items} scroll />
         </section>
