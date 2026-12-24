@@ -16,8 +16,11 @@ import { useLivePrices } from '@/lib/livePrices'
 // the full-size original (saves several hundred KB per page on phones).
 const isShopify = (u) => /^https:\/\/cdn\.shopify\.com\//.test(u || '')
 // Our own image server (Render) returns a resized WebP for ?w=<width>.
+// Resized images are fetched through /img on our own domain, so Vercel's CDN (with servers in India)
+// caches them close to the shopper instead of every image travelling to the Render server.
+const ownPath = (u) => `/img/${u.slice(u.lastIndexOf('/') + 1)}`
 const isOwn = (u) => /^https:\/\/pawstore-awtw\.onrender\.com\/api\/blog\/images\/[0-9a-f]{24}$/.test(u || '')
-export const cdnImg = (u, w) => (isShopify(u) ? `${u}${u.includes('?') ? '&' : '?'}width=${w}` : isOwn(u) ? `${u}?w=${w}` : u)
+export const cdnImg = (u, w) => (isShopify(u) ? `${u}${u.includes('?') ? '&' : '?'}width=${w}` : isOwn(u) ? `${ownPath(u)}?w=${w}` : u)
 export const cdnSrcSet = (u, widths = [240, 320, 400, 500, 640]) => (isShopify(u) || isOwn(u) ? widths.map((w) => `${cdnImg(u, w)} ${w}w`).join(', ') : undefined)
 
 export default function ProductCard({ product, size = 'default' }) {
