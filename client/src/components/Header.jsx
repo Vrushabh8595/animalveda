@@ -21,8 +21,7 @@ const catNav = [
   { to: '/category/wet-food', label: 'Wet Food', slug: 'wet-food', emoji: '🍲' },
   { to: '/category/treats', label: 'Treats', slug: 'treats', emoji: '🍪' },
   { to: '/category/health', label: 'Health', slug: 'health', emoji: '💊' },
-  { to: '/category/apparel', label: 'Apparel', slug: 'apparel', emoji: '🧥' },
-  { to: '/category/bedding', label: 'Beds', slug: 'bedding', emoji: '🛏️' },
+  { to: '/products?group=accessories', label: 'Accessories', slug: 'group:accessories', emoji: '🦮' },
   { to: '/category/livestock-medicines', label: 'Livestock Meds', slug: 'livestock-medicines', emoji: '💉' },
   { to: '/category/feed-supplements', label: 'Feeds & Supplements', slug: 'feed-supplements', emoji: '🐄' },
 ]
@@ -41,7 +40,9 @@ export default function Header() {
   const holdPromo = useRef(false) // pause the rotation while “Copied!” shows
   const { pathname } = useLocation()
   const [params] = useSearchParams()
-  const activeCat = pathname.startsWith('/category/') ? pathname.split('/')[2] : pathname === '/products' ? '' : null
+  const activeCat = pathname.startsWith('/category/')
+    ? (['collars-leashes', 'apparel', 'bedding'].includes(pathname.split('/')[2]) ? 'group:accessories' : pathname.split('/')[2])
+    : pathname === '/products' ? (params.get('group') ? 'group:' + params.get('group') : '') : null
   const accountTo = user ? (user.role === 'admin' ? '/admin' : user.role === 'author' ? '/author' : '/account') : '/login'
 
   useEffect(() => { setOpen(false) }, [pathname, params])
