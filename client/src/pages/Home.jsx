@@ -41,6 +41,13 @@ export default function Home() {
   // More products on the home page: everything not already in Bestsellers
   const shown = new Set(bestsellers.map((p) => p.id))
   const more = products.filter((p) => !shown.has(p.id)).slice(0, 12)
+  // Pharmacy rows so medicines and farm products show on the home page, not only dog food
+  const byCat = (slug, n = 12) => products.filter((p) => p.category === slug).slice(0, n)
+  const PHARMACY_ROWS = [
+    { slug: 'livestock-medicines', eyebrow: 'Animal pharmacy', title: 'Livestock medicines', items: byCat('livestock-medicines') },
+    { slug: 'health', eyebrow: 'Pet pharmacy', title: 'Pet health & recovery', items: byCat('health') },
+    { slug: 'feed-supplements', eyebrow: 'For dairy & poultry farms', title: 'Feeds & supplements', items: byCat('feed-supplements') },
+  ].filter((r) => r.items.length)
 
 
   return (
@@ -125,6 +132,20 @@ export default function Home() {
         <div className="grid grid-cols-2 gap-3 sm:hidden">{bestsellers.map((p) => <ProductCard key={p.id} product={p} />)}</div>
         <div className="hidden sm:block"><ProductRail products={bestsellers} scroll /></div>
       </section>
+
+      {/* ---------- Pharmacy and farm rows ---------- */}
+      {PHARMACY_ROWS.map((r) => (
+        <section key={r.slug} className="container-x pt-8 sm:pt-12" aria-labelledby={`home-${r.slug}`}>
+          <div className="flex items-end justify-between mb-3 sm:mb-5">
+            <div>
+              <p className="eyebrow mb-1">{r.eyebrow}</p>
+              <h2 id={`home-${r.slug}`} className="text-xl sm:text-3xl font-semibold">{r.title}</h2>
+            </div>
+            <Link to={`/category/${r.slug}`} className="text-brand-600 font-bold text-sm flex items-center gap-1 shrink-0">View all <ArrowRight size={16} /></Link>
+          </div>
+          <ProductRail products={r.items} scroll />
+        </section>
+      ))}
 
       {/* ---------- Shop by need ---------- */}
       <section className="container-x pt-8 sm:pt-12">
