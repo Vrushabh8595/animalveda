@@ -183,4 +183,25 @@ router.post('/images', validate(z.object({ image: z.string().max(1_000_000) }).s
   res.status(201).json({ url: `${req.protocol}://${req.get('host')}/api/blog/images/${r.id}` })
 }))
 
+// Copy a product photo from an approved manufacturer image host onto our own image store.
+// Admin only (router-level guard). Strict host allowlist, https only, no redirects, size and type checked.
+const IMPORT_HOSTS = /^(cpimg|tiimg)\.tistatic\.com$|^[0-9]\.imimg\.com$/
+router.post('/images/import', validate(z.object({ url: z.string().url().max(500) }).strict()), asyncHandler(async (req, res) => {
+  let u
+  try { u = new URL(req.body.url) } catch { return res.status(400).json({ message: 'Invalid image link.' }) }
+  if (u.protocol !== 'https:' || u.port || !IMPORT_HOSTS.test(u.hostname)) return res.status(400).json({ message: 'Images can only be copied from approved manufacturer hosts.' })
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 15000)
+  let r
+  try { r = await fetch(u.href, { redirect: 'error', signal: ctrl.signal, headers: { 'user-agent': 'Mozilla/5.0 AnimalVeda image import' } }) } catch { clearTimeout(timer); return res.status(502).json({ message: 'Could not download that image.' }) }
+  clearTimeout(timer)
+  const type = (r.headers.get('content-type') || '').split(';')[0].trim()
+  if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type)) return res.status(400).json({ message: 'That link is not a JPG, PNG or WebP picture.' })
+  const buf = Buffer.from(await r.arrayBuffer())
+  if (buf.length > 700 * 1024) return res.status(400).json({ message: 'That picture is too big.' })
+  const s = await saveImage(`data:${type};base64,${buf.toString('base64')}`, req.user._id)
+  if (s.error) return res.status(400).json({ message: s.error })
+  res.status(201).json({ url: `${req.protocol}://${req.get('host')}/api/blog/images/${s.id}` })
+}))
+
 export default router
