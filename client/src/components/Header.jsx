@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import Avatar from '@/components/Avatar'
-import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX, Copy, Check, MessageCircle, Boxes } from 'lucide-react'
+import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX, Copy, Check, MessageCircle, Boxes, Globe } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useCart } from '@/store/cart'
 import { useWishlist } from '@/store/wishlist'
@@ -119,6 +119,7 @@ export default function Header() {
               </a>
               <a href={BULK_WA} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp us for bulk orders" className="grid place-items-center w-6 h-6 rounded-full bg-[#1f9d55] text-white hover:bg-[#188046]"><MessageCircle size={13} /></a>
             </span>
+            <LangSwitch />
           </div>
         </div>
 
@@ -311,6 +312,69 @@ function Badge({ children }) {
     <span className="animate-pop absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-brand-500 text-white text-[10px] font-bold ring-2 ring-white">
       {children}
     </span>
+  )
+}
+
+// ---- Language switcher (English / Marathi / Hindi) ----
+// Uses Google's free website translator. Its script loads only after a shopper picks
+// Marathi or Hindi, so English visitors download nothing extra.
+const LANGS = [['en', 'EN'], ['mr', 'मराठी'], ['hi', 'हिंदी']]
+const readLang = () => {
+  const m = typeof document !== 'undefined' && document.cookie.match(/googtrans=\/en\/(mr|hi)/)
+  return m ? m[1] : 'en'
+}
+function loadTranslator() {
+  if (window.__avTranslate) return
+  window.__avTranslate = true
+  // Google wraps translated words in <font> tags; keep React from crashing when it updates them
+  const rc = Node.prototype.removeChild
+  Node.prototype.removeChild = function (child) {
+    if (child.parentNode !== this) return child
+    return rc.apply(this, arguments)
+  }
+  const ib = Node.prototype.insertBefore
+  Node.prototype.insertBefore = function (node, ref) {
+    if (ref && ref.parentNode !== this) return node
+    return ib.apply(this, arguments)
+  }
+  // Hide Google's own toolbar; our small switcher is the only control
+  const css = document.createElement('style')
+  css.textContent = '.goog-te-banner-frame,.skiptranslate>iframe,#goog-gt-tt,.goog-te-balloon-frame,.VIpgJd-ZVi9od-ORHb-OEVmcd,.VIpgJd-ZVi9od-aZ2wEe-wOHMyf{display:none!important}body{top:0!important}font{background:none!important;box-shadow:none!important}'
+  document.head.appendChild(css)
+  const box = document.createElement('div')
+  box.id = 'av-gt'
+  box.style.display = 'none'
+  document.body.appendChild(box)
+  window.avGtInit = () => {
+    new window.google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'en,mr,hi', autoDisplay: false }, 'av-gt')
+  }
+  const s = document.createElement('script')
+  s.src = 'https://translate.google.com/translate_a/element.js?cb=avGtInit'
+  s.async = true
+  document.body.appendChild(s)
+}
+function setSiteLang(code) {
+  const host = location.hostname.replace(/^www\./, '')
+  const old = 'expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+  document.cookie = 'googtrans=; ' + old
+  document.cookie = 'googtrans=; ' + old + '; domain=.' + host
+  if (code !== 'en') {
+    document.cookie = 'googtrans=/en/' + code + '; path=/'
+    document.cookie = 'googtrans=/en/' + code + '; path=/; domain=.' + host
+  }
+  location.reload()
+}
+function LangSwitch() {
+  const [lang] = useState(readLang)
+  useEffect(() => { if (lang !== 'en') loadTranslator() }, [lang])
+  return (
+    <label translate="no" title="Language / भाषा" className="notranslate shrink-0 ml-auto flex items-center gap-0.5 text-[10px] font-bold text-white/80 hover:text-white cursor-pointer">
+      <Globe size={11} aria-hidden="true" />
+      <select aria-label="Choose language" value={lang} onChange={(e) => setSiteLang(e.target.value)}
+        className="notranslate bg-transparent text-[10px] font-bold leading-none cursor-pointer outline-none appearance-none border-0 p-0 focus-visible:ring-1 focus-visible:ring-white/60 rounded">
+        {LANGS.map(([v, l]) => <option key={v} value={v} className="text-ink-900">{l}</option>)}
+      </select>
+    </label>
   )
 }
 
