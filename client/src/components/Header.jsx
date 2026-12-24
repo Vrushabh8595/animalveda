@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import Avatar from '@/components/Avatar'
-import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX, Copy, Check, MessageCircle, Boxes, Globe } from 'lucide-react'
+import { ShoppingCart, Heart, User, BadgePercent, Menu, X, Phone, ChevronRight, Package, LogIn, Camera, Volume2, VolumeX, Copy, Check, MessageCircle, Boxes, Globe, ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useCart } from '@/store/cart'
 import { useWishlist } from '@/store/wishlist'
@@ -315,12 +315,12 @@ function Badge({ children }) {
   )
 }
 
-// ---- Language switcher (English / Marathi / Hindi) ----
+// ---- Language switcher (English / Marathi / Hindi / Telugu) ----
 // Uses Google's free website translator. Its script loads only after a shopper picks
 // Marathi or Hindi, so English visitors download nothing extra.
-const LANGS = [['en', 'EN'], ['mr', 'मराठी'], ['hi', 'हिंदी']]
+const LANGS = [['en', 'EN', 'English'], ['mr', 'मराठी', 'Marathi'], ['hi', 'हिंदी', 'Hindi'], ['te', 'తెలుగు', 'Telugu']]
 const readLang = () => {
-  const m = typeof document !== 'undefined' && document.cookie.match(/googtrans=\/en\/(mr|hi)/)
+  const m = typeof document !== 'undefined' && document.cookie.match(/googtrans=\/en\/(mr|hi|te)/)
   return m ? m[1] : 'en'
 }
 function loadTranslator() {
@@ -346,7 +346,7 @@ function loadTranslator() {
   box.style.display = 'none'
   document.body.appendChild(box)
   window.avGtInit = () => {
-    new window.google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'en,mr,hi', autoDisplay: false }, 'av-gt')
+    new window.google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'en,mr,hi,te', autoDisplay: false }, 'av-gt')
     // Switch Google's hidden picker to the chosen language (the cookie alone isn't always picked up)
     const want = readLang()
     let tries = 0
@@ -376,16 +376,51 @@ function setSiteLang(code) {
 }
 function LangSwitch() {
   const [lang] = useState(readLang)
+  const [open, setOpen] = useState(false)
+  const box = useRef(null)
   useEffect(() => { if (lang !== 'en') loadTranslator() }, [lang])
+  useEffect(() => {
+    if (!open) return
+    const away = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false) }
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', away)
+    document.addEventListener('touchstart', away, { passive: true })
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', away)
+      document.removeEventListener('touchstart', away)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  const current = LANGS.find(([v]) => v === lang) || LANGS[0]
   return (
-    <label translate="no" title="Language / भाषा" className="notranslate shrink-0 ml-auto flex items-center gap-1 text-xs font-semibold text-white/80 hover:text-white cursor-pointer">
-      <Globe size={12} aria-hidden="true" />
-      <select aria-label="Choose language" value={lang} onChange={(e) => setSiteLang(e.target.value)}
-        style={{ background: 'transparent', backgroundImage: 'none', color: 'inherit', padding: 0, border: 0, width: 'auto', minWidth: 0, height: 'auto', boxShadow: 'none', fontSize: '12px', lineHeight: 1 }}
-        className="notranslate bg-transparent text-xs font-semibold leading-none cursor-pointer outline-none appearance-none border-0 p-0 focus-visible:ring-1 focus-visible:ring-white/60 rounded">
-        {LANGS.map(([v, l]) => <option key={v} value={v} className="text-ink-900">{l}</option>)}
-      </select>
-    </label>
+    <div ref={box} translate="no" className="notranslate relative shrink-0 ml-auto -mr-1 sm:-mr-2">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}
+        aria-label="Choose language" title="Language / भाषा"
+        className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold transition ${open ? 'bg-white/15 text-white' : 'text-white/85 hover:text-white hover:bg-white/10'}`}>
+        <Globe size={12} aria-hidden="true" />
+        <span>{current[1]}</span>
+        <ChevronDown size={12} aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul role="listbox" aria-label="Language"
+          className="animate-fade-in absolute right-0 top-full mt-1.5 z-50 w-44 rounded-2xl bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(15,40,30,.35)] ring-1 ring-ink-100">
+          {LANGS.map(([v, label, name]) => {
+            const on = v === lang
+            return (
+              <li key={v} role="option" aria-selected={on}>
+                <button type="button" onClick={() => { setOpen(false); if (!on) setSiteLang(v) }}
+                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-left transition ${on ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-sand-100'}`}>
+                  <span className="flex-1 text-sm font-bold">{v === 'en' ? 'English' : label}</span>
+                  <span className={`text-[11px] font-medium ${on ? 'text-brand-600' : 'text-ink-500'}`}>{v === 'en' ? 'EN' : name}</span>
+                  {on && <Check size={14} aria-hidden="true" />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }
 
