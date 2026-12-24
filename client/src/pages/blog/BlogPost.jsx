@@ -10,6 +10,10 @@ import { parse, headings } from '@/lib/markdown'
 import { aiSummary, faqsOf, faqLd, PUBLISHER } from '@/lib/aiSummary'
 import Markdown from '@/components/blog/Markdown'
 import PostCard from '@/components/blog/PostCard'
+import { cdnImg, cdnSrcSet } from '@/components/ProductCard'
+
+// Registered pharmacist in charge, as listed on the licences page
+const REVIEWER = { name: 'Aditya Atul Gulhane', title: 'D.Pharm, Registered Pharmacist (Reg. No. RP-285006)' }
 
 // /blog/:slug
 export default function BlogPost() {
@@ -36,7 +40,7 @@ export default function BlogPost() {
           abstract: [summary.answer, ...summary.points].filter(Boolean).join(' ') || undefined,
           speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#ai-summary', 'h1'] },
           publisher: { '@type': 'Organization', name: SITE_NAME, logo: { '@type': 'ImageObject', url: `${SITE_URL}/apple-touch-icon.png` } },
-          mainEntityOfPage: { '@type': 'WebPage', '@id': url }, articleSection: post.categoryName || undefined, keywords: post.tags?.join(', ') || undefined,
+          mainEntityOfPage: { '@type': 'WebPage', '@id': url, reviewedBy: { '@type': 'Person', name: REVIEWER.name, jobTitle: 'Registered Pharmacist', hasCredential: { '@type': 'EducationalOccupationalCredential', credentialCategory: 'D.Pharm, Registered Pharmacist No. RP-285006' }, worksFor: { '@type': 'Organization', name: 'Gulhane Medical Stores' } } }, articleSection: post.categoryName || undefined, keywords: post.tags?.join(', ') || undefined,
         },
         faqLd(faqs, url),
         { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Home', SITE_URL], ['Blog', `${SITE_URL}/blog`], ...(post.category ? [[post.categoryName, `${SITE_URL}/blog/category/${post.category}`]] : []), [post.title, url]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
@@ -76,11 +80,16 @@ export default function BlogPost() {
           <span className="inline-flex items-center gap-1"><Clock size={14} /> {post.readMinutes} min read</span>
           <button onClick={share} className="ml-auto inline-flex items-center gap-1.5 font-bold text-brand-700 hover:underline">{copied ? <><Check size={15} /> Link copied</> : <><Share2 size={15} /> Share</>}</button>
         </div>
+        {/* Who checks the advice: the store's registered pharmacist (see /licences-and-registrations) */}
+        <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-600">
+          <ShieldCheck size={15} className="text-pine-600 shrink-0" aria-hidden="true" />
+          <span>Reviewed by <Link to="/licences-and-registrations" className="font-semibold text-ink-800 hover:underline">{REVIEWER.name}</Link>, {REVIEWER.title}</span>
+        </p>
       </header>
 
       {post.cover && (
         <div className="container-x max-w-4xl mt-6">
-          <img src={post.cover} alt={post.coverAlt} className="w-full aspect-[16/9] object-cover rounded-[1.75rem] bg-sand-100" fetchpriority="high" />
+          <img src={cdnImg(post.cover, 800)} srcSet={cdnSrcSet(post.cover, [640, 800])} sizes="(max-width: 900px) 100vw, 860px" width={1280} height={720} alt={post.coverAlt} className="w-full aspect-[16/9] object-cover rounded-[1.75rem] bg-sand-100" fetchpriority="high" />
         </div>
       )}
 
@@ -89,7 +98,7 @@ export default function BlogPost() {
           <section id="ai-summary" aria-labelledby="ai-summary-title" className="mb-8 rounded-2xl bg-gradient-to-br from-brand-50 to-white ring-1 ring-brand-200 p-5 sm:p-6">
             <p id="ai-summary-title" className="flex items-center gap-2 font-extrabold text-ink-900">
               <span className="w-7 h-7 rounded-lg bg-brand-500 text-white grid place-items-center"><Sparkles size={15} /></span>
-              AI summary <span className="text-xs font-semibold text-ink-500">· the article in 30 seconds</span>
+              Key takeaways <span className="text-xs font-semibold text-ink-500">· the article in 30 seconds</span>
             </p>
             {summary.answer && <p className="mt-3 text-ink-800 leading-relaxed"><strong>Quick answer:</strong> {summary.answer}</p>}
             {summary.points.length > 0 && (
