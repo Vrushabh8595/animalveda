@@ -347,6 +347,16 @@ function loadTranslator() {
   document.body.appendChild(box)
   window.avGtInit = () => {
     new window.google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'en,mr,hi', autoDisplay: false }, 'av-gt')
+    // Switch Google's hidden picker to the chosen language (the cookie alone isn't always picked up)
+    const want = readLang()
+    let tries = 0
+    const pick = setInterval(() => {
+      const combo = document.querySelector('.goog-te-combo')
+      if (combo && combo.options.length > 1) {
+        clearInterval(pick)
+        if (combo.value !== want) { combo.value = want; combo.dispatchEvent(new Event('change', { bubbles: true })) }
+      } else if (++tries > 50) clearInterval(pick)
+    }, 200)
   }
   const s = document.createElement('script')
   s.src = 'https://translate.google.com/translate_a/element.js?cb=avGtInit'
@@ -371,6 +381,7 @@ function LangSwitch() {
     <label translate="no" title="Language / भाषा" className="notranslate shrink-0 ml-auto flex items-center gap-0.5 text-[10px] font-bold text-white/80 hover:text-white cursor-pointer">
       <Globe size={11} aria-hidden="true" />
       <select aria-label="Choose language" value={lang} onChange={(e) => setSiteLang(e.target.value)}
+        style={{ background: 'transparent', backgroundImage: 'none', color: 'inherit', padding: 0, border: 0, width: 'auto', minWidth: 0, height: 'auto', boxShadow: 'none' }}
         className="notranslate bg-transparent text-[10px] font-bold leading-none cursor-pointer outline-none appearance-none border-0 p-0 focus-visible:ring-1 focus-visible:ring-white/60 rounded">
         {LANGS.map(([v, l]) => <option key={v} value={v} className="text-ink-900">{l}</option>)}
       </select>
