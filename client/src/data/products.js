@@ -474,7 +474,7 @@ export const products = [
   },
   {
     id: 'p29', slug: 'steclin-injection-100ml-oxytetracycline-zenex', name: 'Steclin Injection 100 ml (Oxytetracycline 50 mg/ml), Zenex',
-    category: 'health', brand: 'Zenex Animal Health', rating: 0, reviews: 0,
+    category: 'livestock-medicines', brand: 'Zenex Animal Health', rating: 0, reviews: 0,
     lifeStage: 'all', breedSize: 'medium', foodType: 'accessory', diet: [],
     images: ['https://pawstore-awtw.onrender.com/api/blog/images/6b2c07753a1d96303b073e68'],
     short: 'Oxytetracycline Hydrochloride Injection IP 50 mg/ml, 100 ml sterile vial. Veterinary use only, supplied against a veterinarian prescription.',
@@ -489,7 +489,7 @@ export const products = [
   },
   {
     id: 'p30', slug: 'azivet-azithromycin-oral-suspension', name: 'Azivet Azithromycin Oral Suspension, Hindustan Therapeutics',
-    category: 'health', brand: 'Hindustan Therapeutics', rating: 0, reviews: 0,
+    category: 'livestock-medicines', brand: 'Hindustan Therapeutics', rating: 0, reviews: 0,
     lifeStage: 'all', breedSize: 'medium', foodType: 'accessory', diet: [],
     images: ['https://pawstore-awtw.onrender.com/api/blog/images/6b2c0d873a1d96303b074255'],
     short: 'Azithromycin oral suspension for veterinary use, pineapple flavour. Used by vets mainly for respiratory infections (CRD) in poultry. Prescription medicine.',
@@ -507,7 +507,7 @@ export const products = [
   },
   {
     id: 'p31', slug: 'cidworm-power-closantel-ivermectin-oral-suspension', name: 'Cidworm Power Closantel & Ivermectin Oral Suspension, Hindustan Therapeutics',
-    category: 'health', brand: 'Hindustan Therapeutics', rating: 0, reviews: 0,
+    category: 'livestock-medicines', brand: 'Hindustan Therapeutics', rating: 0, reviews: 0,
     lifeStage: 'all', breedSize: 'medium', foodType: 'accessory', diet: [],
     images: ['https://pawstore-awtw.onrender.com/api/blog/images/6b2c10883a1d96303b07445d'],
     short: 'Closantel 50 mg + Ivermectin 2 mg per ml oral dewormer for cattle, sheep, goats and dogs. Controls liver fluke, roundworms, lungworms and external parasites.',
