@@ -14,8 +14,10 @@ import ProductReviews from '@/components/ProductReviews'
 import Stars from '@/components/Stars'
 import { useProductRating } from '@/lib/reviews'
 import { cdnImg, cdnSrcSet } from '@/components/ProductCard'
+import { useLivePrices } from '@/lib/livePrices'
 
 export default function Product() {
+  useLivePrices((s) => s.version) // re-render when live prices arrive
   const { slug } = useParams()
   const product = getProduct(slug)
   const nav = useNavigate()
