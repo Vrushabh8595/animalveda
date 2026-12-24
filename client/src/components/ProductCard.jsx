@@ -46,7 +46,7 @@ export default function ProductCard({ product, size = 'default' }) {
     <div className="group card overflow-hidden flex flex-col h-full transition duration-200 hover:shadow-[0_16px_40px_-20px_rgba(26,26,23,.3)] lg:hover:-translate-y-0.5 !rounded-2xl sm:!rounded-[1.25rem]">
       <div className="relative bg-sand-100">
         <Link to={`/product/${product.slug}`} className="block aspect-square overflow-hidden">
-          <img ref={imgRef} src={cdnImg(product.images[0], 500)} srcSet={cdnSrcSet(product.images[0])} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" alt={product.name} loading="lazy" decoding="async"
+          <img ref={imgRef} src={cdnImg(product.images[0], 500)} srcSet={cdnSrcSet(product.images[0])} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" alt={`${product.name}, ${(product.category || '').replace(/-/g, ' ')}${product.brand ? ' by ' + product.brand : ''}, buy online in India`} loading="lazy" decoding="async"
             className="block w-full h-full object-cover text-transparent group-hover:scale-[1.04] transition duration-500" />
         </Link>
         {off > 0 && (
