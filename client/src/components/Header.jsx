@@ -299,7 +299,7 @@ function CouponCopy({ className = '', onHold }) {
     <button type="button" onClick={copy} aria-label={`Copy coupon code ${COUPON}`}
       className={`items-center gap-1.5 font-semibold min-w-0 hover:text-white ${className}`}>
       <span className="truncate">🎁 12% off first order</span>
-      <span className="inline-flex items-center gap-1 rounded border border-dashed border-white/60 bg-white/10 px-1.5 py-px font-mono font-bold tracking-wide shrink-0">
+      <span translate="no" className="notranslate inline-flex items-center gap-1 rounded border border-dashed border-white/60 bg-white/10 px-1.5 py-px font-mono font-bold tracking-wide shrink-0">
         {COUPON}{copied ? <Check size={12} /> : <Copy size={12} />}
       </span>
       <span className="text-brand-300 shrink-0" aria-live="polite">{copied ? 'Copied!' : 'Tap to copy'}</span>
@@ -378,11 +378,11 @@ function LangSwitch() {
   const [lang] = useState(readLang)
   useEffect(() => { if (lang !== 'en') loadTranslator() }, [lang])
   return (
-    <label translate="no" title="Language / भाषा" className="notranslate shrink-0 ml-auto flex items-center gap-0.5 text-[10px] font-bold text-white/80 hover:text-white cursor-pointer">
-      <Globe size={11} aria-hidden="true" />
+    <label translate="no" title="Language / भाषा" className="notranslate shrink-0 ml-auto flex items-center gap-px text-[9px] font-bold text-white/80 hover:text-white cursor-pointer">
+      <Globe size={9} aria-hidden="true" />
       <select aria-label="Choose language" value={lang} onChange={(e) => setSiteLang(e.target.value)}
         style={{ background: 'transparent', backgroundImage: 'none', color: 'inherit', padding: 0, border: 0, width: 'auto', minWidth: 0, height: 'auto', boxShadow: 'none' }}
-        className="notranslate bg-transparent text-[10px] font-bold leading-none cursor-pointer outline-none appearance-none border-0 p-0 focus-visible:ring-1 focus-visible:ring-white/60 rounded">
+        className="notranslate bg-transparent text-[9px] font-bold leading-none cursor-pointer outline-none appearance-none border-0 p-0 focus-visible:ring-1 focus-visible:ring-white/60 rounded">
         {LANGS.map(([v, l]) => <option key={v} value={v} className="text-ink-900">{l}</option>)}
       </select>
     </label>
