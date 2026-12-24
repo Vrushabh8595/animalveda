@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { seoFor, indexablePaths, SITE_URL, STORE_FAQS } from './src/lib/seo.js'
+import { seoFor, indexablePaths, SITE_URL, STORE_FAQS, CATEGORY_META } from './src/lib/seo.js'
 import { products, categories } from './src/data/products.js'
 import { FARM_PAGES } from './src/data/farmPages.js'
 
@@ -28,6 +28,13 @@ const fromPrice = (p) => (p.variants && p.variants[0] && p.variants[0].price ? `
 const productLi = (p) => `<li><a href="/product/${esc(p.slug)}">${esc(p.name)}</a>${p.short ? `: ${esc(p.short)}` : ''} ${esc(fromPrice(p))}</li>`
 const siteNav = `<nav><a href="/">Home</a> | <a href="/products">All products</a> | ${categories.map((c) => `<a href="/category/${esc(c.slug)}">${esc(c.name)}</a>`).join(' | ')} | <a href="/farm-supplies">Farm supplies</a> | <a href="/wholesale-veterinary-medicines">Wholesale for clinics and shops</a> | <a href="/blog">Blog</a> | <a href="/request-medicine">Request a medicine</a> | <a href="/contact-us">Contact us</a></nav>`
 
+// Same section names as the product page tabs (pages/Product.jsx)
+const MEDICINE_CATS = ['health', 'livestock-medicines']
+const ACCESSORY_CATS = ['collars-leashes', 'apparel', 'bedding']
+const tabLabel = (cat, k) => (MEDICINE_CATS.includes(cat)
+  ? (k === 'ingredients' ? 'Composition' : 'Directions for use')
+  : ACCESSORY_CATS.includes(cat) ? (k === 'ingredients' ? 'Material' : 'Care') : (k === 'ingredients' ? 'Ingredients' : 'Feeding guide'))
+
 function staticBody(path, s) {
   const product = path.startsWith('/product/') ? products.find((p) => `/product/${p.slug}` === path) : null
   const category = path.startsWith('/category/') ? categories.find((c) => `/category/${c.slug}` === path) : null
@@ -49,14 +56,18 @@ function staticBody(path, s) {
       `<p>${product.brand ? `Brand: ${esc(product.brand)}. ` : ''}${esc(fromPrice(product))}</p>`,
       product.short ? `<p>${esc(product.short)}</p>` : '',
       product.description ? `<p>${esc(product.description)}</p>` : '',
-      typeof product.ingredients === 'string' ? `<h2>Ingredients</h2><p>${esc(product.ingredients)}</p>` : '',
-      typeof product.feeding === 'string' ? `<h2>Feeding guide</h2><p>${esc(product.feeding)}</p>` : '',
+      typeof product.ingredients === 'string' ? `<h2>${tabLabel(product.category, 'ingredients')}</h2><p>${esc(product.ingredients)}</p>` : '',
+      typeof product.feeding === 'string' ? `<h2>${tabLabel(product.category, 'feeding')}</h2><p>${esc(product.feeding)}</p>` : '',
+      MEDICINE_CATS.includes(product.category) ? '<p>Checked by our registered pharmacist, Aditya Atul Gulhane (D.Pharm, Reg. No. RP-285006). Prescription medicines are supplied only against a valid veterinarian’s prescription. See <a href="/licences-and-registrations">licences and registrations</a>.</p>' : '',
     ].join('')
   } else if (category) {
     const list = products.filter((p) => p.category === category.slug)
-    main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p><ul>${list.map(productLi).join('')}</ul>`
+    const meta = CATEGORY_META[category.slug] || {}
+    main = `<h1>${esc(meta.h1 || category.name)}</h1><p>${esc(meta.desc || s.description)}</p><ul>${list.map(productLi).join('')}</ul>`
   } else if (path === '/' || path === '/products' || path === '/offers') {
-    main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p><h2>Products</h2><ul>${products.map(productLi).join('')}</ul>` +
+    main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p>` +
+      // Home lists a short selection plus every category; the full catalogue lives on /products
+      (path === '/' ? `<h2>Shop by category</h2><ul>${categories.map((c) => `<li><a href="/category/${esc(c.slug)}">${esc((CATEGORY_META[c.slug] || {}).h1 || c.name)}</a></li>`).join('')}</ul><h2>Popular products</h2><ul>${products.slice(0, 30).map(productLi).join('')}</ul>` : `<h2>Products</h2><ul>${products.map(productLi).join('')}</ul>`) +
       (path === '/' ? `<h2>Frequently asked questions</h2>${STORE_FAQS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p><a href="/licences-and-registrations">Licences and registrations</a></p>` : '')
   } else {
     main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p>`
