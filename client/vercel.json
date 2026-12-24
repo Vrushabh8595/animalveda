@@ -4,6 +4,16 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/contact",
+      "destination": "/contact-us",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/about-us",
+      "permanent": true
+    },
+    {
       "source": "/blog/author/:slug*",
       "destination": "/blog",
       "permanent": true
@@ -85,7 +95,10 @@
     }
   ],
   "rewrites": [
-    { "source": "/product-feed.xml", "destination": "/api/merchant-feed" },
+    {
+      "source": "/product-feed.xml",
+      "destination": "/api/merchant-feed"
+    },
     {
       "source": "/merchant-feed.xml",
       "destination": "/api/merchant-feed"
