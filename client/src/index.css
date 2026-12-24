@@ -153,6 +153,9 @@ h1 em, h2 em, .hero-accent { font-style: italic; }
 .hero-slide.is-active .reveal-2 { animation-delay: .18s; }
 .hero-slide.is-active .reveal-3 { animation-delay: .28s; }
 .hero-slide.is-active .reveal-4 { animation-delay: .38s; }
+/* First banner on page load: no entrance animation, so it paints at once */
+.hero-first .hero-slide.is-active .reveal { opacity: 1; animation: none; }
+.hero-first .hero-slide.is-active .hero-img { animation: none; }
 .hero-slide.is-active .hero-img { animation: kenburns 6s ease-out both; }
 .hero-progress { transform-origin: left; animation: progress var(--dur, 5.5s) linear both; }
 .hero-paused .hero-progress { animation-play-state: paused; }
