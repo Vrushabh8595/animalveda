@@ -16,6 +16,14 @@ import { useProductRating } from '@/lib/reviews'
 import { cdnImg, cdnSrcSet } from '@/components/ProductCard'
 import { useLivePrices } from '@/lib/livePrices'
 
+// Tab names that fit what is being sold: medicines get Composition and Directions for use,
+// accessories get Material and Care, foods and feeds keep Ingredients and Feeding guide.
+const MEDICINE_CATS = ['health', 'livestock-medicines']
+const ACCESSORY_CATS = ['collars-leashes', 'apparel', 'bedding']
+const tabLabel = (cat, k) => (MEDICINE_CATS.includes(cat)
+  ? (k === 'ingredients' ? 'Composition' : 'Directions for use')
+  : ACCESSORY_CATS.includes(cat) ? (k === 'ingredients' ? 'Material' : 'Care') : (k === 'ingredients' ? 'Ingredients' : 'Feeding guide'))
+
 export default function Product() {
   useLivePrices((s) => s.version) // re-render when live prices arrive
   const { slug } = useParams()
@@ -143,7 +151,7 @@ export default function Product() {
       {/* Tabs */}
       <div className="mt-12 max-w-3xl">
         <div className="flex gap-1 border-b border-[#ecece7] overflow-x-auto no-scrollbar">
-          {[['desc', 'Description'], ['ingredients', 'Ingredients'], ['feeding', 'Feeding'], ['nutrition', 'Nutrition']].map(([k, label]) => (
+          {[['desc', 'Description'], ['ingredients', tabLabel(product.category, 'ingredients')], ['feeding', tabLabel(product.category, 'feeding')], ['nutrition', 'Nutrition']].map(([k, label]) => (
             <button key={k} onClick={() => setTab(k)}
               className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm font-bold border-b-2 -mb-px ${tab === k ? 'border-brand-500 text-brand-600' : 'border-transparent text-ink-500'}`}>
               {label}
@@ -154,6 +162,11 @@ export default function Product() {
           {tab === 'desc' && <p>{product.description}</p>}
           {tab === 'ingredients' && <p>{product.ingredients}</p>}
           {tab === 'feeding' && <p>{product.feeding}</p>}
+          {MEDICINE_CATS.includes(product.category) && (
+            <p className="mt-4 text-sm text-ink-600">
+              Checked by our registered pharmacist, <Link to="/licences-and-registrations" className="font-semibold text-ink-800 hover:underline">Aditya Atul Gulhane</Link> (D.Pharm, Reg. No. RP-285006). Prescription medicines are supplied only against a valid veterinarian’s prescription.
+            </p>
+          )}
           {tab === 'nutrition' && (
             <table className="w-full max-w-sm text-sm">
               <tbody>
