@@ -22,12 +22,12 @@ export const CATEGORY_META = {
 }
 
 export const STATIC_PAGES = {
-  '/': { title: 'AnimalVeda by Gulhane Medical: Vet Medicines & Pet Food Online', desc: 'Licensed medical store for veterinary medicines, dog & cat food and cattle care online in India. Send a photo of any medicine. COD & free delivery over ₹999.' },
+  '/': { title: 'AnimalVeda: Veterinary Medicines & Pet Food Online India', desc: 'Licensed medical store for veterinary medicines, dog & cat food and cattle care online in India. Send a photo of any medicine. COD & free delivery over ₹999.' },
   '/products': { title: 'Buy Pet Food, Veterinary Medicines & Accessories Online', desc: 'Shop dog and cat food, veterinary medicines, treats and accessories from a licensed medical store. Great prices, COD and free delivery over ₹999 across India.' },
   '/offers': { title: 'Pet Food & Medicine Offers and Deals', desc: 'Today’s best deals on dog food, treats, medicines and accessories. Save more at AnimalVeda with limited-time discounts.' },
   '/request-medicine': { title: 'Request Any Veterinary Medicine: Send a Photo, We Source It', desc: 'Can’t find a medicine, food or custom-compounded medicine for your dog, cat, cattle, goat, horse or poultry? Send a photo and details. AnimalVeda will source it.' },
   '/about-us': { title: 'About AnimalVeda by Gulhane Medical', desc: 'AnimalVeda is the online store of Gulhane Medical Stores, a licensed medical store in Ner, Yavatmal, supplying veterinary medicines and pet food across India.' },
-  '/contact-us': { title: 'Contact AnimalVeda', desc: `Questions about an order or a medicine? Call ${PHONE} or email care@animalveda.com. Open all 7 days, weekends included.` },
+  '/contact-us': { title: 'Contact AnimalVeda: Vet Medical Store in Ner, Yavatmal', desc: `Questions about an order or a medicine? Call ${PHONE} or email care@animalveda.com. Open all 7 days, weekends included.` },
   '/shipping-policy': { title: 'Shipping Policy', desc: 'Delivery across India in 2 to 5 business days. Free shipping over ₹999, COD available.' },
   '/refund-policy': { title: 'Refund & Return Policy', desc: 'Return unopened products within 7 days. Damaged or wrong items are replaced or refunded.' },
   '/privacy-policy': { title: 'Privacy Policy', desc: 'How AnimalVeda collects, uses and protects your personal information.' },
@@ -39,16 +39,24 @@ export const STATIC_PAGES = {
 export const NOINDEX = ['/author', '/cart', '/checkout', '/wishlist', '/login', '/register', '/search', '/account', '/admin', '/order', '/sso-callback', '/auth']
 
 const abs = (p) => SITE_URL + (p === '/' ? '' : p)
-const clip = (s, n = 158) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
+// Meta descriptions: keep whole sentences where possible; otherwise stop at a word, never mid-word.
+const clip = (s, n = 158) => {
+  s = String(s || '').replace(/\s+/g, ' ').trim()
+  if (s.length <= n) return s
+  const cut = s.slice(0, n)
+  const end = cut.lastIndexOf('. ')
+  if (end > n * 0.55) return cut.slice(0, end + 1)
+  return cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:(–-]+$/, '') + '…'
+}
 // Google shows about 60 characters of a title, so the brand is added only when it fits.
 const withBrand = (t) => (t.includes(SITE_NAME) || t.length > 47 ? t : `${t} | ${SITE_NAME}`)
 // Short product name for titles: the part before the first comma, cut at a word near 38 characters.
-const shortName = (name) => {
+const shortName = (name, max = 38) => {
   const first = String(name || '').split(',')[0].trim()
   const base = first.length >= 12 ? first : String(name || '')
-  if (base.length <= 38) return base
-  const cut = base.slice(0, 39)
-  return cut.slice(0, cut.lastIndexOf(' ') > 20 ? cut.lastIndexOf(' ') : 38).replace(/[\s,&:;-]+$/, '')
+  if (base.length <= max) return base
+  const cut = base.slice(0, max + 1)
+  return cut.slice(0, cut.lastIndexOf(' ') > 20 ? cut.lastIndexOf(' ') : max).replace(/[\s,&:;-]+$/, '')
 }
 
 // Return and shipping terms (keep in sync with /refund-policy and /shipping-policy)
@@ -126,7 +134,8 @@ export function seoFor(pathname) {
       const v = p.variants.reduce((m, x) => (x.price < m.price ? x : m), p.variants[0])
       const c = categories.find((x) => x.slug === p.category)
       return {
-        title: withBrand(`${shortName(p.name)}: Buy Online ${p.variants.length > 1 ? 'from' : 'at'} ₹${v.price}`), description: clip(`${p.short} ${p.brand} ${v.size} at ₹${v.price}${v.mrp > v.price ? ` (MRP ₹${v.mrp})` : ''}. COD & free delivery over ₹999.`),
+        // Full product name (up to ~48 characters) and the price; the brand is added when it fits
+        title: withBrand(`${shortName(p.name, 48)}, ${p.variants.length > 1 ? 'from' : 'at'} ₹${v.price}`), description: clip(`${shortName(p.name, 70)}, ${v.size} at ₹${v.price}${v.mrp > v.price ? ` (MRP ₹${v.mrp})` : ''}. ${String(p.short || '').replace(/\.?\s*$/, '.')} COD & free delivery over ₹999.`),
         canonical: abs(path), image: p.images[0], type: 'product',
         jsonLd: [
           {
