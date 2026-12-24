@@ -106,9 +106,10 @@ router.post(
     // …or the first Google sign-in for this email
     if (!user) {
       user = await User.findOne({ email })
-      if (user?.clerkId && user.clerkId !== clerkId) {
-        return res.status(409).json({ message: 'This email is already used by another AnimalVeda account. Please sign in with that account.' })
-      }
+      // Google has verified this email (through Clerk). An account linked to a different
+      // Clerk id was linked on the old test Clerk setup (or before a Clerk change), so
+      // move the link to this Google sign-in instead of locking the customer out.
+      if (user?.clerkId && clerkId && user.clerkId !== clerkId) user.clerkId = clerkId
     }
     if (user?.role === 'admin') return res.status(403).json({ message: 'Admins must sign in with email and password.' })
     if (user?.role === 'author') return res.status(403).json({ message: 'Please sign in with your email and password.' })
