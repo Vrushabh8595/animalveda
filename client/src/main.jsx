@@ -6,6 +6,7 @@ import { router } from './router'
 import { useAuth } from './store/auth'
 import './index.css'
 import { watchKeyboard } from './lib/keyboard'
+import { loadLivePrices } from './lib/livePrices'
 
 // Apply the web fonts preloaded in index.html (kept out of the render-blocking path)
 const fonts = document.getElementById('gfonts')
@@ -18,6 +19,8 @@ const queryClient = new QueryClient({
 // Verify any existing session (httpOnly cookie) before protected routes render.
 useAuth.getState().init()
 watchKeyboard()
+// Show the latest admin prices without a redeploy
+loadLivePrices()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
