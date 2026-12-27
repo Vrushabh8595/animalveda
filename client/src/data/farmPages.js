@@ -3,6 +3,8 @@
 // pages/FarmPage.jsx (screen), lib/seo.js (meta + JSON-LD) and
 // prerender-seo.mjs (static HTML for crawlers). Keep this file free of JSX.
 
+import { SEO_PAGES } from './seoPages.js'
+
 const IMG = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1000&h=740&q=72`
 
 export const FARM_WHATSAPP = '917620377278'
@@ -227,4 +229,8 @@ export const FARM_PAGES = [
 ]
 
 export const FARM_PATHS = FARM_PAGES.map((p) => p.path)
-export const farmPageFor = (path) => FARM_PAGES.find((p) => p.path === path)
+// Farm pages plus the keyword landing pages (data/seoPages.js), which share the same layout
+export const LANDING_PAGES = [...FARM_PAGES, ...SEO_PAGES]
+export const farmPageFor = (path) => LANDING_PAGES.find((p) => p.path === path)
+// Keyword pages under a farm page, shown there as "Popular searches"
+export const seoPagesUnder = (path) => SEO_PAGES.filter((p) => p.parent === path)
