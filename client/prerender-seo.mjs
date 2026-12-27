@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { seoFor, indexablePaths, SITE_URL, STORE_FAQS, CATEGORY_META } from './src/lib/seo.js'
 import { products, categories } from './src/data/products.js'
 import { FARM_PAGES, LANDING_PAGES, seoPagesUnder } from './src/data/farmPages.js'
+import { LOCAL_TERMS } from './src/data/seoPages.js'
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist')
 const template = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -53,6 +54,7 @@ function staticBody(path, s) {
       `<h2>Helpful guides and links</h2><ul>${farm.links.map(([l, to]) => `<li><a href="${esc(to)}">${esc(l)}</a></li>`).join('')}</ul>`,
       `<h2>Frequently asked questions</h2>${farm.faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`,
       '<p>Get a quote: WhatsApp or call +91 7620377278, or email care@animalveda.com. 20% off on wholesale orders, delivery across India.</p>',
+      LOCAL_TERMS[farm.path] ? `<p>Also searched as: ${LOCAL_TERMS[farm.path].map(esc).join(' · ')}</p>` : '',
       seoPagesUnder(farm.path).length ? `<h2>Popular searches</h2><p>${seoPagesUnder(farm.path).map((x) => `<a href="${x.path}">${esc(x.nav)}</a>`).join(' | ')}</p>` : '',
       `<p>Also see: ${(farm.parent ? [FARM_PAGES.find((x) => x.path === farm.parent), ...seoPagesUnder(farm.parent).filter((x) => x !== farm)] : FARM_PAGES.filter((x) => x !== farm)).map((x) => `<a href="${x.path}">${esc(x.nav)}</a>`).join(' | ')}</p>`,
     ].join('')
