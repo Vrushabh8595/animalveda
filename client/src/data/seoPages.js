@@ -531,3 +531,26 @@ export const SEO_PAGES = [
 
 export const SEO_PATHS = SEO_PAGES.map((p) => p.path)
 export const SEO_NOTE = LABEL_NOTE
+
+// "Also searched as": how farmers search for each page in Hindi, Marathi and
+// English letters, including common spellings. Shown on the page (and in the
+// prerendered HTML) so search engines can match these searches to it.
+export const LOCAL_TERMS = {
+  '/farm-supplies': ['पशुपालन सामान', 'जनावरांचे साहित्य', 'pashupalan saman', 'janavaranche sahitya'],
+  '/dairy-farm-supplies': ['डेयरी फार्म का सामान', 'गोठा साहित्य', 'दुग्ध व्यवसाय साहित्य', 'dairy farm saman', 'gotha sahitya'],
+  '/poultry-farm-supplies': ['पोल्ट्री फार्म का सामान', 'कोंबडी पालन साहित्य', 'poultry farm saman', 'kombdi palan'],
+  '/goat-farm-supplies': ['बकरी पालन का सामान', 'शेळीपालन साहित्य', 'bakri palan', 'sheli palan'],
+  '/wholesale-veterinary-medicines': ['पशु दवा होलसेल', 'पशुवैद्यकीय औषधे घाऊक', 'pashu dawa wholesale', 'veterinary medicine wholesaler'],
+  '/cattle-dewormer-online': ['गाय भैंस के पेट के कीड़े की दवा', 'जनावरांचे जंतनाशक', 'gay bhains ke kide ki dawa', 'janavaranche jantnashak', 'cattle deworming medicine'],
+  '/liver-fluke-medicine-for-cattle': ['लीवर फ्लूक की दवा', 'जनावरांच्या यकृतातील जंत औषध', 'liver fluk medicine', 'fasciola dawa'],
+  '/calcium-supplement-for-cows': ['गाय भैंस के लिए कैल्शियम', 'दुधाळ जनावरांसाठी कॅल्शियम', 'gai ke liye calcium', 'calsium gel for cow'],
+  '/milk-yield-supplements-for-cows': ['दूध बढ़ाने की दवा', 'दूध वाढवण्यासाठी औषध', 'doodh badhane ki dawa', 'dudh vadhvanyasathi aushadh'],
+  '/goat-dewormer-online': ['बकरी के पेट के कीड़े की दवा', 'शेळ्यांचे जंतनाशक', 'bakri ke kide ki dawa', 'sheli jantnashak'],
+  '/goat-medicine-online': ['बकरी की दवा', 'शेळीची औषधे', 'bakri ki dawai', 'sheli aushadh'],
+  '/poultry-medicine-online': ['मुर्गी की दवा', 'कोंबडीचे औषध', 'murgi ki dawai', 'kombdi aushadh', 'poltry medicine'],
+  '/poultry-vitamins-and-liver-tonic': ['मुर्गी के लिए विटामिन', 'कोंबड्यांसाठी जीवनसत्व', 'murgi vitamin', 'poltry liver tonik'],
+  '/venkys-poultry-feed-wholesale': ['वेंकीज मुर्गी दाना', 'व्यंकीज कोंबडी खाद्य', 'venkys murgi dana', 'venkies broiler feed'],
+  '/tick-and-lice-control-for-livestock': ['किलनी (चिचड़ी) की दवा', 'गोचीड औषध', 'kilni ki dawa', 'gochid aushadh'],
+  '/veterinary-medicine-online-india': ['पशु दवा ऑनलाइन', 'जनावरांची औषधे ऑनलाइन', 'pashu dawa online', 'vetenary medicine online'],
+  '/veterinary-medicine-distributor-maharashtra': ['पशु दवा थोक विक्रेता', 'पशुवैद्यकीय औषध होलसेल महाराष्ट्र', 'pashu dawa wholesale Maharashtra'],
+}
