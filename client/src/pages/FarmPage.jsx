@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { MessageCircle, Phone, Check, ArrowRight, ChevronDown, BadgeCheck, Percent, PackageSearch, Truck, Mail } from 'lucide-react'
-import { FARM_PAGES, FARM_WHATSAPP, FARM_PHONES, farmPageFor } from '@/data/farmPages'
+import { FARM_PAGES, FARM_WHATSAPP, FARM_PHONES, farmPageFor, seoPagesUnder } from '@/data/farmPages'
+import { SEO_NOTE } from '@/data/seoPages'
 
 // Landing pages for farms (dairy, poultry, goat, horse) and B2B buyers
 // (vet clinics, agri-vet shops). Content lives in data/farmPages.js.
@@ -14,7 +15,13 @@ function closeOtherFaqs(e) {
 
 export default function FarmPage({ path }) {
   const p = farmPageFor(path) || FARM_PAGES[0]
-  const others = FARM_PAGES.filter((x) => x.path !== p.path)
+  // Keyword pages (data/seoPages.js) have a parent farm page; they link to it
+  // and to their sibling keyword pages instead of the full farm page list.
+  const parent = p.parent ? farmPageFor(p.parent) : null
+  const others = parent
+    ? [parent, ...seoPagesUnder(parent.path).filter((x) => x.path !== p.path)]
+    : FARM_PAGES.filter((x) => x.path !== p.path)
+  const popular = parent ? [] : seoPagesUnder(p.path)
   return (
     <div className="pb-6">
       {/* Hero */}
@@ -22,6 +29,7 @@ export default function FarmPage({ path }) {
         <nav aria-label="Breadcrumb" className="text-xs text-ink-500 mb-4">
           <Link to="/" className="hover:text-brand-600">Home</Link> <span aria-hidden="true">›</span>{' '}
           {p.path !== '/farm-supplies' && <><Link to="/farm-supplies" className="hover:text-brand-600">Farm supplies</Link> <span aria-hidden="true">›</span>{' '}</>}
+          {parent && parent.path !== '/farm-supplies' && <><Link to={parent.path} className="hover:text-brand-600">{parent.nav}</Link> <span aria-hidden="true">›</span>{' '}</>}
           <span className="text-ink-700 font-semibold">{p.nav}</span>
         </nav>
         <div className={`grid lg:grid-cols-2 gap-8 lg:gap-12 items-center rounded-[2rem] p-6 sm:p-10 ${p.b2b ? 'bg-pine-800 text-white' : 'bg-gradient-to-br from-[#f6ecdd] to-[#eef3e6]'}`}>
@@ -95,6 +103,23 @@ export default function FarmPage({ path }) {
         </section>
       ))}
 
+      {/* Products we stock (keyword pages) */}
+      {p.products?.length > 0 && (
+        <section className="container-x mt-12">
+          <h2 className="text-2xl sm:text-3xl text-ink-900">Products we stock</h2>
+          <ul className="mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {p.products.map(([label, slug]) => (
+              <li key={slug}>
+                <Link to={`/product/${slug}`} className="group flex items-center justify-between gap-3 rounded-2xl bg-white ring-1 ring-ink-100 hover:ring-brand-300 px-4 py-3.5 font-semibold text-ink-800 transition">
+                  {label} <ArrowRight size={16} className="text-brand-600 shrink-0 group-hover:translate-x-0.5 transition" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm text-ink-500">{SEO_NOTE}</p>
+        </section>
+      )}
+
       {/* Related reading */}
       {p.links?.length > 0 && (
         <section className="container-x mt-12">
@@ -127,9 +152,21 @@ export default function FarmPage({ path }) {
         </div>
       </section>
 
+      {/* Popular searches: keyword pages under this farm page */}
+      {popular.length > 0 && (
+        <section className="container-x mt-12" aria-label="Popular searches">
+          <h2 className="text-xl sm:text-2xl text-ink-900">Popular searches</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {popular.map((o) => (
+              <Link key={o.path} to={o.path} className="rounded-full bg-white ring-1 ring-ink-200 hover:ring-brand-300 hover:text-brand-700 px-4 py-2 text-sm font-bold text-ink-700 transition">{o.nav}</Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Other pages */}
       <section className="container-x mt-12" aria-label="More farm and wholesale pages">
-        <h2 className="text-xl sm:text-2xl text-ink-900">We also supply</h2>
+        <h2 className="text-xl sm:text-2xl text-ink-900">{parent ? 'Related pages' : 'We also supply'}</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           {others.map((o) => (
             <Link key={o.path} to={o.path} className="rounded-full bg-white ring-1 ring-ink-200 hover:ring-brand-300 hover:text-brand-700 px-4 py-2 text-sm font-bold text-ink-700 transition">{o.nav}</Link>
