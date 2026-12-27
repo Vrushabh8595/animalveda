@@ -83,6 +83,7 @@ const AuthorHome = page(() => import('./pages/author/AuthorHome'))
 const AuthorPost = page(() => import('./pages/author/AuthorPost'))
 const AuthorLogin = page(() => import('./pages/author/AuthorLogin'))
 const AdminLogin = page(() => import('./pages/admin/AdminLogin'))
+const AdminSecurity = page(() => import('./pages/admin/Security'))
 
 function Protected({ children, role, loginPath = '/login' }) {
   const user = useAuth((s) => s.user)
@@ -178,6 +179,7 @@ export const router = createBrowserRouter([
       { path: 'profit', element: <AdminProfit /> },
       { path: 'blog', element: <AdminBlog /> },
       { path: 'blog/posts/:id', element: <AdminBlogPost /> },
+      { path: 'security', element: <AdminSecurity /> },
     ],
   },
   // Private admin sign-in link; the key is checked by the server (admins can't use /login)
