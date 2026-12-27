@@ -16,7 +16,11 @@ const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 // Home page: let the browser fetch the first hero photo straight from the HTML
 // (before the app's JavaScript runs), which speeds up Largest Contentful Paint.
 // Must match the first slide's src/srcSet/sizes in components/HeroCarousel.jsx.
-const HERO_IMG = 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=1000&q=70'
+// While the New Year 2027 slide is live it is the first slide, so preload its photo instead.
+const NEW_YEAR_UNTIL = Date.parse('2027-01-16T00:00:00+05:30')
+const HERO_IMG = Date.now() < NEW_YEAR_UNTIL
+  ? 'https://images.unsplash.com/photo-1610632215073-0914404ff012?auto=format&fit=crop&w=1000&q=70'
+  : 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=1000&q=70'
 const heroSrcSet = [400, 700, 1000].map((w) => `${HERO_IMG.replace(/([?&])w=\d+/, `$1w=${w}`)} ${w}w`).join(', ')
 const HERO_PRELOAD = `<link rel="preload" as="image" href="${esc(HERO_IMG)}" imagesrcset="${esc(heroSrcSet)}" imagesizes="(max-width: 640px) 46vw, 40vw" fetchpriority="high" />`
 
