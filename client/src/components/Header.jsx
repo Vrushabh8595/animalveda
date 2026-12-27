@@ -425,7 +425,7 @@ function LangSwitch() {
   )
 }
 
-// ---- Winter snowfall: light snow from Christmas to the end of January ----
+// ---- Winter snowfall with New Year gold sparkles: until the end of January ----
 // A see-through canvas over the page: it never blocks clicks, pauses when the tab is hidden,
 // starts after the page has loaded (no effect on load speed) and is skipped for visitors who
 // ask their phone or computer for reduced motion.
@@ -444,6 +444,7 @@ function Snowfall() {
       x: Math.random() * w, y: anywhere ? Math.random() * h : -8,
       r: 1.2 + Math.random() * 2.3, s: 0.35 + Math.random() * 0.75,
       d: Math.random() * Math.PI * 2, o: 0.55 + Math.random() * 0.4,
+      gold: Math.random() < 0.35, // New Year sparkle
     })
     const resize = () => {
       w = window.innerWidth; h = window.innerHeight
@@ -469,7 +470,7 @@ function Snowfall() {
         else if (f.x < -6) f.x = w + 6
         ctx.beginPath()
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
-        ctx.fillStyle = 'rgba(255, 255, 255, ' + f.o + ')'
+        ctx.fillStyle = f.gold ? 'rgba(255, 211, 107, ' + f.o + ')' : 'rgba(255, 255, 255, ' + f.o + ')'
         ctx.fill()
       }
     }
