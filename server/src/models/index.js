@@ -54,6 +54,15 @@ const userSchema = new Schema(
     petMails: { type: Boolean, default: true },
     petMailPeriod: String, // last half-month sent, e.g. "2026-12-a"
     petMailAt: Date,
+    // Admin two-step login with an authenticator app (utils/totp.js). The secret is
+    // stored encrypted; backup codes only as hashes. None of these are sent to the browser.
+    totpEnabled: { type: Boolean, default: false },
+    totpSecret: { type: String, select: false },
+    totpPending: { type: String, select: false }, // set up but not yet confirmed with a code
+    totpLastStep: { type: Number, default: -1, select: false }, // last code used (stops reuse)
+    totpBackup: { type: [String], select: false, default: undefined },
+    // Raised to sign out every existing session (e.g. when two-step login is turned on)
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 )
