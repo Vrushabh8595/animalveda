@@ -71,7 +71,6 @@ export default function AdminLayout() {
         <p className="px-4 text-xs text-white/50 truncate">Signed in as {user?.email}</p>
         <button onClick={() => setLinkOpen(true)} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><KeyRound size={18} /> Admin login link</button>
         <Link to="/" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><Store size={18} /> View store</Link>
-        <button onClick={doLogout} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><LogOut size={18} /> Logout</button>
       </div>
     </div>
   )
