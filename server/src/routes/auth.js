@@ -13,6 +13,7 @@ const router = Router()
 import { loginLimiter, registerLimiter, profileLimiter, emailChangeLimiter, honeypot } from '../middleware/security.js'
 import { checkAuthorKey } from '../utils/authorKey.js'
 import { checkAdminKey } from '../utils/adminKey.js'
+import { verifySecondFactor, twoFactorSwitchedOff } from '../utils/twoFactor.js'
 import { ensureReferralCode } from '../utils/referrals.js'
 import { REFERRAL_PERCENT, REWARD_PERCENT } from '../utils/coupons.js'
 import { profileSchema, publicUser, nameField, savedAddressSchema, MAX_ADDRESSES, defaultAddress } from '../utils/profile.js'
@@ -48,7 +49,7 @@ const registerSchema = z.object({
   password: z.string().min(8, 'Use at least 8 characters').max(128)
     .regex(/[A-Za-z]/, 'Include at least one letter').regex(/\d/, 'Include at least one number'),
 })
-const loginSchema = z.object({ email, password: z.string().min(1).max(128), authorKey: z.string().max(64).optional(), adminKey: z.string().max(64).optional() })
+const loginSchema = z.object({ email, password: z.string().min(1).max(128), authorKey: z.string().max(64).optional(), adminKey: z.string().max(64).optional(), code: z.string().max(20).optional() })
 
 router.post(
   '/register',
@@ -78,6 +79,14 @@ router.post(
     if (user.role === 'author' && !(await checkAuthorKey(req.body.authorKey))) return res.status(401).json({ message: 'Invalid email or password' })
     // Admins may only sign in from their private admin link (same reply as a wrong password)
     if (user.role === 'admin' && !(await checkAdminKey(req.body.adminKey))) return res.status(401).json({ message: 'Invalid email or password' })
+    // Two-step login: an admin with an authenticator app must also give its current code
+    // (or a one-time backup code). No session is created until the code is right.
+    if (user.role === 'admin' && user.totpEnabled && !twoFactorSwitchedOff()) {
+      if (!req.body.code) return res.json({ twoFactorRequired: true })
+      if (!(await verifySecondFactor(user._id, req.body.code))) {
+        return res.status(401).json({ twoFactorRequired: true, message: 'That code isn’t right. Check your authenticator app and try again.' })
+      }
+    }
     res.cookie('token', signToken(user), cookieOptions())
     res.json({ user: publicUser(user), token: signToken(user) })
   })

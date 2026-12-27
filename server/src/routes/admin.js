@@ -12,6 +12,12 @@ import { withImages } from '../utils/orderImages.js'
 import net from 'node:net'
 import { normalizeIp, refreshBlockedIps } from '../utils/ipBlock.js'
 import { getAdminKey, rotateAdminKey } from '../utils/adminKey.js'
+import bcrypt from 'bcryptjs'
+import { newSecret, otpauthUrl, encrypt, decrypt, checkCode, newBackupCodes } from '../utils/totp.js'
+import { verifySecondFactor } from '../utils/twoFactor.js'
+import { signToken, cookieOptions } from '../utils/token.js'
+import { publicUser } from '../utils/profile.js'
+import { loginLimiter } from '../middleware/security.js'
 import { onOrderStatus } from '../utils/referrals.js'
 import { buildPetEmail, latestPost } from '../utils/petMail.js'
 
@@ -27,6 +33,65 @@ router.get('/pet-mail-preview', asyncHandler(async (req, res) => {
 // The private admin sign-in link (admin only) and replacing it
 router.get('/login-link', asyncHandler(async (req, res) => { res.json({ key: await getAdminKey() }) }))
 router.post('/login-link/rotate', asyncHandler(async (req, res) => { res.json({ key: await rotateAdminKey() }) }))
+
+// ---- Two-step login with an authenticator app (Google/Microsoft Authenticator, Authy) ----
+// Setup: /2fa/setup gives a new secret (shown as a QR code), /2fa/enable confirms it with a
+// code from the app and turns it on. Turning it on (or off) signs out every other session;
+// this browser gets a fresh session in the reply.
+const freshSession = async (res, id) => {
+  const u = await User.findById(id)
+  const token = signToken(u)
+  res.cookie('token', token, cookieOptions())
+  return { user: publicUser(u), token }
+}
+const codeField = z.object({ code: z.string().trim().min(6).max(20) })
+
+router.get('/2fa', asyncHandler(async (req, res) => {
+  const u = await User.findById(req.user._id).select('+totpBackup')
+  res.json({ enabled: !!u.totpEnabled, backupLeft: (u.totpBackup || []).length })
+}))
+
+router.post('/2fa/setup', loginLimiter, asyncHandler(async (req, res) => {
+  if (req.user.totpEnabled) return res.status(400).json({ message: 'Two-step login is already on.' })
+  const secret = newSecret()
+  await User.updateOne({ _id: req.user._id }, { $set: { totpPending: encrypt(secret) } })
+  res.json({ secret, otpauth: otpauthUrl(secret, req.user.email) })
+}))
+
+router.post('/2fa/enable', loginLimiter, validate(codeField), asyncHandler(async (req, res) => {
+  const u = await User.findById(req.user._id).select('+totpPending')
+  if (u.totpEnabled) return res.status(400).json({ message: 'Two-step login is already on.' })
+  const secret = u.totpPending && decrypt(u.totpPending)
+  if (!secret) return res.status(400).json({ message: 'Start the setup again.' })
+  const step = checkCode(secret, req.body.code)
+  if (step < 0) return res.status(400).json({ message: 'That code isn’t right. Make sure the time on your phone is correct and try the newest code.' })
+  const { codes, hashes } = newBackupCodes()
+  await User.updateOne({ _id: u._id }, {
+    $set: { totpEnabled: true, totpSecret: u.totpPending, totpLastStep: step, totpBackup: hashes },
+    $unset: { totpPending: 1 }, $inc: { tokenVersion: 1 },
+  })
+  res.json({ backupCodes: codes, ...(await freshSession(res, u._id)) })
+}))
+
+router.post('/2fa/backup-codes', loginLimiter, validate(codeField), asyncHandler(async (req, res) => {
+  if (!req.user.totpEnabled) return res.status(400).json({ message: 'Two-step login is off.' })
+  if ((await verifySecondFactor(req.user._id, req.body.code)) !== 'code') return res.status(400).json({ message: 'Enter the current code from your authenticator app.' })
+  const { codes, hashes } = newBackupCodes()
+  await User.updateOne({ _id: req.user._id }, { $set: { totpBackup: hashes } })
+  res.json({ backupCodes: codes })
+}))
+
+router.post('/2fa/disable', loginLimiter, validate(z.object({ password: z.string().min(1).max(128), code: z.string().trim().min(6).max(20) })), asyncHandler(async (req, res) => {
+  const u = await User.findById(req.user._id).select('+passwordHash')
+  if (!u.totpEnabled) return res.status(400).json({ message: 'Two-step login is already off.' })
+  if (!(await bcrypt.compare(req.body.password, u.passwordHash))) return res.status(400).json({ message: 'Your password is incorrect.' })
+  if (!(await verifySecondFactor(u._id, req.body.code))) return res.status(400).json({ message: 'That code isn’t right.' })
+  await User.updateOne({ _id: u._id }, {
+    $set: { totpEnabled: false, totpLastStep: -1 },
+    $unset: { totpSecret: 1, totpBackup: 1, totpPending: 1 }, $inc: { tokenVersion: 1 },
+  })
+  res.json(await freshSession(res, u._id))
+}))
 
 /* --------------------------------- Stats ---------------------------------- */
 router.get(
