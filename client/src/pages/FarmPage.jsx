@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { MessageCircle, Phone, Check, ArrowRight, ChevronDown, BadgeCheck, Percent, PackageSearch, Truck, Mail } from 'lucide-react'
 import { FARM_PAGES, FARM_WHATSAPP, FARM_PHONES, farmPageFor, seoPagesUnder } from '@/data/farmPages'
-import { SEO_NOTE } from '@/data/seoPages'
+import { SEO_NOTE, LOCAL_TERMS } from '@/data/seoPages'
 
 // Landing pages for farms (dairy, poultry, goat, horse) and B2B buyers
 // (vet clinics, agri-vet shops). Content lives in data/farmPages.js.
@@ -151,6 +151,13 @@ export default function FarmPage({ path }) {
           ))}
         </div>
       </section>
+
+      {/* Also searched as: Hindi, Marathi and other spellings of this page's topic */}
+      {LOCAL_TERMS[p.path] && (
+        <section className="container-x mt-8" aria-label="Also searched as">
+          <p className="text-sm text-ink-500"><span className="font-semibold text-ink-700">Also searched as:</span> {LOCAL_TERMS[p.path].join(' · ')}</p>
+        </section>
+      )}
 
       {/* Popular searches: keyword pages under this farm page */}
       {popular.length > 0 && (

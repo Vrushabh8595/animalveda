@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { SlidersHorizontal, X, ChevronRight, LayoutGrid, Grid3x3 } from 'lucide-react'
 import { products, categories, filterOptions } from '@/data/products'
 import { CATEGORY_META } from '@/lib/seo'
-import { matchProducts } from '@/lib/search'
+import { matchProducts, didYouMean } from '@/lib/search'
 import ProductCard from '@/components/ProductCard'
 
 const sorts = {
@@ -59,6 +59,8 @@ export default function Shop() {
 
   // Same matching as the header suggestions (every word, any order, plurals)
   const qIds = useMemo(() => new Set(q ? matchProducts(q).map((p) => p.id) : []), [q])
+  // Misspelt or Hindi/Marathi search: show what we searched for instead
+  const meant = useMemo(() => (q ? didYouMean(q) : null), [q])
   const list = useMemo(() => {
     let out = products.filter((p) => {
       if (cat && p.category !== cat) return false
@@ -154,7 +156,9 @@ export default function Shop() {
         <div className="absolute -right-4 -bottom-6 text-[5.5rem] sm:text-[11rem] opacity-20 leading-none select-none">{CAT_EMOJI[cat] || group?.emoji || '🐾'}</div>
         <div className="relative">
           <h1 className="font-display text-2xl sm:text-5xl font-semibold text-ink-900">{title}</h1>
-          <p className="text-ink-700 mt-1 text-sm sm:text-lg">{tagline}</p>
+          {meant && !cat && !group
+            ? <p className="text-ink-700 mt-1 text-sm sm:text-lg">Showing results for <b className="text-ink-900">{meant}</b></p>
+            : <p className="text-ink-700 mt-1 text-sm sm:text-lg">{tagline}</p>}
         </div>
       </div>
 
