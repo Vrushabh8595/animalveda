@@ -95,9 +95,16 @@ export const useAuth = create((set, get) => {
       if (mine === seq) set({ ready: true })
     },
 
-    async login({ email, password, authorKey, adminKey }) {
-      const { user, token } = await api.post('/auth/login', { email, password, ...(authorKey ? { authorKey } : {}), ...(adminKey ? { adminKey } : {}) })
-      return signedIn(user, token)
+    // Admins with two-step login get { twoFactorRequired: true } first; call again with `code`
+    async login({ email, password, authorKey, adminKey, code }) {
+      const res = await api.post('/auth/login', { email, password, ...(authorKey ? { authorKey } : {}), ...(adminKey ? { adminKey } : {}), ...(code ? { code } : {}) })
+      if (res.twoFactorRequired && !res.user) return { twoFactorRequired: true }
+      return signedIn(res.user, res.token)
+    },
+
+    // A new session issued by the server (e.g. after turning two-step login on or off)
+    replaceSession(user, token) {
+      if (user) signedIn(user, token)
     },
 
     async register({ name, email, phone, password, website }) {
