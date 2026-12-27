@@ -120,6 +120,8 @@ export const publicUser = (u) => {
     petName: u.petName || '',
     petMails: u.petMails !== false,
     role: u.role,
+    // Admins only: whether two-step login (authenticator app) is on
+    ...(u.role === 'admin' ? { twoFactor: !!u.totpEnabled } : {}),
     avatar: u.avatar || '',
     avatarSource: u.avatarSource || (u.avatar ? 'upload' : ''),
     provider: u.provider || 'password',
