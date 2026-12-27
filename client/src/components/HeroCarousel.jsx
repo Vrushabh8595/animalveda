@@ -4,14 +4,14 @@ import { ArrowRight, ChevronLeft, ChevronRight, PawPrint } from 'lucide-react'
 
 const ALL_SLIDES = [
   {
-    // Christmas offer: shows first, and hides itself after New Year (see `until`)
-    until: '2027-01-02T00:00:00+05:30',
-    eyebrow: 'Christmas offer', title: ['Merry', 'Christmas', ''], sub: 'Treats, food and cosy gifts your pets will love this Christmas.',
-    cta: 'Shop Christmas treats', to: '/category/treats', price: 'Free delivery over ₹999', sticker: ['Up to', '20%', 'OFF'],
-    theme: { bg: 'bg-gradient-to-br from-[#8f0f19] via-[#c1202c] to-[#7a0c14]', text: 'text-white', sub: 'text-white/80', hi: 'text-[#ffd36b]', arch: 'bg-[#1d6b3b]', ring: 'border-white/25', chip: 'bg-white/15 text-white ring-white/25', sticker: 'bg-[#ffd36b] text-[#7a0c14]', blob: 'bg-[#e04450]' },
-    img: 'https://images.unsplash.com/photo-1675543999462-3b3157b044c2?auto=format&fit=crop&w=1000&q=70',
-    imgPos: 'center 72%',
-    imgAlt: 'Golden retriever puppy in a Santa hat by a Christmas tree',
+    // New Year 2027 offer: shows first, and hides itself after mid-January (see `until`)
+    until: '2027-01-16T00:00:00+05:30',
+    eyebrow: 'New Year 2027', title: ['Happy', 'New Year', '2027'], sub: 'Start the year healthy: food, medicines and care for every animal you love.',
+    cta: 'Shop New Year deals', to: '/offers', price: 'Free delivery over ₹999', sticker: ['Up to', '20%', 'OFF'],
+    theme: { bg: 'bg-gradient-to-br from-[#0b1d3a] via-[#132f5c] to-[#0a1830]', text: 'text-white', sub: 'text-white/80', hi: 'text-[#ffd36b]', arch: 'bg-[#d9a441]', ring: 'border-[#ffd36b]/35', chip: 'bg-white/10 text-white ring-[#ffd36b]/30', sticker: 'bg-[#ffd36b] text-[#0b1d3a]', blob: 'bg-[#1f4a8a]' },
+    img: 'https://images.unsplash.com/photo-1610632215073-0914404ff012?auto=format&fit=crop&w=1000&q=70',
+    imgPos: 'center 40%',
+    imgAlt: 'Shiba Inu dog wrapped in warm fairy lights for the New Year',
   },
   {
     eyebrow: 'Everyday nutrition', title: ['Food they’ll', 'wag', 'for.'], sub: 'Vet-approved meals made with real meat, first.',
