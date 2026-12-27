@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { X, Check, Search, Loader2, Phone, MessageCircle, MapPin, Mail, User as UserIcon, Clock, RefreshCw, IndianRupee, ExternalLink, Copy, Share2 } from 'lucide-react'
+import { X, Check, Search, Loader2, Phone, MessageCircle, MapPin, Mail, User as UserIcon, Clock, RefreshCw, IndianRupee, ExternalLink, Copy, Share2, ClipboardList } from 'lucide-react'
 import { api } from '@/lib/api'
 import { inr, STATUS_FLOW } from '@/lib/format'
 import StatusBadge, { PaymentBadge } from '@/components/StatusBadge'
@@ -161,7 +161,10 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
 
           {/* Products */}
           <section className="card p-4 bg-white">
-            <p className="font-bold mb-3">Products ({o.items.reduce((n, i) => n + i.qty, 0)})</p>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <p className="font-bold">Products ({o.items.reduce((n, i) => n + i.qty, 0)})</p>
+              <CopyDetails items={o.items} orderNo={o.orderNo} label="Copy all" />
+            </div>
             <div className="space-y-3">
               {o.items.map((it, k) => (
                 <div key={k} className="flex items-center gap-3">
@@ -169,7 +172,7 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-ink-900 leading-snug line-clamp-2">{it.name}</p>
                     <p className="text-xs text-ink-500 mt-0.5">{it.size} · {inr(it.price)} each · <span className="font-mono">{it.variantSku}</span></p>
-                    {it.slug && <ProductLinks item={it} />}
+                    {it.slug && <ProductLinks item={it} orderNo={o.orderNo} />}
                   </div>
                   <div className="text-right shrink-0">
                     <span className="inline-block text-xs font-extrabold bg-pine-900 text-white rounded-full px-2 py-0.5">×{it.qty}</span>
@@ -306,7 +309,36 @@ const Row = ({ l, r }) => <div className="flex justify-between"><span>{l}</span>
 
 // Under each product in an order: open it on the store, copy its link, or share it
 // (phone share sheet where available, otherwise WhatsApp).
-function ProductLinks({ item }) {
+// Product details to send to a partner medical store: name, pack, quantity, SKU,
+// price and the store link, with the order number for reference. No customer details.
+const productUrl = (it) => `${window.location.origin}/product/${it.slug}`
+function detailsText(items, orderNo) {
+  const lines = items.map((it, i) => [
+    `${items.length > 1 ? `${i + 1}. ` : ''}${it.name}`,
+    `Pack: ${it.size || '-'} · Qty: ${it.qty}`,
+    it.variantSku ? `SKU: ${it.variantSku}` : '',
+    `Price: ${inr(it.price)} each`,
+    it.slug ? `Link: ${productUrl(it)}` : '',
+  ].filter(Boolean).join('\n'))
+  return [orderNo ? `AnimalVeda order ${orderNo}` : 'AnimalVeda', '', lines.join('\n\n')].join('\n')
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text) } catch {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select()
+    try { document.execCommand('copy') } catch { /* ignore */ } t.remove()
+  }
+}
+function CopyDetails({ items, orderNo, label = 'Copy details', className = 'text-xs font-semibold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1' }) {
+  const [done, setDone] = useState(false)
+  const copy = async () => { await copyText(detailsText(items, orderNo)); setDone(true); setTimeout(() => setDone(false), 1600) }
+  return (
+    <button type="button" onClick={copy} className={className} title="Copy product name, pack, quantity, SKU, price and link (no customer details)">
+      {done ? <><Check size={11} /> Copied</> : <><ClipboardList size={11} /> {label}</>}
+    </button>
+  )
+}
+
+function ProductLinks({ item, orderNo }) {
   const [copied, setCopied] = useState(false)
   const url = `${window.location.origin}/product/${item.slug}`
   const text = `${item.name}${item.size ? ` (${item.size})` : ''} on AnimalVeda`
@@ -329,6 +361,7 @@ function ProductLinks({ item }) {
         {copied ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy link</>}
       </button>
       <button type="button" onClick={share} className={cls} aria-label={`Share ${item.name}`}><Share2 size={11} /> Share</button>
+      <CopyDetails items={[item]} orderNo={orderNo} className={cls} />
     </div>
   )
 }
