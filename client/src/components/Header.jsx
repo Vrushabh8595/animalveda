@@ -99,7 +99,7 @@ export default function Header() {
 
   return (
     <>
-      <Snowfall />
+      <Fireworks />
       <header className={`sticky top-0 z-40 transition-transform duration-300 ease-out will-change-transform ${hidden && !open ? 'max-lg:-translate-y-full' : ''}`}>
         {/* Utility bar — rotating promo on mobile */}
         <div className="bg-pine-800 text-white/90 text-xs">
@@ -425,54 +425,81 @@ function LangSwitch() {
   )
 }
 
-// ---- Winter snowfall with New Year gold sparkles: until the end of January ----
+// ---- New Year fireworks (celebration crackers): until 16 January 2027 ----
 // A see-through canvas over the page: it never blocks clicks, pauses when the tab is hidden,
 // starts after the page has loaded (no effect on load speed) and is skipped for visitors who
-// ask their phone or computer for reduced motion.
-const SNOW_UNTIL = Date.parse('2027-02-01T00:00:00+05:30')
-function Snowfall() {
+// ask their phone or computer for reduced motion. A few small bursts at a time, so the page
+// stays easy to read.
+const FIREWORKS_UNTIL = Date.parse('2027-01-16T00:00:00+05:30')
+// Deep, saturated colours so bursts show on both the light page and the dark banners
+const FW_COLORS = ['245,170,20', '255,115,0', '232,52,62', '226,70,160', '34,170,90', '40,120,230', '146,84,230']
+function Fireworks() {
   const ref = useRef(null)
   useEffect(() => {
-    if (Date.now() >= SNOW_UNTIL) return
+    if (Date.now() >= FIREWORKS_UNTIL) return
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const canvas = ref.current
     const ctx = canvas && canvas.getContext('2d')
     if (!ctx) return
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    let w = 0, h = 0, flakes = [], raf = 0, last = 0, started = false
-    const make = (anywhere) => ({
-      x: Math.random() * w, y: anywhere ? Math.random() * h : -8,
-      r: 1.2 + Math.random() * 2.3, s: 0.35 + Math.random() * 0.75,
-      d: Math.random() * Math.PI * 2, o: 0.55 + Math.random() * 0.4,
-      gold: Math.random() < 0.35, // New Year sparkle
-    })
+    let w = 0, h = 0, raf = 0, last = 0, started = false, nextLaunch = 0
+    let rockets = [], sparks = []
+    const small = () => w < 640
     const resize = () => {
       w = window.innerWidth; h = window.innerHeight
       canvas.width = w * dpr; canvas.height = h * dpr
       canvas.style.width = w + 'px'; canvas.style.height = h + 'px'
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      flakes = Array.from({ length: w < 640 ? 26 : 55 }, () => make(true))
+    }
+    const launch = () => {
+      const x = w * (0.12 + Math.random() * 0.76)
+      const ty = h * (0.12 + Math.random() * 0.38) // burst height
+      rockets.push({ x, y: h + 6, vx: (Math.random() - 0.5) * 0.8, vy: -Math.sqrt(2 * 0.06 * (h + 6 - ty)), ty, c: FW_COLORS[(Math.random() * FW_COLORS.length) | 0] })
+    }
+    const burst = (r) => {
+      const n = small() ? 34 : 60
+      const c2 = Math.random() < 0.4 ? FW_COLORS[(Math.random() * FW_COLORS.length) | 0] : r.c
+      const speed = small() ? 2.2 : 3
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.15
+        const v = speed * (0.55 + Math.random() * 0.45)
+        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, fade: 0.012 + Math.random() * 0.01, c: i % 3 === 0 ? c2 : r.c, s: 1.6 + Math.random() * 1.2 })
+      }
     }
     const tick = (t) => {
       raf = requestAnimationFrame(tick)
-      if (t - last < 33) return // about 30 frames a second is plenty for snow
+      if (t - last < 22) return // about 45 frames a second
       const step = last ? Math.min((t - last) / 16.7, 3) : 1
       last = t
-      ctx.clearRect(0, 0, w, h)
-      ctx.shadowColor = 'rgba(60, 110, 170, 0.85)'
-      ctx.shadowBlur = 4
-      for (const f of flakes) {
-        f.d += 0.012 * step
-        f.y += f.s * step
-        f.x += Math.sin(f.d) * 0.45 * step
-        if (f.y > h + 6) Object.assign(f, make(false))
-        if (f.x > w + 6) f.x = -6
-        else if (f.x < -6) f.x = w + 6
-        ctx.beginPath()
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
-        ctx.fillStyle = f.gold ? 'rgba(255, 211, 107, ' + f.o + ')' : 'rgba(255, 255, 255, ' + f.o + ')'
-        ctx.fill()
+      // Fade what was drawn before (keeps short trails on a transparent canvas)
+      ctx.globalCompositeOperation = 'destination-out'
+      ctx.fillStyle = 'rgba(0,0,0,0.28)'
+      ctx.fillRect(0, 0, w, h)
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.shadowBlur = 6
+      if (t > nextLaunch && rockets.length + (sparks.length ? 1 : 0) < 3) {
+        launch()
+        nextLaunch = t + 900 + Math.random() * 1600
       }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]
+        r.x += r.vx * step; r.y += r.vy * step; r.vy += 0.06 * step
+        ctx.shadowColor = 'rgba(' + r.c + ',0.8)'
+        ctx.beginPath(); ctx.arc(r.x, r.y, 2, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(' + r.c + ',0.95)'; ctx.fill()
+        if (r.vy >= 0 || r.y <= r.ty) { burst(r); rockets.splice(i, 1) }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i]
+        p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.035 * step
+        p.x += p.vx * step; p.y += p.vy * step
+        p.life -= p.fade * step
+        if (p.life <= 0) { sparks.splice(i, 1); continue }
+        ctx.shadowColor = 'rgba(' + p.c + ',' + (p.life * 0.7).toFixed(3) + ')'
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(' + p.c + ',' + Math.min(1, p.life * 1.1).toFixed(3) + ')'; ctx.fill()
+      }
+      ctx.shadowBlur = 0
     }
     const start = () => { if (started || document.hidden) return; started = true; last = 0; raf = requestAnimationFrame(tick) }
     const stop = () => { started = false; cancelAnimationFrame(raf) }
@@ -487,7 +514,7 @@ function Snowfall() {
       document.removeEventListener('visibilitychange', onVis)
     }
   }, [])
-  if (Date.now() >= SNOW_UNTIL) return null
+  if (Date.now() >= FIREWORKS_UNTIL) return null
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[45]" />
 }
 
