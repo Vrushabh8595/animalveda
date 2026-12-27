@@ -2,7 +2,7 @@
 // (scripts/prerender-seo.mjs writes a static <head> per route for crawlers).
 // Keep this file free of JSX and "@/" aliases so Node can import it directly.
 import { products, categories } from '../data/products.js'
-import { FARM_PAGES } from '../data/farmPages.js'
+import { FARM_PAGES, LANDING_PAGES } from '../data/farmPages.js'
 
 export const SITE_URL = 'https://animalveda.com'
 export const SITE_NAME = 'AnimalVeda'
@@ -153,9 +153,10 @@ export function seoFor(pathname) {
     }
   }
 
-  const farm = FARM_PAGES.find((x) => x.path === path)
+  const farm = LANDING_PAGES.find((x) => x.path === path)
   if (farm) {
-    const parent = farm.path === '/farm-supplies' ? [] : [['Farm supplies', '/farm-supplies']]
+    const up = farm.parent && farm.parent !== '/farm-supplies' ? FARM_PAGES.find((x) => x.path === farm.parent) : null
+    const parent = farm.path === '/farm-supplies' ? [] : [['Farm supplies', '/farm-supplies'], ...(up ? [[up.nav, up.path]] : [])]
     return {
       title: withBrand(farm.title), description: clip(farm.desc), canonical: abs(path), image: farm.image, type: 'website',
       jsonLd: [
@@ -186,7 +187,7 @@ export function seoFor(pathname) {
 export function indexablePaths() {
   return [
     ...Object.keys(STATIC_PAGES),
-    ...FARM_PAGES.map((p) => p.path),
+    ...LANDING_PAGES.map((p) => p.path),
     ...categories.map((c) => `/category/${c.slug}`),
     ...products.map((p) => `/product/${p.slug}`),
   ]
