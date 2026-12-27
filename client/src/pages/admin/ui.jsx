@@ -1,6 +1,7 @@
 // Small UI kit for the admin panel: stat cards, SVG charts, helpers.
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 import { inr } from '@/lib/format'
 
 export const fmtNum = (n) => new Intl.NumberFormat('en-IN').format(n || 0)
@@ -156,15 +157,21 @@ export function ErrorBox({ error }) {
 }
 
 // Product photo (falls back to a paw tile).
-// • Mouse / trackpad hover → large zoomed preview next to it.
-// • Click / tap (when not inside a link or button) → full-screen view.
+// • Mouse / trackpad hover → large zoomed preview next to it, with a close (×) button.
+//   The preview stays open while the pointer is on it, and closes on ×, Escape, scroll or leaving.
+// • Click / tap (when not inside a link or button) → full-screen view, with a close (×) button.
 export function ItemImg({ src, alt = '', className = 'w-12 h-12', zoom = true }) {
   const [bad, setBad] = useState(false)
   const [pos, setPos] = useState(null)
   const [full, setFull] = useState(false)
   const ref = useRef(null)
+  const hideTimer = useRef(0)
   const canZoom = zoom && src && !bad
+  const cancelHide = () => clearTimeout(hideTimer.current)
+  const hideSoon = () => { cancelHide(); hideTimer.current = setTimeout(() => setPos(null), 220) }
+  const hideNow = () => { cancelHide(); setPos(null) }
   const show = (e) => {
+    cancelHide()
     if (!canZoom || e.pointerType === 'touch') return
     const r = ref.current.getBoundingClientRect()
     const size = Math.min(380, window.innerWidth - 24, window.innerHeight - 24 - (alt ? 56 : 0))
@@ -176,24 +183,45 @@ export function ItemImg({ src, alt = '', className = 'w-12 h-12', zoom = true })
   }
   const openFull = (e) => {
     if (!canZoom || e.target.closest('a,button')) return
-    e.stopPropagation(); setPos(null); setFull(true)
+    e.stopPropagation(); hideNow(); setFull(true)
   }
+  // Escape closes either view; scrolling closes the hover preview (it would float in the wrong place)
+  useEffect(() => {
+    if (!pos && !full) return
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); hideNow(); setFull(false) } }
+    const onScroll = () => hideNow()
+    window.addEventListener('keydown', onKey, true)
+    if (pos) window.addEventListener('scroll', onScroll, true)
+    return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('scroll', onScroll, true) }
+  }, [pos, full]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(hideTimer.current), [])
+  const closeBtn = (onClick, cls) => (
+    <button type="button" aria-label="Close photo" title="Close"
+      onClick={(e) => { e.stopPropagation(); onClick() }}
+      className={`grid place-items-center rounded-full bg-white text-ink-900 shadow-md ring-1 ring-ink-200 hover:bg-sand-100 ${cls}`}>
+      <X size={18} />
+    </button>
+  )
   return (
-    <span ref={ref} onPointerEnter={show} onPointerLeave={() => setPos(null)} onClick={openFull}
+    <span ref={ref} onPointerEnter={show} onPointerLeave={hideSoon} onClick={openFull}
       className={`${className} shrink-0 rounded-xl bg-white ring-1 ring-ink-100 overflow-hidden grid place-items-center ${canZoom ? 'cursor-zoom-in' : ''}`}>
       {src && !bad ? <img src={src} alt={alt} loading="lazy" className={`w-full h-full object-contain p-0.5 transition-transform duration-200 ${canZoom ? 'hover:scale-125' : ''}`} onError={() => setBad(true)} /> : <span className="text-lg" aria-hidden="true">🐾</span>}
       {pos && createPortal(
-        <span role="presentation" className="fixed z-[100] pointer-events-none flex flex-col rounded-2xl bg-white p-3 shadow-[0_24px_60px_-12px_rgba(26,52,80,.55)] ring-1 ring-ink-100 animate-zoom-in"
+        <span role="dialog" aria-label={alt || 'Product photo'} onPointerEnter={cancelHide} onPointerLeave={hideSoon}
+          onClick={(e) => e.stopPropagation()}
+          className="fixed z-[100] flex flex-col rounded-2xl bg-white p-3 shadow-[0_24px_60px_-12px_rgba(26,52,80,.55)] ring-1 ring-ink-100 animate-zoom-in"
           style={{ left: pos.left, top: pos.top, width: pos.size, height: pos.size + (alt ? 56 : 0) }}>
+          {closeBtn(hideNow, 'absolute -top-3 -right-3 w-8 h-8 z-10')}
           <img src={src} alt="" className="w-full min-h-0 flex-1 object-contain rounded-xl" />
           {alt && <span className="mt-2 shrink-0 rounded-lg bg-pine-900 text-white text-xs font-semibold px-2.5 py-1.5 line-clamp-2 leading-snug">{alt}</span>}
         </span>,
         document.body
       )}
       {full && createPortal(
-        <span role="dialog" aria-label={alt || 'Product photo'} onClick={() => setFull(false)}
-          className="fixed inset-0 z-[110] bg-black/80 grid place-items-center p-4 cursor-zoom-out animate-fade-in">
-          <img src={src} alt={alt} className="max-w-full max-h-[85vh] rounded-2xl bg-white p-3 object-contain" />
+        <span role="dialog" aria-label={alt || 'Product photo'} onClick={(e) => { e.stopPropagation(); setFull(false) }}
+          className="fixed inset-0 z-[110] bg-black/80 flex flex-col items-center justify-center p-4 cursor-zoom-out animate-fade-in">
+          {closeBtn(() => setFull(false), 'absolute top-4 right-4 w-10 h-10')}
+          <img src={src} alt={alt} onClick={(e) => e.stopPropagation()} className="max-w-full max-h-[80vh] rounded-2xl bg-white p-3 object-contain cursor-default" />
           {alt && <span className="mt-3 text-white text-sm font-semibold text-center">{alt}</span>}
         </span>,
         document.body
