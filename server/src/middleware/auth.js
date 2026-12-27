@@ -10,6 +10,8 @@ export async function authenticate(req, res, next) {
     const payload = verifyToken(token)
     const user = await User.findById(payload.id).select('-passwordHash')
     if (!user) return res.status(401).json({ message: 'User not found' })
+    // Signed out everywhere (password or two-step login change): older sessions stop working
+    if ((payload.tv || 0) !== (user.tokenVersion || 0)) return res.status(401).json({ message: 'Session expired. Please log in again.' })
     req.user = user
     next()
   } catch {

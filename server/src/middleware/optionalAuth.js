@@ -8,7 +8,8 @@ export async function optionalAuth(req, res, next) {
     const token = req.headers.authorization?.replace('Bearer ', '') || req.cookies?.token
     if (token) {
       const payload = verifyToken(token)
-      req.user = await User.findById(payload.id).select('-passwordHash')
+      const user = await User.findById(payload.id).select('-passwordHash')
+      if (user && (payload.tv || 0) === (user.tokenVersion || 0)) req.user = user
     }
   } catch { /* guest */ }
   next()
