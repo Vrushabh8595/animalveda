@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { LayoutDashboard, ShoppingBag, Package, LogOut, Store, Inbox, Users, BarChart3, Menu, X, Star, Wallet, PenLine, ShieldBan, KeyRound, Copy, Check } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Package, LogOut, Store, Inbox, Users, BarChart3, Menu, X, Star, Wallet, PenLine, ShieldBan, KeyRound, Copy, Check, ShieldCheck, ShieldAlert } from 'lucide-react'
 import { ADMIN_LINK_KEY } from './AdminLogin'
 import { useAuth } from '@/store/auth'
 import { api } from '@/lib/api'
@@ -20,6 +20,7 @@ const NAV = [
   ['/admin/reviews', 'Reviews', Star],
   ['/admin/requests', 'Requests', Inbox],
   ['/admin/blocked-ips', 'Blocked IPs', ShieldBan],
+  ['/admin/security', 'Security', ShieldCheck],
 ]
 
 export default function AdminLayout() {
@@ -108,6 +109,11 @@ export default function AdminLayout() {
           <button onClick={doLogout} className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-bold text-ink-700 hover:border-red-300 hover:text-red-600"><LogOut size={15} /> Logout</button>
         </div>
         <AdminAlertSetup />
+        {user?.twoFactor === false && pathname !== '/admin/security' && (
+          <Link to="/admin/security" className="mb-4 flex items-center gap-2 rounded-2xl bg-amber-50 ring-1 ring-amber-200 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
+            <ShieldAlert size={18} className="shrink-0 text-amber-500" /> <span><b>Protect the admin panel:</b> turn on two-step login with an authenticator app.</span>
+          </Link>
+        )}
         {['/admin', '/admin/orders'].includes(pathname) && <EmailStatus />}
         <Outlet />
       </main>
