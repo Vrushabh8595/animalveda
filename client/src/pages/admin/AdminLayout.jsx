@@ -34,11 +34,20 @@ export default function AdminLayout() {
   const pendingPosts = useQuery({ queryKey: ['admin-blog'], queryFn: () => api.get('/admin/blog/posts'), refetchInterval: 60_000 }).data?.counts?.pending || 0
   const pendingReviews = useQuery({ queryKey: ['admin-reviews', 'pending'], queryFn: () => api.get('/admin/reviews?status=pending'), refetchInterval: 60_000 }).data?.counts?.pending || 0
 
+  // Sign out, then go back to the private admin login link (or the store if we don't have it)
+  const doLogout = async () => {
+    if (!window.confirm('Log out of the admin panel?')) return
+    let back = '/'
+    try { back = localStorage.getItem(ADMIN_LINK_KEY) || '/' } catch { /* ignore */ }
+    await logout()
+    if (back === '/') nav('/'); else window.location.assign(back)
+  }
+
   const item = ({ isActive }) =>
     `flex items-center gap-3 px-4 py-2.5 rounded-xl font-semibold text-sm transition ${isActive ? 'bg-brand-500 text-white shadow-[0_8px_20px_-10px_rgba(248,131,11,.9)]' : 'text-white/70 hover:bg-white/10 hover:text-white'}`
 
   const Side = (
-    <div className="h-full bg-pine-900 text-white p-4 flex flex-col">
+    <div className="h-full bg-pine-900 text-white p-4 flex flex-col overflow-y-auto overscroll-contain">
       <Link to="/admin" className="px-2 py-2 flex items-center gap-2">
         <Logo light className="h-8" />
       </Link>
@@ -62,7 +71,7 @@ export default function AdminLayout() {
         <p className="px-4 text-xs text-white/50 truncate">Signed in as {user?.email}</p>
         <button onClick={() => setLinkOpen(true)} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><KeyRound size={18} /> Admin login link</button>
         <Link to="/" className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><Store size={18} /> View store</Link>
-        <button onClick={async () => { let back = '/'; try { back = localStorage.getItem(ADMIN_LINK_KEY) || '/' } catch { /* ignore */ } await logout(); if (back === '/') nav('/'); else window.location.assign(back) }} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><LogOut size={18} /> Logout</button>
+        <button onClick={doLogout} className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/10"><LogOut size={18} /> Logout</button>
       </div>
     </div>
   )
@@ -79,6 +88,7 @@ export default function AdminLayout() {
         <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-white/10 rounded-full px-2.5 py-1">
           <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />{live.data?.count ?? '…'} live
         </span>
+        <button onClick={doLogout} aria-label="Log out" title="Log out" className="p-1.5 -mr-1.5 rounded-lg hover:bg-white/10"><LogOut size={20} /></button>
       </header>
       {open && (
         <div className="md:hidden fixed inset-0 z-40">
@@ -96,6 +106,7 @@ export default function AdminLayout() {
           <p className="text-sm text-ink-500">Hi <b className="text-ink-900">{user?.name?.split(' ')[0] || 'Admin'}</b> 👋</p>
           <Link to="/admin/orders?status=Pending%20Verification" className="ml-auto text-xs font-bold text-ink-700 hover:text-brand-600">Pending orders</Link>
           <div className="rounded-xl bg-pine-900"><NotificationBell admin /></div>
+          <button onClick={doLogout} className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-bold text-ink-700 hover:border-red-300 hover:text-red-600"><LogOut size={15} /> Logout</button>
         </div>
         <AdminAlertSetup />
         {['/admin', '/admin/orders'].includes(pathname) && <EmailStatus />}
