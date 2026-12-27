@@ -46,7 +46,11 @@ const Licences = page(() => import('./pages/Licences'))
 const Request = page(() => import('./pages/Request'))
 const FarmPage = page(() => import('./pages/FarmPage'))
 // Farm and wholesale landing pages (content in data/farmPages.js)
-const FARM_ROUTES = ['/farm-supplies', '/dairy-farm-supplies', '/poultry-farm-supplies', '/goat-farm-supplies', '/horse-care-supplies', '/wholesale-veterinary-medicines']
+const FARM_ROUTES = ['/farm-supplies', '/dairy-farm-supplies', '/poultry-farm-supplies', '/goat-farm-supplies', '/horse-care-supplies', '/wholesale-veterinary-medicines',
+  // Keyword landing pages (data/seoPages.js): in the sitemap, not in the header or footer
+  '/cattle-dewormer-online', '/liver-fluke-medicine-for-cattle', '/calcium-supplement-for-cows', '/milk-yield-supplements-for-cows',
+  '/goat-dewormer-online', '/goat-medicine-online', '/poultry-medicine-online', '/poultry-vitamins-and-liver-tonic', '/venkys-poultry-feed-wholesale',
+  '/tick-and-lice-control-for-livestock', '/veterinary-medicine-online-india', '/veterinary-medicine-distributor-maharashtra']
 const AuthComplete = clerkPage(() => import('./pages/AuthComplete'))
 const SsoCallback = clerkPage(() => import('./pages/AuthComplete'), 'SsoCallback')
 
