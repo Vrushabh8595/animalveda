@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { X, Check, Search, Loader2, Phone, MessageCircle, MapPin, Mail, User as UserIcon, Clock, RefreshCw, IndianRupee, ExternalLink } from 'lucide-react'
+import { X, Check, Search, Loader2, Phone, MessageCircle, MapPin, Mail, User as UserIcon, Clock, RefreshCw, IndianRupee, ExternalLink, Copy, Share2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { inr, STATUS_FLOW } from '@/lib/format'
 import StatusBadge, { PaymentBadge } from '@/components/StatusBadge'
@@ -169,7 +169,7 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-ink-900 leading-snug line-clamp-2">{it.name}</p>
                     <p className="text-xs text-ink-500 mt-0.5">{it.size} · {inr(it.price)} each · <span className="font-mono">{it.variantSku}</span></p>
-                    {it.slug && <a href={`/product/${it.slug}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-brand-600 inline-flex items-center gap-1 mt-0.5">View on store <ExternalLink size={11} /></a>}
+                    {it.slug && <ProductLinks item={it} />}
                   </div>
                   <div className="text-right shrink-0">
                     <span className="inline-block text-xs font-extrabold bg-pine-900 text-white rounded-full px-2 py-0.5">×{it.qty}</span>
@@ -303,3 +303,32 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
   )
 }
 const Row = ({ l, r }) => <div className="flex justify-between"><span>{l}</span><span>{r}</span></div>
+
+// Under each product in an order: open it on the store, copy its link, or share it
+// (phone share sheet where available, otherwise WhatsApp).
+function ProductLinks({ item }) {
+  const [copied, setCopied] = useState(false)
+  const url = `${window.location.origin}/product/${item.slug}`
+  const text = `${item.name}${item.size ? ` (${item.size})` : ''} on AnimalVeda`
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url) } catch {
+      const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select()
+      try { document.execCommand('copy') } catch { /* ignore */ } t.remove()
+    }
+    setCopied(true); setTimeout(() => setCopied(false), 1600)
+  }
+  const share = async () => {
+    if (navigator.share) { try { await navigator.share({ title: item.name, text, url }); return } catch (e) { if (e?.name === 'AbortError') return } }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${url}`)}`, '_blank', 'noopener')
+  }
+  const cls = 'text-xs font-semibold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1'
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+      <a href={url} target="_blank" rel="noreferrer" className={cls}>View on store <ExternalLink size={11} /></a>
+      <button type="button" onClick={copy} className={cls} aria-label={`Copy link to ${item.name}`}>
+        {copied ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy link</>}
+      </button>
+      <button type="button" onClick={share} className={cls} aria-label={`Share ${item.name}`}><Share2 size={11} /> Share</button>
+    </div>
+  )
+}
