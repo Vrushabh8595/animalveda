@@ -11,6 +11,7 @@ import { evaluateCoupon, everydayOffer } from '../utils/coupons.js'
 import { sendDueOrderReminders } from '../utils/orderReminders.js'
 import { sendDuePetMails, checkUnsubToken } from '../utils/petMail.js'
 import { textField, mobileField, pincodeField, NAME_RX, LINE_RX, PLACE_RX } from '../utils/profile.js'
+import { getRules, lineWeights, quote } from '../utils/shipping.js'
 
 export const BLOCKED_MSG = 'Your account has been blocked, so you can’t place orders right now. Please contact our support team to get unblocked and keep shopping with AnimalVeda.'
 
@@ -23,7 +24,7 @@ const genOrderNo = () => 'AV' + Date.now().toString().slice(-7) + Math.floor(Mat
 
 /* -------------------------------- Checkout -------------------------------- */
 const orderSchema = z.object({
-  items: z.array(z.object({ slug: z.string().max(160), sku: z.string().max(60), qty: z.number().int().min(1).max(MAX_PER_PRODUCT) })).min(1).max(40),
+  items: z.array(z.object({ slug: z.string().max(160), sku: z.string().max(60), qty: z.number().int().min(1).max(1000) })).min(1).max(40),
   address: z.object({
     name: textField('Name', NAME_RX, 2, 80, 'Use letters only for the name'),
     phone: mobileField,
@@ -51,14 +52,36 @@ router.post(
     // Blocked customers can't order — also when they check out as a guest with the same email/phone
     const blockedUser = req.user?.blocked ? req.user : await User.findOne({ blocked: true, $or: [...(email ? [{ email }] : []), { phone: address.phone }] }).select('_id').lean()
     if (blockedUser) return res.status(403).json({ code: 'BLOCKED', message: BLOCKED_MSG })
-    if (paymentMethod === 'UPI_MANUAL') {
-      if (!utr) return res.status(400).json({ message: 'Enter the 12-digit UPI reference (UTR).' })
+    // Delivery is charged by weight and distance; check the order against the
+    // delivery rules BEFORE touching stock (heavy packs: minimum quantity).
+    const rules = await getRules()
+    const found = []
+    for (const it of items) {
+      const product = await Product.findOne({ slug: it.slug, isActive: { $ne: false } }).select('_id name slug variants').lean()
+      const variant = product?.variants.find((v) => v.sku === it.sku)
+      if (!product || !variant) return res.status(400).json({ message: 'A product in your cart is no longer available. Please refresh your cart.' })
+      found.push({ product: product._id, slug: product.slug, sku: it.sku, size: variant.size, qty: it.qty, name: product.name })
+    }
+    const weighed = await lineWeights(found)
+    const perProduct = {}
+    for (const l of weighed) {
+      const p = perProduct[l.slug] || (perProduct[l.slug] = { n: 0, max: MAX_PER_PRODUCT, name: l.name })
+      p.n += l.qty
+      if (l.grams >= rules.heavyPackKg * 1000) p.max = rules.heavyMaxQty
+    }
+    const over = Object.values(perProduct).find((p) => p.n > p.max)
+    if (over) return res.status(400).json({ message: `You can order at most ${over.max} of ${over.name} per order. For bigger quantities, call 7620377278.` })
+    const preQuote = quote({ lines: weighed, subtotal: 0, pincode: address.pincode, rules })
+    if (preQuote.noDelivery)
+      return res.status(400).json({ code: 'NO_DELIVERY', message: 'We can’t send orders to this PIN code online yet, because couriers only reach it by air. Call or WhatsApp 7620377278 and we’ll quote the delivery for you.' })
+    if (preQuote.tooFewHeavy.length)
+      return res.status(400).json({ code: 'MIN_QTY', message: `${preQuote.tooFewHeavy.join(', ')}: heavy packs are sold in a minimum of ${rules.heavyMinQty} per order. For fewer, call 7620377278.` })
+    // UPI orders pay everything now; COD orders above the weight limit pay the delivery charge now
+    const needsUtr = paymentMethod === 'UPI_MANUAL' || (paymentMethod === 'COD' && preQuote.codAdvance)
+    if (needsUtr) {
+      if (!utr) return res.status(400).json({ code: 'UTR', message: paymentMethod === 'COD' ? 'Pay the delivery charge by UPI and enter the 12-digit UPI reference (UTR).' : 'Enter the 12-digit UPI reference (UTR).' })
       if (await Order.exists({ 'payment.utr': utr })) return res.status(409).json({ message: 'This UPI reference has already been used.' })
     }
-    const perProduct = {}
-    for (const it of items) perProduct[it.slug] = (perProduct[it.slug] || 0) + it.qty
-    if (Object.values(perProduct).some((n) => n > MAX_PER_PRODUCT))
-      return res.status(400).json({ message: `You can order at most ${MAX_PER_PRODUCT} of the same product per order.` })
 
     // Check the coupon before touching stock, so a bad code can't hold items
     // Only one discount per order: a coupon, a friend's referral code, or a referral reward
@@ -92,7 +115,9 @@ router.post(
       subtotal += variant.price * it.qty
       lines.push({ product: product._id, name: product.name, slug: product.slug, image: product.images?.[0], variantSku: variant.sku, size: variant.size, price: variant.price, qty: it.qty })
     }
-    const shippingFee = subtotal >= (settings.freeShipAbove ?? 999) ? 0 : (settings.shippingFee ?? 59)
+    const ship = quote({ lines: weighed, subtotal, pincode: address.pincode, rules })
+    const shippingFee = ship.shippingFee
+    const advance = paymentMethod === 'COD' && ship.codAdvance ? shippingFee : 0
     const codFee = paymentMethod === 'COD' ? (settings.codFee ?? 49) : 0
     // No code or reward: the everyday 10% if the customer picked it (older pages that
     // don't send `everyday` still get it). Still only one offer per order.
@@ -109,13 +134,58 @@ router.post(
       subtotal, shippingFee, codFee, total: subtotal - discount + shippingFee + codFee,
       ...(couponInfo ? { coupon: couponInfo.code, discount, discountKind: couponInfo.kind } : {}),
       ...(couponInfo?.kind === 'referral' ? { referral: { code: couponInfo.code, referrer: couponInfo.referrer } } : {}),
-      payment: { method: paymentMethod, status: paymentMethod === 'UPI_MANUAL' ? 'pending_verification' : 'cod_pending', utr },
+      shipping: { weightKg: ship.weightKg, chargedKg: ship.chargedKg, zone: ship.zone, byWeight: ship.byWeight, pickupPincode: '445102' },
+      payment: {
+        method: paymentMethod,
+        // A COD order with a delivery advance waits for the advance to be verified
+        status: paymentMethod === 'UPI_MANUAL' || advance ? 'pending_verification' : 'cod_pending',
+        ...(needsUtr ? { utr } : {}),
+        ...(advance ? { advance } : {}),
+      },
       status: 'Pending Verification',
       statusHistory: [{ status: 'Pending Verification' }],
     })
     notifyNewOrder(order) // in-app alert + emails, in the background
     recordOrderCost(order) // admin-only cost snapshot for profit & loss
     res.status(201).json({ order })
+  })
+)
+
+// Public delivery rules the shop needs before checkout (heavy packs, limits)
+router.get('/delivery-rules', asyncHandler(async (req, res) => {
+  const r = await getRules()
+  res.set('Cache-Control', 'public, max-age=300')
+  res.json({ lightMaxKg: r.lightMaxKg, heavyPackKg: r.heavyPackKg, heavyMinQty: r.heavyMinQty, heavyMaxQty: r.heavyMaxQty, codAdvanceAboveKg: r.codAdvanceAboveKg, freeShipAbove: r.freeShipAbove, flatFee: r.shippingFee })
+}))
+
+// Delivery charge preview for the cart / checkout (the order itself re-checks it).
+// Prices and weights come from the database, never from the client.
+router.post(
+  '/delivery-quote',
+  trackLimiter, // checked often while typing a PIN code; must not use up the order limit
+  validate(z.object({
+    items: z.array(z.object({ slug: z.string().max(160), sku: z.string().max(60), qty: z.number().int().min(1).max(1000) })).min(1).max(40),
+    pincode: z.string().regex(/^[1-9]\d{5}$/).optional(),
+  })),
+  asyncHandler(async (req, res) => {
+    const rules = await getRules()
+    const found = []
+    let subtotal = 0
+    for (const it of req.body.items) {
+      const product = await Product.findOne({ slug: it.slug, isActive: { $ne: false } }).select('_id name slug variants').lean()
+      const variant = product?.variants.find((v) => v.sku === it.sku)
+      if (!product || !variant) continue
+      subtotal += variant.price * it.qty
+      found.push({ product: product._id, slug: product.slug, sku: it.sku, size: variant.size, qty: it.qty, name: product.name })
+    }
+    const lines = await lineWeights(found)
+    const q = quote({ lines, subtotal, pincode: req.body.pincode, rules })
+    res.json({
+      ...q,
+      pincodeKnown: !!req.body.pincode,
+      lightMaxKg: rules.lightMaxKg, heavyPackKg: rules.heavyPackKg, heavyMinQty: rules.heavyMinQty, heavyMaxQty: rules.heavyMaxQty,
+      freeShipAbove: rules.freeShipAbove, flatFee: rules.shippingFee,
+    })
   })
 )
 
