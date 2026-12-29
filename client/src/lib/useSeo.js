@@ -10,7 +10,11 @@ function meta(attr, key, content) {
 }
 
 // Writes <title>, description, canonical, Open Graph and JSON-LD into <head>.
+// The prerendered page carries hreflang links (English / Hindi / Marathi) for its own URL;
+// drop them once the shopper moves to another page inside the app.
+const FIRST_PATH = typeof location !== 'undefined' ? location.pathname : ''
 export function applySeo(s) {
+  if (typeof location !== 'undefined' && location.pathname !== FIRST_PATH) document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((n) => n.remove())
   document.title = s.title
   meta('name', 'description', s.description)
   meta('name', 'robots', s.robots || 'index, follow, max-image-preview:large')
