@@ -158,6 +158,18 @@ router.get('/delivery-rules', asyncHandler(async (req, res) => {
   res.json({ lightMaxKg: r.lightMaxKg, heavyPackKg: r.heavyPackKg, heavyMinQty: r.heavyMinQty, heavyMaxQty: r.heavyMaxQty, codAdvanceAboveKg: r.codAdvanceAboveKg, freeShipAbove: r.freeShipAbove, flatFee: r.shippingFee })
 }))
 
+// Delivery estimate for any PIN code and weight (public "Delivery across India" page)
+router.get('/delivery-estimate', trackLimiter, asyncHandler(async (req, res) => {
+  const pincode = String(req.query.pincode || '')
+  const kg = Number(req.query.kg)
+  if (!/^[1-9]\d{5}$/.test(pincode)) return res.status(400).json({ message: 'Enter a valid 6-digit PIN code.' })
+  if (!(kg >= 0.1 && kg <= 2000)) return res.status(400).json({ message: 'Enter a weight between 0.1 and 2000 kg.' })
+  const rules = await getRules()
+  const q = quote({ lines: [{ grams: kg * 1000, qty: 1, name: 'Parcel', size: '' }], subtotal: 0, pincode, rules })
+  res.set('Cache-Control', 'public, max-age=300')
+  res.json({ zone: q.zone, zoneName: q.zoneName, noDelivery: q.noDelivery, byWeight: q.byWeight, chargedKg: q.chargedKg, fee: q.byWeight ? q.shippingFee : rules.shippingFee, flatFee: rules.shippingFee, freeShipAbove: rules.freeShipAbove, lightMaxKg: rules.lightMaxKg, codAdvance: q.codAdvance })
+}))
+
 // Delivery charge preview for the cart / checkout (the order itself re-checks it).
 // Prices and weights come from the database, never from the client.
 router.post(
