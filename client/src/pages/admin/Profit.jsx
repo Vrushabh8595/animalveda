@@ -3,11 +3,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { IndianRupee, Package, Truck, Undo2, TrendingUp, TrendingDown, Percent, Clock, AlertTriangle, RefreshCw, ChevronLeft, ChevronRight, BarChart3 } from 'lucide-react'
 import { ReturnLoss, CourierCharges } from './ProfitTabs'
+import DeliveryCharges from './DeliveryCharges'
 import { api } from '@/lib/api'
 import { inr } from '@/lib/format'
 import { PageHead, Stat, Panel, Loading, ErrorBox, fmtNum, fmtDate, ItemImg } from './ui'
 
-const TABS = [['overview', 'Overview', BarChart3], ['returns', 'Return loss', Undo2], ['courier', 'Courier charges', Truck]]
+const TABS = [['overview', 'Overview', BarChart3], ['returns', 'Return loss', Undo2], ['courier', 'Courier charges', Truck], ['delivery', 'Customer delivery', Truck]]
 const PERIODS = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['custom', 'Custom']]
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 const shift = (iso, period, dir) => {
@@ -53,7 +54,7 @@ export default function Profit() {
         ))}
       </div>
 
-      {tab === 'courier' ? <CourierCharges /> : (<>
+      {tab === 'delivery' ? <DeliveryCharges /> : tab === 'courier' ? <CourierCharges /> : (<>
       {/* Period picker */}
       <div className="card p-3 sm:p-4 mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex rounded-xl bg-sand-100 p-1" role="tablist" aria-label="Period">
