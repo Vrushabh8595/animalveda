@@ -5,7 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Heart, Star, Truck, ShieldCheck, Minus, Plus, ChevronRight } from 'lucide-react'
 import { getProduct, products, categories } from '@/data/products'
 import { inr, discountPct } from '@/lib/format'
-import { useCart, MAX_PER_PRODUCT, productQty } from '@/store/cart'
+import { useCart, limitsFor, productQty } from '@/store/cart'
+import { useDeliveryRules, isHeavy } from '@/lib/delivery'
 import { cartFeedback } from '@/lib/feedback'
 import { useWishlist } from '@/store/wishlist'
 import ProductRail from '@/components/ProductRail'
@@ -38,6 +39,8 @@ export default function Product() {
   const wished = useWishlist((s) => product && s.ids.includes(product.id))
   const [variant, setVariant] = useState(product?.variants[0])
   const [qty, setQty] = useState(1)
+  const rules = useDeliveryRules((s) => s.rules)
+  useEffect(() => { useDeliveryRules.getState().load() }, [])
   const [img, setImg] = useState(0)
   const [tab, setTab] = useState('desc')
   // Photos saved in the admin panel (per product and per size) live in the database
@@ -55,12 +58,17 @@ export default function Product() {
   const off = discountPct(variant.price, variant.mrp)
   const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4)
 
-  const room = MAX_PER_PRODUCT - inCart
-  const buyNow = () => { if (room > 0) add(product.id, variant.sku, Math.min(qty, room)); nav('/checkout') }
+  // Heavy packs (20 kg+ feed bags) are sold in a minimum quantity, with a higher maximum
+  const heavy = isHeavy(variant, rules)
+  const { min: minQty, max: maxQty } = limitsFor(product.id, variant.sku)
+  const room = maxQty - inCart
+  const qtyNow = Math.max(qty, heavy && inCart === 0 ? minQty : 1)
+  const buyNow = () => { if (room > 0) add(product.id, variant.sku, Math.min(qtyNow, room)); nav('/checkout') }
   const addClick = (e) => {
-    const n = addToCart(product, variant, Math.min(qty, Math.max(room, 1)), imgRef.current, e.currentTarget)
+    const n = addToCart(product, variant, Math.min(qtyNow, Math.max(room, 1)), imgRef.current, e.currentTarget)
     if (n) setQty(1)
   }
+  const lowest = heavy && inCart === 0 ? minQty : 1
 
   return (
     <div className="container-x py-5 sm:py-8">
@@ -124,10 +132,10 @@ export default function Product() {
           {/* Qty + actions — phones: qty + wishlist row, then two full-width buttons */}
           <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
             <div className="flex items-center justify-between border border-ink-200 rounded-xl bg-white sm:justify-start">
-              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="p-3 active:scale-75 transition" aria-label="Decrease quantity"><Minus size={16} /></button>
-              <span key={qty} className="animate-pop w-10 text-center font-bold">{qty}</span>
-              <button onClick={(e) => (qty >= Math.max(room, 1) ? cartFeedback('limit', { button: e.currentTarget }) : setQty((q) => q + 1))}
-                className={`p-3 active:scale-75 transition ${qty >= Math.max(room, 1) ? 'opacity-40' : ''}`} aria-label="Increase quantity"><Plus size={16} /></button>
+              <button onClick={() => setQty(Math.max(lowest, qtyNow - 1))} className={`p-3 active:scale-75 transition ${qtyNow <= lowest ? 'opacity-40' : ''}`} aria-label="Decrease quantity"><Minus size={16} /></button>
+              <span key={qtyNow} className="animate-pop w-10 text-center font-bold">{qtyNow}</span>
+              <button onClick={(e) => (qtyNow >= Math.max(room, 1) ? cartFeedback('limit', { button: e.currentTarget }) : setQty(qtyNow + 1))}
+                className={`p-3 active:scale-75 transition ${qtyNow >= Math.max(room, 1) ? 'opacity-40' : ''}`} aria-label="Increase quantity"><Plus size={16} /></button>
             </div>
             <button onClick={() => toggle(product.id)} className="btn-ghost !px-3 sm:order-last" aria-label="Wishlist">
               <Heart size={18} className={wished ? 'fill-brand-500 text-brand-500' : ''} /><span className="sm:hidden text-sm">Wishlist</span>
@@ -137,12 +145,17 @@ export default function Product() {
           </div>
           <p className={`text-xs mt-2.5 font-semibold ${room <= 0 ? 'text-red-600' : 'text-ink-500'}`}>
             {room <= 0
-              ? `You already have ${MAX_PER_PRODUCT} of this in your cart, the most allowed per order. Place this order first to buy more.`
-              : inCart > 0 ? `${inCart} in cart · you can add ${room} more (max ${MAX_PER_PRODUCT} per order)` : `Max ${MAX_PER_PRODUCT} per order`}
+              ? `You already have ${maxQty} of this in your cart, the most allowed per order. Place this order first to buy more.`
+              : inCart > 0 ? `${inCart} in cart · you can add ${room} more (max ${maxQty} per order)` : heavy ? `Sold in ${minQty} or more per order` : `Max ${maxQty} per order`}
           </p>
+          {heavy && (
+            <p className="text-xs mt-2 text-ink-700 bg-sand-100 rounded-lg px-3 py-2 leading-relaxed">
+              <b>Bulk pack ({variant.size}):</b> minimum {minQty} per order. Delivery is charged by weight and distance at checkout; with cash on delivery you pay the delivery charge first by UPI. Need fewer? Call <a href="tel:+917620377278" className="font-bold text-brand-600">7620377278</a>.
+            </p>
+          )}
 
           <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6 text-sm text-ink-500">
-            <span className="flex items-center gap-2"><Truck size={18} className="text-brand-600" /> Free over ₹999</span>
+            <span className="flex items-center gap-2"><Truck size={18} className="text-brand-600" /> {heavy ? 'Delivery by weight' : `Free over ₹${rules.freeShipAbove} (up to ${rules.lightMaxKg} kg)`}</span>
             <span className="flex items-center gap-2"><ShieldCheck size={18} className="text-brand-600" /> UPI & COD</span>
           </div>
         </div>

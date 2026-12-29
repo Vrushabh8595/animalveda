@@ -15,6 +15,7 @@ import { getAdminKey, rotateAdminKey } from '../utils/adminKey.js'
 import bcrypt from 'bcryptjs'
 import { newSecret, otpauthUrl, encrypt, decrypt, checkCode, newBackupCodes } from '../utils/totp.js'
 import { verifySecondFactor } from '../utils/twoFactor.js'
+import { getRules, saveRules, cleanRules, quote, zoneOf, ZONES, DEFAULT_RULES } from '../utils/shipping.js'
 import { signToken, cookieOptions } from '../utils/token.js'
 import { publicUser } from '../utils/profile.js'
 import { loginLimiter } from '../middleware/security.js'
@@ -342,11 +343,13 @@ router.patch(
     const order = await Order.findById(req.params.id)
     if (!order) return res.status(404).json({ message: 'Order not found' })
     const approved = req.body.action === 'approve'
-    order.payment.status = approved ? 'paid' : 'rejected'
+    // COD order with a delivery advance: approving confirms the advance; the rest is still cash on delivery
+    const codAdvance = order.payment.method === 'COD' && order.payment.advance > 0
+    order.payment.status = approved ? (codAdvance ? 'cod_pending' : 'paid') : 'rejected'
     order.payment.verifiedBy = req.user._id
     order.payment.verifiedAt = new Date()
     order.status = approved ? 'Confirmed' : 'Payment Rejected'
-    order.statusHistory.push({ status: order.status, note: approved ? 'Payment verified' : 'Payment rejected' })
+    order.statusHistory.push({ status: order.status, note: approved ? (codAdvance ? 'Delivery charge (advance) verified' : 'Payment verified') : (codAdvance ? 'Delivery charge payment rejected' : 'Payment rejected') })
     await order.save()
     notifyStatus(order)
     onOrderStatus(order) // referral rewards
@@ -748,6 +751,24 @@ router.patch(
   })
 )
 
+
+/* ---------------------------- Delivery charges ---------------------------- */
+// What customers pay for delivery, by weight and zone (utils/shipping.js)
+router.get('/shipping-rules', asyncHandler(async (req, res) => {
+  const r = await getRules()
+  res.json({ rules: cleanRules(r), zones: ZONES, defaults: DEFAULT_RULES })
+}))
+router.put('/shipping-rules', asyncHandler(async (req, res) => {
+  if (!req.body || typeof req.body !== 'object') return res.status(400).json({ message: 'Send the delivery rules.' })
+  res.json({ rules: await saveRules(req.body.rules || req.body), zones: ZONES })
+}))
+router.post('/shipping-rules/preview', validate(z.object({ kg: z.number().min(0.1).max(5000), pincode: z.string().regex(/^[1-9]\d{5}$/) })), asyncHandler(async (req, res) => {
+  const rules = await getRules()
+  const zone = zoneOf(req.body.pincode)
+  const g = req.body.kg * 1000
+  const q = quote({ lines: [{ grams: g, qty: 1, name: 'Test', size: '' }], subtotal: 0, pincode: req.body.pincode, rules })
+  res.json({ zone, zoneName: ZONES[zone], shippingFee: q.shippingFee, chargedKg: q.chargedKg, byWeight: q.byWeight })
+}))
 
 /* ------------------------------- Blocked IPs ------------------------------- */
 // Blocked addresses + visitors seen in the last 24 hours (with their IP)

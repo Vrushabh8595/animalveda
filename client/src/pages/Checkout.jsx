@@ -15,7 +15,7 @@ import { useOrders } from '@/store/orders'
 import { playSound, haptic } from '@/lib/feedback'
 import { usePincode } from '@/lib/usePincode'
 import { api } from '@/lib/api'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, useQuery, keepPreviousData } from '@tanstack/react-query'
 import { forgetReferral } from '@/lib/referral'
 import { useAuth } from '@/store/auth'
 import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE, COD_FEE, orderNo, upiLink, UPI } from '@/lib/format'
@@ -73,17 +73,36 @@ export default function Checkout() {
   }, [])
   const pin = usePincode(addr.pincode, (d) => setAddr((a) => ({ ...a, city: d.city, state: d.state }))) // stable across re-renders so QR note == order no
 
+  // Delivery charge from the server: by weight and distance (PIN code) above the
+  // light-parcel limit; heavy packs have a minimum quantity. The order re-checks it.
+  const pinOk = /^[1-9]\d{5}$/.test(addr.pincode)
+  const itemsKey = items.map((it) => `${it.product.slug}:${it.sku}:${it.qty}`).join('|')
+  const dq = useQuery({
+    queryKey: ['delivery-quote', itemsKey, pinOk ? addr.pincode : ''],
+    queryFn: () => api.post('/store/delivery-quote', { items: items.map((it) => ({ slug: it.product.slug, sku: it.sku, qty: it.qty })), ...(pinOk ? { pincode: addr.pincode } : {}) }),
+    enabled: items.length > 0, staleTime: 60_000, retry: 1, placeholderData: keepPreviousData,
+  })
+  const q = dq.data && (dq.data.pincodeKnown === pinOk) ? dq.data : null
+
   if (items.length === 0) return placed.current ? null : <Navigate to="/cart" replace />
 
-  const shipping = subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
+  const byWeight = !!q?.byWeight
+  const shippingPending = byWeight && !pinOk // need the PIN code to price heavy orders
+  // Light orders keep the simple rule (works even if the quote hasn't loaded yet)
+  const shipping = shippingPending ? 0 : q ? q.shippingFee : subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
+  const codAdvance = method === 'COD' && !!q?.codAdvance // pay the delivery charge first by UPI
+  const tooFew = q?.tooFewHeavy || []
+  const noDelivery = pinOk && !!q?.noDelivery // Ladakh, Andaman, Lakshadweep: quoted by phone
   const mrpTotal = items.reduce((n, it) => n + Math.max(it.variant.mrp || 0, it.variant.price) * it.qty, 0)
   const codFee = method === 'COD' ? COD_FEE : 0
   // One offer per order, and only the one the customer picked (none = no discount)
   const discount = coupon ? Math.round((subtotal * coupon.percent) / 100) : 0
   const total = subtotal - discount + shipping + codFee
-  const saving = mrpTotal - subtotal + discount + (shipping === 0 ? SHIPPING_FEE : 0) // MRP discount + coupon + free delivery
+  const saving = mrpTotal - subtotal + discount + (shipping === 0 && !byWeight ? SHIPPING_FEE : 0) // MRP discount + coupon + free delivery
 
-  const link = upiLink({ amount: total, note: no })
+  const payNow = codAdvance ? shipping : total // amount paid by UPI at checkout
+  const link = upiLink({ amount: payNow, note: no })
+  const deliveryLabel = q?.byWeight ? `Delivery (${q.weightKg} kg${pinOk ? `, ${q.zoneName}` : ''})` : 'Delivery'
 
   const showFields = sel === 'new' || editing
   const ADDR_FIELDS = ['name', 'phone', 'line1', 'pincode', 'city', 'state']
@@ -122,7 +141,13 @@ export default function Checkout() {
       pincode: !addr.pincode ? 'Enter your 6-digit pincode.' : !/^[1-9]\d{5}$/.test(addr.pincode) || pin.status === 'notfound' ? 'This pincode doesn’t look right. Please check it.' : null,
       city: !addr.city.trim() ? 'Enter your city.' : textError(addr.city, 'City', RX.place, 2, 80, 'Use letters only for the city.'),
       state: !addr.state.trim() ? 'Enter your state.' : textError(addr.state, 'State', RX.place, 2, 80, 'Use letters only for the state.'),
-      utr: method === 'UPI_MANUAL' && !/^\d{12}$/.test(utr) ? (utr ? 'UTR should be exactly 12 digits.' : 'After paying, enter the 12-digit UPI reference (UTR).') : null,
+      utr: (method === 'UPI_MANUAL' || codAdvance) && !/^\d{12}$/.test(utr) ? (utr ? 'UTR should be exactly 12 digits.' : codAdvance ? 'Pay the delivery charge by UPI, then enter the 12-digit UPI reference (UTR).' : 'After paying, enter the 12-digit UPI reference (UTR).') : null,
+    }
+    if (noDelivery) return fail('We can’t send orders to this PIN code online yet, because couriers only reach it by air. Call or WhatsApp 7620377278 and we’ll quote the delivery for you.')
+    if (tooFew.length) return fail(`${tooFew.join(', ')}: bulk packs are sold in a minimum of ${q.heavyMinQty || 6} per order. Please update your cart, or call 7620377278 for fewer.`)
+    if (byWeight && (!pinOk || dq.isFetching || !q)) {
+      if (!pinOk) fe.validate({ ...checks, pincode: checks.pincode || 'Enter your PIN code to see the delivery charge.' })
+      return fail(pinOk ? 'One moment: we’re working out your delivery charge.' : 'Enter your 6-digit PIN code so we can work out the delivery charge.')
     }
     // A saved address with something missing: open its fields so the error shows
     if (!showFields && ADDR_FIELDS.some((k) => checks[k])) setEditing(true)
@@ -136,7 +161,7 @@ export default function Checkout() {
     try {
       const res = await api.post('/store/orders', {
         items: items.map((it) => ({ slug: it.product.slug, sku: it.sku, qty: it.qty })),
-        address: addr, paymentMethod: method, ...(method === 'UPI_MANUAL' ? { utr } : {}),
+        address: addr, paymentMethod: method, ...(method === 'UPI_MANUAL' || codAdvance ? { utr } : {}),
         ...(user ? {} : { email: email.trim().toLowerCase() }),
         ...(!coupon ? { everyday: false } : coupon.kind === 'everyday' ? { everyday: true } : coupon.kind === 'reward' ? { useReward: true } : { coupon: coupon.code }),
         ...(hp ? { website: hp } : {}),
@@ -157,6 +182,7 @@ export default function Checkout() {
       if (e2.status === 403) { setPlacing(false); setBlocked(true); errorFeedback(); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
       const down = e2 instanceof TypeError || /Route not found|Request failed \(5/.test(e2.message)
       if (e2.data?.code === 'COUPON') { setPlacing(false); useOffer.getState().reset(); return fail(`${e2.message} We removed it, so your total has changed. Please check and place the order again.`) }
+      if (e2.data?.code === 'MIN_QTY' || e2.data?.code === 'UTR' || e2.data?.code === 'NO_DELIVERY') { setPlacing(false); qc.invalidateQueries({ queryKey: ['delivery-quote'] }); return fail(e2.message) }
       if (!down) { setPlacing(false); return fail(e2.message === 'Validation failed' ? 'Please check your details and try again.' : e2.message) }
     }
     setPlacing(false)
@@ -170,7 +196,7 @@ export default function Checkout() {
       subtotal, shippingFee: shipping, codFee, total, ...(coupon ? { coupon: coupon.code, discount } : {}),
       payment: method === 'UPI_MANUAL'
         ? { method: 'UPI_MANUAL', status: 'pending_verification', utr }
-        : { method: 'COD', status: 'cod_pending' },
+        : codAdvance ? { method: 'COD', status: 'pending_verification', utr, advance: shipping } : { method: 'COD', status: 'cod_pending' },
       address: addr,
       status: 'Pending Verification',
       statusHistory: [{ status: 'Pending Verification', at: Date.now() }],
@@ -206,7 +232,7 @@ export default function Checkout() {
               <span className="font-bold text-sm">Order summary <span className="text-ink-500 font-semibold">({items.length} items)</span></span>
               <span className="flex items-center gap-1 font-extrabold">{inr(total)} <ChevronDown size={16} className="group-open:rotate-180 transition" /></span>
             </summary>
-            <div className="px-4 pb-4"><Summary items={items} subtotal={subtotal} shipping={shipping} codFee={codFee} total={total} mrpTotal={mrpTotal} saving={saving} coupon={coupon} discount={discount} /></div>
+            <div className="px-4 pb-4"><Summary items={items} subtotal={subtotal} shipping={shipping} codFee={codFee} total={total} mrpTotal={mrpTotal} saving={saving} coupon={coupon} discount={discount} deliveryLabel={deliveryLabel} shippingPending={shippingPending} byWeight={byWeight} codAdvance={codAdvance} /></div>
           </details>
 
           {/* Address */}
@@ -286,23 +312,36 @@ export default function Checkout() {
           {/* Payment */}
           <section className="card p-4 sm:p-6">
             <h2 className="font-extrabold text-base sm:text-lg mb-4 flex items-center gap-2"><Step n="2" icon={CreditCard} /> Payment</h2>
+            {noDelivery && (
+              <p role="status" className="mb-4 text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                Couriers reach PIN code {addr.pincode} only by air, so we quote delivery here by phone. Call or WhatsApp <a href="tel:+917620377278" className="underline">7620377278</a> to order.
+              </p>
+            )}
             <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5 sm:gap-3">
               <Method active={method === 'UPI_MANUAL'} onClick={() => setMethod('UPI_MANUAL')} icon={Smartphone} title="UPI / QR" sub="Scan & pay, we verify manually" />
-              <Method active={method === 'COD'} onClick={() => setMethod('COD')} icon={Banknote} title="Cash on Delivery" sub={`+ ${inr(COD_FEE)} COD fee`} />
+              <Method active={method === 'COD'} onClick={() => setMethod('COD')} icon={Banknote} title="Cash on Delivery" sub={q?.codAdvance ? `Delivery charge first by UPI · + ${inr(COD_FEE)} COD fee` : `+ ${inr(COD_FEE)} COD fee`} />
             </div>
 
-            {method === 'UPI_MANUAL' && (
+            {codAdvance && (
+              <p className="animate-fade-in mt-4 text-sm text-ink-700 bg-brand-50 rounded-lg p-3">
+                {shippingPending
+                  ? 'This order weighs more than 5 kg. Enter your PIN code to see the delivery charge: you pay it now by UPI, and the rest in cash on delivery.'
+                  : <>This order weighs more than 5 kg, so pay the <b>delivery charge of {inr(shipping)}</b> now by UPI. Pay the rest, <b>{inr(total - shipping)}</b>, in cash when your order is delivered (includes the {inr(COD_FEE)} COD fee).</>}
+              </p>
+            )}
+
+            {(method === 'UPI_MANUAL' || (codAdvance && !shippingPending)) && (
               <div className="animate-fade-in mt-5 grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-5 items-start">
                 <div className="bg-white p-3 rounded-xl border border-ink-100 w-fit mx-auto">
                   <QRCodeCanvas value={link} size={150} includeMargin={false} />
                 </div>
                 <div className="text-sm space-y-3 min-w-0">
-                  <p className="text-ink-700">Scan the QR with any UPI app and pay <b>{inr(total)}</b>, or pay to:</p>
+                  <p className="text-ink-700">Scan the QR with any UPI app and pay <b>{inr(payNow)}</b>{codAdvance ? ' (delivery charge)' : ''}, or pay to:</p>
                   <div className="flex items-center gap-2 min-w-0">
                     <code className="flex-1 min-w-0 bg-ink-50 px-3 py-2 rounded-lg font-bold break-all text-[13px]">{UPI.id}</code>
                     <button type="button" onClick={copyUpi} aria-label="Copy UPI ID" className="btn-ghost !px-3 !py-2 shrink-0">{copied ? <Check size={16} className="text-green-600" /> : <Copy size={16} />}</button>
                   </div>
-                  <UpiAppPicker amount={total} note={no} total={inr(total)} />
+                  <UpiAppPicker amount={payNow} note={no} total={inr(payNow)} />
                   <Field name="utr" required error={E.utr} label="UPI reference / UTR" hint="12 digits" value={utr} inputMode="numeric" maxLength={12} placeholder="e.g. 402311889076"
                     onChange={(v) => { setUtr(v.replace(/\D/g, '').slice(0, 12)); fe.clear('utr') }} />
                   <p className="text-xs text-ink-500 -mt-1">Enter the reference number shown in your UPI app after paying.</p>
@@ -311,7 +350,7 @@ export default function Checkout() {
               </div>
             )}
 
-            {method === 'COD' && (
+            {method === 'COD' && !codAdvance && (
               <p className="animate-fade-in mt-4 text-sm text-ink-700 bg-brand-50 rounded-lg p-3">
                 Pay {inr(total)} in cash when your order is delivered. A small COD fee of {inr(COD_FEE)} applies.
               </p>
@@ -325,10 +364,10 @@ export default function Checkout() {
         <aside className="hidden lg:block card p-5 lg:sticky lg:top-32 min-w-0">
           <h2 className="font-extrabold text-lg mb-4">Your order</h2>
           <div className="mb-4"><OfferPicker id="offer-checkout" ctx={{ subtotal, ...(user || !isEmail(email) ? {} : { email: email.trim().toLowerCase() }), ...(/^\d{10}$/.test(addr.phone) ? { phone: addr.phone } : {}) }} discount={discount} /></div>
-          <Summary items={items} subtotal={subtotal} shipping={shipping} codFee={codFee} total={total} mrpTotal={mrpTotal} saving={saving} coupon={coupon} discount={discount} />
+          <Summary items={items} subtotal={subtotal} shipping={shipping} codFee={codFee} total={total} mrpTotal={mrpTotal} saving={saving} coupon={coupon} discount={discount} deliveryLabel={deliveryLabel} shippingPending={shippingPending} byWeight={byWeight} codAdvance={codAdvance} />
           {err && <p role="alert" className="text-sm text-red-600 mt-3">{err}</p>}
           <button type="submit" disabled={placing} className="btn-primary w-full mt-4 disabled:opacity-70">
-            <Lock size={16} /> {method === 'COD' ? 'Place COD order' : 'I have paid, place order'}
+            <Lock size={16} /> {method === 'COD' ? (codAdvance ? 'Paid delivery, place COD order' : 'Place COD order') : 'I have paid, place order'}
           </button>
           <p className="text-xs text-ink-500 text-center mt-3">Demo checkout · no real payment is taken</p>
         </aside>
@@ -344,12 +383,12 @@ export default function Checkout() {
         )}
         <div className="flex items-center gap-3 max-w-xl mx-auto">
           <div className="shrink-0">
-            <p className="text-[10px] uppercase tracking-wider text-ink-500 font-bold leading-none">To pay</p>
-            <p key={total} className="animate-pop font-extrabold text-xl leading-tight text-ink-900">{inr(total)}</p>
-            {mrpTotal > subtotal && <p className="text-[11px] text-ink-500 line-through leading-none">{inr(mrpTotal + (shipping === 0 ? SHIPPING_FEE : shipping) + codFee)}</p>}
+            <p className="text-[10px] uppercase tracking-wider text-ink-500 font-bold leading-none">{codAdvance && !shippingPending ? 'Pay now' : 'To pay'}</p>
+            <p key={total} className="animate-pop font-extrabold text-xl leading-tight text-ink-900">{shippingPending ? `${inr(total)} +` : inr(codAdvance ? payNow : total)}</p>
+            {mrpTotal > subtotal && !codAdvance && <p className="text-[11px] text-ink-500 line-through leading-none">{inr(mrpTotal + (shipping === 0 && !byWeight ? SHIPPING_FEE : shipping) + codFee)}</p>}
           </div>
           <button type="submit" form="checkout-form" disabled={placing} className="btn-primary flex-1 min-w-0 !px-3 text-sm disabled:opacity-70">
-            <Lock size={15} className="shrink-0" /><span className="truncate">{method === 'COD' ? 'Place COD order' : 'I have paid, place order'}</span>
+            <Lock size={15} className="shrink-0" /><span className="truncate">{method === 'COD' ? (codAdvance ? 'Paid delivery, place COD order' : 'Place COD order') : 'I have paid, place order'}</span>
           </button>
         </div>
       </div>
@@ -365,7 +404,7 @@ function PinStatus({ pin }) {
   return <p className="text-[11px] text-ink-500 mt-1">Couldn’t look it up. Please type city & state</p>
 }
 
-function Summary({ items, subtotal, shipping, codFee, total, mrpTotal, saving, coupon, discount }) {
+function Summary({ items, subtotal, shipping, codFee, total, mrpTotal, saving, coupon, discount, deliveryLabel = 'Delivery', shippingPending, byWeight, codAdvance }) {
   return (
     <>
       <div className="space-y-3 max-h-56 overflow-y-auto no-scrollbar mb-3">
@@ -388,7 +427,8 @@ function Summary({ items, subtotal, shipping, codFee, total, mrpTotal, saving, c
         {mrpTotal > subtotal && <Row label="Discount" value={<span className="text-green-700 font-semibold">− {inr(mrpTotal - subtotal)}</span>} />}
         <Row label="Subtotal" value={inr(subtotal)} />
         {discount > 0 && <Row label={coupon.kind === 'everyday' ? `Everyday offer (${coupon.percent}%)` : coupon.kind === 'reward' ? `Referral reward (${coupon.percent}%)` : `${coupon.kind === 'referral' ? 'Referral' : 'Coupon'} ${coupon.code} (${coupon.percent}%)`} value={<span className="text-green-700 font-semibold">− {inr(discount)}</span>} />}
-        <Row label="Delivery" value={shipping === 0 ? <span className="text-green-700 font-semibold"><span className="line-through text-ink-500 font-normal mr-1">{inr(SHIPPING_FEE)}</span>FREE</span> : inr(shipping)} />
+        <Row label={deliveryLabel} value={shippingPending ? <span className="text-ink-500">Enter PIN code</span> : shipping === 0 ? <span className="text-green-700 font-semibold"><span className="line-through text-ink-500 font-normal mr-1">{inr(SHIPPING_FEE)}</span>FREE</span> : inr(shipping)} />
+        {byWeight && !shippingPending && <p className="text-[11px] text-ink-500 -mt-0.5">Charged by weight and distance from our warehouse in Ner (445102).</p>}
         {codFee > 0 && <Row label="COD fee" value={inr(codFee)} />}
       </div>
       <div className="mt-3 rounded-2xl bg-pine-900 text-white p-4">
@@ -397,8 +437,14 @@ function Summary({ items, subtotal, shipping, codFee, total, mrpTotal, saving, c
             <span className="block text-[11px] uppercase tracking-wider text-white/60 font-bold">Total to pay</span>
             <span className="block text-[11px] text-white/60">incl. all taxes</span>
           </span>
-          <span key={total} className="animate-pop text-2xl font-extrabold font-display">{inr(total)}</span>
+          <span key={total} className="animate-pop text-2xl font-extrabold font-display">{shippingPending ? `${inr(total)} + delivery` : inr(total)}</span>
         </div>
+        {codAdvance && !shippingPending && (
+          <div className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-sm space-y-1">
+            <p className="flex justify-between"><span>Pay now by UPI (delivery)</span><b>{inr(shipping)}</b></p>
+            <p className="flex justify-between"><span>Pay in cash on delivery</span><b>{inr(total - shipping)}</b></p>
+          </div>
+        )}
         {saving > 0 && (
           <p className="mt-3 flex items-center gap-2 rounded-xl bg-green-500/15 text-green-300 text-sm font-bold px-3 py-2 ring-1 ring-green-400/30">
             <span className="text-base">🎉</span> You’re saving {inr(saving)} on this order

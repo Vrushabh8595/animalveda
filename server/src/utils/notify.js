@@ -53,9 +53,10 @@ export function emailLayout({ heading, intro, order, cta, ctaUrl, badge }) {
       <table width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;color:#4b5563">
         <tr><td>Subtotal</td><td align="right">${inr(order.subtotal)}</td></tr>
         ${order.discount ? `<tr><td>Discount: ${esc(order.coupon || '')}</td><td align="right" style="color:#15803d">− ${inr(order.discount)}</td></tr>` : ''}
-        <tr><td>Delivery</td><td align="right">${order.shippingFee ? inr(order.shippingFee) : 'Free'}</td></tr>
+        <tr><td>Delivery${order.shipping?.byWeight ? ` (${order.shipping.weightKg} kg, by weight)` : ''}</td><td align="right">${order.shippingFee ? inr(order.shippingFee) : 'Free'}</td></tr>
         ${order.codFee ? `<tr><td>COD fee</td><td align="right">${inr(order.codFee)}</td></tr>` : ''}
         <tr><td style="padding-top:6px;font-size:15px;font-weight:700;color:#1a3450">Total</td><td align="right" style="padding-top:6px;font-size:15px;font-weight:700;color:#1a3450">${inr(order.total)}</td></tr>
+        ${order.payment?.advance ? `<tr><td>Delivery charge paid by UPI</td><td align="right">${inr(order.payment.advance)}</td></tr><tr><td><b>To pay in cash on delivery</b></td><td align="right"><b>${inr(order.total - order.payment.advance)}</b></td></tr>` : ''}
       </table>
       <p style="font-size:13px;color:#4b5563;margin:16px 0 0;line-height:1.5"><b style="color:#1a3450">Deliver to</b><br>${esc(a.name)} · ${esc(a.phone)}<br>${esc(a.line1)}, ${esc(a.city)}${a.state ? ', ' + esc(a.state) : ''}, ${esc(a.pincode)}</p>
       ${cta ? `<p style="margin:22px 0 4px"><a href="${ctaUrl}" style="background:#f97316;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;display:inline-block">${esc(cta)}</a></p>` : ''}

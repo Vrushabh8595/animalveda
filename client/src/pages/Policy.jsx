@@ -148,9 +148,12 @@ const content = {
         '- Remote areas may take a few extra days. Specially sourced products take longer; we will tell you the expected date when we confirm the order.',
       ]],
       ['2. Delivery charges', [
-        '- Free delivery on orders of ₹999 or more.',
-        '- A flat ₹59 delivery fee applies to orders below ₹999.',
-        '- Cash on delivery has an extra ₹49 fee. The exact amounts are always shown at checkout.',
+        '- Orders weighing up to 5 kg: free delivery on orders of ₹999 or more, and a flat ₹59 delivery fee below ₹999.',
+        '- Orders weighing more than 5 kg: the delivery charge depends on the total weight and the distance from our warehouse in Ner, Yavatmal (PIN 445102). It is shown at checkout once you enter your PIN code, before you pay.',
+        '- Bulk packs of 20 kg or more (for example 50 kg feed bags) are sold in a minimum of 6 per order and are sent by surface cargo, which can take 5 to 8 business days. For smaller quantities, call us.',
+        '- We deliver across India, from Kashmir to Kanyakumari. Couriers reach Ladakh, the Andaman & Nicobar Islands and Lakshadweep only by air, so for these please call us for a delivery quote.',
+        '- Cash on delivery has an extra ₹49 fee. For orders over 5 kg paid by cash on delivery, the delivery charge is paid first by UPI and the rest in cash when the order arrives.',
+        '- The exact amounts are always shown at checkout.',
       ]],
       ['3. Tracking', ['You will see the latest status of your order in My orders, and we send updates by email and in-app notifications when it is packed, shipped, out for delivery and delivered.']],
       ['4. Delivery issues', [
@@ -169,7 +172,7 @@ const content = {
         '- Coming soon: pet care and vaccination at your doorstep.',
       ]],
       ['Licensed and registered', ['- Drug licences from FDA Maharashtra: MH-YEO-460179, MH-YEO-460180, MH-YEO-460181 and MH-YEO-460182.', '- FSSAI registration no. 21522253000108.', '- Medicines are supplied under the supervision of our registered pharmacist.', '- See all details and verification links on our Licences & Registrations page.']],
-      ['Why customers trust us', ['- Genuine products from authorised suppliers.', '- Cash on delivery and UPI, with free delivery over ₹999.', '- A real team that answers the phone, 7 days a week.']],
+      ['Why customers trust us', ['- Genuine products from authorised suppliers.', '- Cash on delivery and UPI, with free delivery over ₹999 on orders up to 5 kg.', '- A real team that answers the phone, 7 days a week.']],
     ],
   },
   'contact-us': {
