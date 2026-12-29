@@ -2,83 +2,109 @@ import { Link } from 'react-router-dom'
 
 // Store policies. Plain data so they are easy to update; rendered below.
 // Lines starting with "- " become bullet points.
-const UPDATED = '29 November 2026'
+const UPDATED = '30 December 2026'
 const EMAIL = 'care@animalveda.com'
 const PHONES = '+91 7620377278'
 
 const content = {
   'privacy-policy': {
     title: 'Privacy Policy',
-    intro: `This policy explains what personal data AnimalVeda (“we”, “us”) collects when you use animalveda.com and our services, why we collect it, who we share it with and the choices you have. We follow India’s Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000 and its rules. By using the website you agree to this policy.`,
+    intro: `This policy explains what personal data AnimalVeda (“we”, “us”), the online store of Gulhane Medical Stores, Ner, Yavatmal, Maharashtra 445102, collects when you use animalveda.com and our services, why we collect it, who we share it with and the choices you have. We are the Data Fiduciary for this data under India’s Digital Personal Data Protection Act, 2023 (DPDP Act), and we also follow the Information Technology Act, 2000 and its rules. Please read it before you share your details with us.`,
     sections: [
       ['1. What we collect', [
-        'We only collect what we need to run the store:',
+        'We only collect what we need to run the store and deliver your orders:',
         '- Account details: your name, email address and mobile number. If you sign in with Google, we receive your name, email and profile photo from Google through our sign-in provider (Clerk).',
-        '- Profile photo: a photo you upload, or your Google profile photo. You can remove it at any time from My profile.',
-        '- Delivery addresses: the addresses you save or enter at checkout (receiver’s name, phone, address, landmark, city, state and pincode).',
-        '- Orders and payments: what you order, prices, order status and, for UPI payments, the 12-digit UPI reference (UTR) and any payment screenshot link you share. We never see or store your card details, UPI PIN or bank passwords.',
-        '- Product requests: photos of medicine labels or prescriptions and the details you send when you ask us to source a product, with your name, phone, city and pincode.',
+        '- Profile details you choose to add: a profile photo and your pet’s name (used to personalise our pet-care emails). You can change or remove them at any time from My profile.',
+        '- Delivery addresses: the addresses you save or enter at checkout (receiver’s name, phone, house or flat, street, landmark, city, state and PIN code).',
+        '- Orders and payments: what you order, prices, delivery charges, order status and, for UPI payments, the 12-digit UPI reference (UTR) and any payment screenshot you share. Payments are made in your own UPI app. We never see or store your card details, UPI PIN or bank passwords.',
+        '- Product requests: photos of medicine labels or prescriptions and the details you send when you ask us to source a product, with your name, phone and address.',
         '- Reviews: ratings and reviews you write, shown with your first name.',
-        '- Location (only if you choose it): when you tap “Use my current location”, your browser shares your location once so we can fill in your address. It is sent to OpenStreetMap (Nominatim) or BigDataCloud to look up the address and is not stored by us apart from the address you save.',
-        '- Usage data: pages you visit, the website that sent you, device type (mobile, tablet or desktop) and a random visitor ID kept in your browser. We use this only to understand how the store is used. Page-view records are deleted automatically after 120 days.',
+        '- Messages and calls: what you tell us when you call, WhatsApp or email us.',
+        '- Location: see section 2 below.',
+        '- Device and usage data: your IP address, browser and device type, pages you visit, the website that sent you, your language choice and a random visitor ID kept in your browser.',
         '- Blog authors: if you write for our blog, we keep your name, email and login details to manage your author account. Articles are published under the AnimalVeda name, and your details are not shown on the website.',
       ]],
-      ['2. Why we use it', [
+      ['2. Your location', [
+        'We use location only to deliver your orders and work out delivery charges. We never track your location in the background.',
+        '- Your PIN code, city and state: used to check delivery, calculate the delivery charge for your region and send your order.',
+        '- Your current location (GPS), only if you tap “Use my current location”: your browser first asks your permission. The location is read once and sent to OpenStreetMap (Nominatim) or BigDataCloud to look up your address, which we fill in for you to check.',
+        '- At checkout and in your address book we keep only the address you confirm, not the GPS point.',
+        '- In a product request, if you use your current location, we also keep the map pin (latitude and longitude) with the request so our team can find the delivery address. Only our admin team can see it. You can remove the pin before sending.',
+        '- Approximate location from your IP address may be seen in our security records (for example, to spot fraud). We do not use it to track you.',
+        'You can say no to the location permission, or turn it off in your browser or phone settings at any time, and type your address instead. Everything on the website still works.',
+      ]],
+      ['3. Why we use it', [
         '- To create and secure your account, and keep you signed in.',
-        '- To process, deliver, track and support your orders, including calls or messages from us or the courier about delivery.',
-        '- To verify payments and prevent fraud and misuse (for example, blocking accounts that abuse cash on delivery).',
+        '- To process, pack, deliver, track and support your orders, including calls or messages from us or the courier about delivery.',
+        '- To calculate delivery charges and delivery times for your PIN code.',
+        '- To verify payments and prevent fraud and misuse (for example, blocking accounts or IP addresses that abuse cash on delivery).',
         '- To source products you request and call you back with a price.',
-        '- To send order updates by email and in-app notifications. We send marketing messages only if you agree, and you can stop them at any time.',
+        '- To check prescriptions for medicines that need one, as the drug laws require.',
+        '- To send order updates by email and in-app notifications, and, unless you opt out, a pet-care email up to twice a month. You can stop marketing emails at any time with the unsubscribe link or from My profile.',
+        '- To show the website in the language you choose.',
         '- To improve the website, fix problems and understand which pages are useful.',
-        '- To meet legal, tax and accounting duties.',
+        '- To meet legal, tax, accounting and drug-licence record duties.',
       ]],
-      ['3. Who we share it with', [
-        'We never sell your personal data. We share only what is needed with:',
-        '- Courier and delivery partners: your name, phone number and delivery address.',
-        '- Service providers that run the website for us: Vercel (website hosting), Render (application servers), MongoDB Atlas (database, hosted in Mumbai, India), Clerk (Google sign-in), and our email delivery provider. They may process data only on our instructions.',
-        '- Address lookup services: India Post’s pincode directory, OpenStreetMap and BigDataCloud, which receive a pincode or location to return a city and address.',
-        '- Government or law-enforcement authorities when required by law.',
+      ['4. Your consent', [
+        '- When you create an account, place an order, send a product request or contact us, you agree to us using your data as described here for that purpose.',
+        '- Location and camera or photo access are asked for separately by your browser or phone, and only when you choose to use them.',
+        '- You can withdraw your consent at any time by emailing us (see section 10). This does not affect what was done before, and we may not be able to deliver an order without your name, phone and address.',
       ]],
-      ['4. Cookies, local storage and advertising', [
-        '- We use your browser’s local storage and a secure login cookie to keep you signed in and to remember your cart, wishlist and settings.',
-        '- We measure visits with our own first-party analytics. We do not use third-party advertising cookies on the website today.',
-        '- If we run ads on Google, Meta or other platforms in future, those platforms may use cookies or similar technology to measure ad results and show you relevant ads. We will update this policy before adding them, and you can control ad personalisation at adssettings.google.com and in your social media account settings.',
-        '- You can clear cookies and local storage in your browser settings at any time. Some features, like staying signed in, will stop working.',
+      ['5. Who we share it with', [
+        'We never sell your personal data. We share only what each partner needs:',
+        '- Courier and logistics partners (for example Shiprocket, NimbusPost, DTDC, Delhivery and India Post): your name, phone number and delivery address, to deliver and track your order.',
+        '- Suppliers and distributors: when we source or order a product for you, we may share the product details and your delivery city, state and PIN code. We do not share your name, phone number or street address with suppliers.',
+        '- Service providers that run the website for us: Vercel (website hosting), Render (application servers), MongoDB Atlas (database, hosted in Mumbai, India), Clerk (sign-in), Google (Analytics, Tag Manager and Translate) and our email delivery providers (Google Gmail and Brevo). They may process data only to provide their service to us.',
+        '- Address lookup services: India Post’s PIN code directory, OpenStreetMap and BigDataCloud, which receive a PIN code or location to return a city and address.',
+        '- WhatsApp (Meta): only if you choose to message us on WhatsApp.',
+        '- Government, courts or law-enforcement authorities when required by law, for example drug, tax or consumer-protection authorities.',
       ]],
-      ['5. How long we keep it', [
+      ['6. Cookies, local storage and analytics', [
+        '- Essential: a secure login cookie and your browser’s local storage keep you signed in and remember your cart, wishlist and settings.',
+        '- Language: if you choose a language, a cookie named “googtrans” remembers it, and the page text is sent to Google Translate to show it in that language.',
+        '- Analytics: we use our own first-party visit counts and Google Analytics (loaded through Google Tag Manager), which sets cookies such as “_ga” to count visits and see how the website is used. You can block it with your browser settings or the Google Analytics opt-out add-on (tools.google.com/dlpage/gaoptout).',
+        '- We do not use advertising cookies today. If we add advertising tags (for example Google Ads or Meta), we will update this policy first, and you can control ad personalisation at adssettings.google.com and in your social media settings.',
+        '- You can clear cookies and local storage in your browser at any time. Some features, like staying signed in, will then stop working.',
+      ]],
+      ['7. Where your data is kept and for how long', [
+        '- Our database is in Mumbai, India. Some service providers (for example Vercel, Render, Clerk and Google) may process data on servers outside India, as the DPDP Act allows, with security safeguards.',
         '- Account and profile data: until you ask us to delete your account.',
-        '- Orders, invoices and payment references: for up to 8 years, as required by Indian tax and accounting laws.',
-        '- Product request photos: until the request is closed, and then for up to 12 months.',
-        '- Page-view analytics: 120 days. In-app notifications: 90 days.',
+        '- Orders, invoices, payment references and prescription records: for up to 8 years, as Indian tax, accounting and drug laws require.',
+        '- Product request photos and map pins: until the request is closed, and then for up to 12 months.',
+        '- IP addresses and page-view analytics: up to 120 days, except IP addresses kept with orders and requests for fraud prevention. In-app notifications: 90 days.',
       ]],
-      ['6. How we protect it', [
+      ['8. How we protect it', [
         '- All traffic to the website and our servers is encrypted with HTTPS (TLS).',
         '- Our database encrypts stored data (AES-256 encryption at rest) and accepts only encrypted connections.',
         '- Passwords are stored only as secure one-way hashes (bcrypt), never in plain text.',
-        '- Admin and author areas are protected by role checks on our servers, and we limit repeated or automated requests to block abuse.',
+        '- Admin and author areas need a separate login with two-step verification, and only our team can see customer details.',
+        '- We limit repeated or automated requests to block abuse.',
         'No system is 100% secure. If a breach affects your data, we will inform you and the Data Protection Board of India as the law requires.',
       ]],
-      ['7. Your rights and choices', [
-        'You can:',
-        '- See and update your name, phone, email, photo and addresses at any time in My profile.',
-        '- Ask for a summary of the personal data we hold about you.',
-        '- Ask us to correct or delete your data, or delete your account. We may keep order records that the law requires us to keep.',
-        '- Withdraw your consent (for example, to marketing messages) at any time.',
+      ['9. Your rights and choices', [
+        'Under the DPDP Act you can:',
+        '- See and update your name, phone, email, photo, pet’s name and addresses at any time in My profile.',
+        '- Ask for a summary of the personal data we hold about you and who we shared it with.',
+        '- Ask us to correct, complete or update your data.',
+        '- Ask us to delete your data or your account. We may keep order records that the law requires us to keep.',
+        '- Withdraw your consent, for example to marketing emails or location use, at any time.',
         '- Nominate a person to use these rights for you in case of death or incapacity.',
+        '- Complain to our Grievance Officer, and then to the Data Protection Board of India.',
         `To use any of these rights, email ${EMAIL} or call ${PHONES}. We reply within 30 days.`,
       ]],
-      ['8. Children', [
-        'Our store is meant for adults. If you are under 18, please use it with a parent or guardian, who must agree to this policy for you. We do not knowingly collect data from children without such consent.',
-      ]],
-      ['9. Grievance Officer', [
-        'If you have a complaint about how we handle your data, contact our Grievance Officer:',
+      ['10. Grievance Officer', [
+        'If you have a question or complaint about how we handle your data, contact our Grievance Officer:',
         `- Name: Vrushabh Gulhane, Grievance Officer, AnimalVeda`,
         `- Email: ${EMAIL}`,
         `- Phone: ${PHONES} (all 7 days)`,
+        '- Address: Gulhane Medical Stores, Main Road, Nerparsopant, Tal. Ner, Dist. Yavatmal, Maharashtra 445102',
         'We acknowledge complaints within 24 hours and resolve them within 15 days. If you are not satisfied, you may contact the Data Protection Board of India.',
       ]],
-      ['10. Changes to this policy', [
-        'We may update this policy when our services or the law change. The date at the top shows the latest version. Important changes will be shown on the website.',
+      ['11. Children', [
+        'Our store is meant for adults. If you are under 18, please use it with a parent or guardian, who must agree to this policy for you. We do not knowingly collect data from children without such consent, and we do not track or target ads at children.',
+      ]],
+      ['12. Changes to this policy', [
+        'We may update this policy when our services or the law change. The date at the top shows the latest version. Important changes will be shown on the website before they apply.',
       ]],
     ],
   },
