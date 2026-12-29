@@ -58,6 +58,7 @@ export default function Home() {
           search engines and screen readers a stable page heading. */}
       <h1 className="sr-only">AnimalVeda: Pet &amp; Animal Medicine, Food and Care Online</h1>
       <HeroCarousel />
+      <PromoBanners />
 
       {/* ---------- Category circles overlapping the banner ---------- */}
       <section className="container-x">
@@ -415,5 +416,29 @@ function CouponTicket() {
         </div>
       </div>
     </div>
+  )
+}
+
+// ---- Promo banners under the slider: several offers visible at once ----
+// Desktop: 3 side by side. Phones: swipe sideways (the next one peeks in).
+const BANNERS = [
+  { to: '/farm-supplies', eyebrow: 'Dairy, poultry & goat farms', title: 'Farm supplies at wholesale prices', cta: 'Shop farm supplies', emoji: '🐄', cls: 'bg-gradient-to-br from-pine-800 to-pine-600 text-white', eye: 'text-brand-300', btn: 'bg-brand-500 text-white' },
+  { to: '/request-medicine', eyebrow: 'Can’t find a medicine?', title: 'Send a photo, we source it for you', cta: 'Request a medicine', emoji: '📸', cls: 'bg-gradient-to-br from-brand-500 to-[#f59e3d] text-white', eye: 'text-ink-900/70', btn: 'bg-ink-900 text-white' },
+  { to: '/delivery-across-india', eyebrow: 'Kashmir to Kanyakumari', title: 'Delivery to every state in India', cta: 'Check your PIN code', emoji: '🚚', cls: 'bg-gradient-to-br from-[#dff0fb] to-[#fff1e2] text-ink-900', eye: 'text-pine-600', btn: 'bg-pine-800 text-white' },
+]
+function PromoBanners() {
+  return (
+    <section className="container-x pt-4 sm:pt-5" aria-label="Offers and services">
+      <div className="flex sm:grid sm:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-1 px-1">
+        {BANNERS.map((b) => (
+          <Link key={b.to} to={b.to} className={`group relative snap-start shrink-0 w-[82%] sm:w-auto overflow-hidden rounded-[1.4rem] p-4 sm:p-5 min-h-[132px] flex flex-col ${b.cls} active:scale-[.99] transition`}>
+            <span aria-hidden="true" className="absolute -right-3 -bottom-4 text-[72px] sm:text-[84px] leading-none opacity-90 group-hover:scale-110 transition-transform">{b.emoji}</span>
+            <span className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[.12em] ${b.eye}`}>{b.eyebrow}</span>
+            <span className="mt-1 font-display text-lg sm:text-xl font-semibold leading-snug max-w-[78%]">{b.title}</span>
+            <span className={`mt-auto pt-3 self-start inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold ${b.btn}`}>{b.cta} <ArrowRight size={14} /></span>
+          </Link>
+        ))}
+      </div>
+    </section>
   )
 }

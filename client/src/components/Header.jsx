@@ -316,13 +316,63 @@ function Badge({ children }) {
   )
 }
 
-// ---- Language switcher (English / Marathi / Hindi / Telugu) ----
+// ---- Language switcher: English + the languages of every Indian state ----
 // Uses Google's free website translator. Its script loads only after a shopper picks
-// Marathi or Hindi, so English visitors download nothing extra.
-const LANGS = [['en', 'EN', 'English'], ['mr', 'मराठी', 'Marathi'], ['hi', 'हिंदी', 'Hindi'], ['te', 'తెలుగు', 'Telugu']]
+// a language (or their phone/browser is set to one), so English visitors download nothing extra.
+// [code, native name, English name, where it is spoken]
+const LANGS = [
+  ['en', 'English', 'English', 'All India'],
+  ['hi', 'हिन्दी', 'Hindi', 'UP, MP, Bihar, Rajasthan, Delhi…'],
+  ['mr', 'मराठी', 'Marathi', 'Maharashtra'],
+  ['bn', 'বাংলা', 'Bengali', 'West Bengal, Tripura'],
+  ['te', 'తెలుగు', 'Telugu', 'Andhra Pradesh, Telangana'],
+  ['ta', 'தமிழ்', 'Tamil', 'Tamil Nadu, Puducherry'],
+  ['gu', 'ગુજરાતી', 'Gujarati', 'Gujarat, Daman & Diu'],
+  ['kn', 'ಕನ್ನಡ', 'Kannada', 'Karnataka'],
+  ['ml', 'മലയാളം', 'Malayalam', 'Kerala, Lakshadweep'],
+  ['or', 'ଓଡ଼ିଆ', 'Odia', 'Odisha'],
+  ['pa', 'ਪੰਜਾਬੀ', 'Punjabi', 'Punjab, Chandigarh'],
+  ['as', 'অসমীয়া', 'Assamese', 'Assam'],
+  ['ur', 'اردو', 'Urdu', 'J&K, Telangana, UP'],
+  ['mai', 'मैथिली', 'Maithili', 'Bihar, Jharkhand'],
+  ['bho', 'भोजपुरी', 'Bhojpuri', 'Bihar, UP'],
+  ['gom', 'कोंकणी', 'Konkani', 'Goa'],
+  ['ne', 'नेपाली', 'Nepali', 'Sikkim, Darjeeling'],
+  ['doi', 'डोगरी', 'Dogri', 'Jammu'],
+  ['mni-Mtei', 'ꯃꯤꯇꯩꯂꯣꯟ', 'Manipuri', 'Manipur'],
+  ['lus', 'Mizo ṭawng', 'Mizo', 'Mizoram'],
+  ['sd', 'سنڌي', 'Sindhi', 'Gujarat, Rajasthan'],
+  ['sa', 'संस्कृतम्', 'Sanskrit', 'All India'],
+]
+const CODES = LANGS.map(([c]) => c)
 const readLang = () => {
-  const m = typeof document !== 'undefined' && document.cookie.match(/googtrans=\/en\/(mr|hi|te)/)
-  return m ? m[1] : 'en'
+  const m = typeof document !== 'undefined' && document.cookie.match(/googtrans=\/en\/([A-Za-z-]+)/)
+  return m && CODES.includes(m[1]) ? m[1] : 'en'
+}
+// First visit: if the phone/browser is set to an Indian language, open the site in it.
+// Shoppers can switch back to English at any time; their choice is remembered.
+const PICKED = 'animalveda-lang-picked'
+function browserLang() {
+  try {
+    if (localStorage.getItem(PICKED)) return null
+    for (const l of navigator.languages || [navigator.language]) {
+      const base = String(l || '').toLowerCase().split('-')[0]
+      if (base === 'en') return null
+      const hit = CODES.find((c) => c.toLowerCase() === base || c.toLowerCase().split('-')[0] === base)
+      if (hit) return hit
+    }
+  } catch { /* storage blocked */ }
+  return null
+}
+function setLangCookie(code) {
+  const host = location.hostname.replace(/^www\./, '')
+  const old = 'expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+  document.cookie = 'googtrans=; ' + old
+  document.cookie = 'googtrans=; ' + old + '; domain=.' + host
+  if (code !== 'en') {
+    document.cookie = 'googtrans=/en/' + code + '; path=/'
+    document.cookie = 'googtrans=/en/' + code + '; path=/; domain=.' + host
+  }
 }
 function loadTranslator() {
   if (window.__avTranslate) return
@@ -347,7 +397,7 @@ function loadTranslator() {
   box.style.display = 'none'
   document.body.appendChild(box)
   window.avGtInit = () => {
-    new window.google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: 'en,mr,hi,te', autoDisplay: false }, 'av-gt')
+    new window.google.translate.TranslateElement({ pageLanguage: 'en', includedLanguages: CODES.join(','), autoDisplay: false }, 'av-gt')
     // Switch Google's hidden picker to the chosen language (the cookie alone isn't always picked up)
     const want = readLang()
     let tries = 0
@@ -365,21 +415,19 @@ function loadTranslator() {
   document.body.appendChild(s)
 }
 function setSiteLang(code) {
-  const host = location.hostname.replace(/^www\./, '')
-  const old = 'expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
-  document.cookie = 'googtrans=; ' + old
-  document.cookie = 'googtrans=; ' + old + '; domain=.' + host
-  if (code !== 'en') {
-    document.cookie = 'googtrans=/en/' + code + '; path=/'
-    document.cookie = 'googtrans=/en/' + code + '; path=/; domain=.' + host
-  }
+  try { localStorage.setItem(PICKED, code) } catch { /* ignore */ }
+  setLangCookie(code)
   location.reload()
 }
 function LangSwitch() {
-  const [lang] = useState(readLang)
+  const [lang, setLang] = useState(readLang)
   const [open, setOpen] = useState(false)
   const box = useRef(null)
-  useEffect(() => { if (lang !== 'en') loadTranslator() }, [lang])
+  useEffect(() => {
+    if (lang !== 'en') return loadTranslator()
+    const auto = browserLang()
+    if (auto) { try { localStorage.setItem(PICKED, auto) } catch { /* ignore */ } setLangCookie(auto); setLang(auto) }
+  }, [lang])
   useEffect(() => {
     if (!open) return
     const away = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false) }
@@ -400,21 +448,23 @@ function LangSwitch() {
         aria-label="Choose language" title="Language / भाषा"
         className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold transition ${open ? 'bg-white/15 text-white' : 'text-white/85 hover:text-white hover:bg-white/10'}`}>
         <Globe size={12} aria-hidden="true" />
-        <span>{current[1]}</span>
+        <span className="max-w-[5.5rem] truncate">{lang === 'en' ? 'EN' : current[1]}</span>
         <ChevronDown size={12} aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <ul role="listbox" aria-label="Language"
-          className="animate-fade-in absolute right-0 top-full mt-1.5 z-50 w-44 rounded-2xl bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(15,40,30,.35)] ring-1 ring-ink-100">
-          {LANGS.map(([v, label, name]) => {
+          className="animate-fade-in absolute right-0 top-full mt-1.5 z-50 w-64 max-h-[70vh] overflow-y-auto overscroll-contain rounded-2xl bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(15,40,30,.35)] ring-1 ring-ink-100">
+          {LANGS.map(([v, label, name, where]) => {
             const on = v === lang
             return (
               <li key={v} role="option" aria-selected={on}>
                 <button type="button" onClick={() => { setOpen(false); if (!on) setSiteLang(v) }}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-left transition ${on ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-sand-100'}`}>
-                  <span className="flex-1 text-sm font-bold">{v === 'en' ? 'English' : label}</span>
-                  <span className={`text-[11px] font-medium ${on ? 'text-brand-600' : 'text-ink-500'}`}>{v === 'en' ? 'EN' : name}</span>
-                  {on && <Check size={14} aria-hidden="true" />}
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-bold">{label}</span>
+                    <span className={`block text-[10.5px] leading-tight truncate ${on ? 'text-brand-600' : 'text-ink-500'}`}>{v === 'en' ? 'English · All India' : `${name} · ${where}`}</span>
+                  </span>
+                  {on && <Check size={14} aria-hidden="true" className="shrink-0" />}
                 </button>
               </li>
             )

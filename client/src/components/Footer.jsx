@@ -10,7 +10,7 @@ const CAT_EMOJI = { 'dry-food': '🦴', 'wet-food': '🍲', treats: '🍪', 'col
 const COLS = [
   { h: 'Farms & wholesale', links: [['Farm supplies', '/farm-supplies'], ['Dairy farms', '/dairy-farm-supplies'], ['Poultry farms', '/poultry-farm-supplies'], ['Goat & sheep farms', '/goat-farm-supplies'], ['Horse care', '/horse-care-supplies'], ['Vet clinics & agri-vet shops', '/wholesale-veterinary-medicines']] },
   { h: 'Quick links', links: [['All products', '/products'], ['Today’s offers', '/offers'], ['Request a medicine', '/request-medicine'], ['Under ₹300', '/products?sort=price-asc'], ['My orders', '/account'], ['Wishlist', '/wishlist']] },
-  { h: 'Help', links: [['Track order', '/account'], ['Shipping policy', '/shipping-policy'], ['Refund & returns', '/refund-policy'], ['Contact us', '/contact-us']] },
+  { h: 'Help', links: [['Track order', '/account'], ['Delivery across India', '/delivery-across-india'], ['Shipping policy', '/shipping-policy'], ['Refund & returns', '/refund-policy'], ['Contact us', '/contact-us']] },
   { h: 'Company', links: [['About AnimalVeda', '/about-us'], ['Pet care blog', '/blog'], ['Licences & registrations', '/licences-and-registrations'], ['Privacy policy', '/privacy-policy'], ['Terms & conditions', '/terms-and-conditions']] },
 ]
 const ANIMALS = [['🐕', 'Dogs'], ['🐈', 'Cats'], ['🐄', 'Cattle'], ['🐐', 'Goats'], ['🐓', 'Poultry'], ['🐎', 'Horses'], ['🦜', 'Birds']]
