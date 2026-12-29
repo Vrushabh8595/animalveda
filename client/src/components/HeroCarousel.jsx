@@ -7,7 +7,7 @@ const ALL_SLIDES = [
     // New Year 2027 offer: shows first, and hides itself after mid-January (see `until`)
     until: '2027-01-16T00:00:00+05:30',
     eyebrow: 'New Year 2027', title: ['Happy', 'New Year', '2027'], sub: 'Start the year healthy: food, medicines and care for every animal you love.',
-    cta: 'Shop New Year deals', to: '/offers', price: 'Free delivery over ₹999', sticker: ['Up to', '20%', 'OFF'],
+    cta: 'Shop New Year deals', to: '/offers', price: 'Free delivery over ₹999 (up to 5 kg)', sticker: ['Up to', '20%', 'OFF'],
     theme: { bg: 'bg-gradient-to-br from-[#0b1d3a] via-[#132f5c] to-[#0a1830]', text: 'text-white', sub: 'text-white/80', hi: 'text-[#ffd36b]', arch: 'bg-[#d9a441]', ring: 'border-[#ffd36b]/35', chip: 'bg-white/10 text-white ring-[#ffd36b]/30', sticker: 'bg-[#ffd36b] text-[#0b1d3a]', blob: 'bg-[#1f4a8a]' },
     img: 'https://images.unsplash.com/photo-1610632215073-0914404ff012?auto=format&fit=crop&w=1000&q=70',
     imgPos: 'center 40%',
@@ -225,7 +225,7 @@ export default function HeroCarousel() {
 
         {/* Trust strip */}
         <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar -mx-[1.1rem] px-[1.1rem] lg:hidden">
-          {[['🚚', 'Free delivery ₹999+'], ['💵', 'COD available'], ['✅', 'Vet approved'], ['↩️', '7-day returns']].map(([e, l]) => (
+          {[['🚚', 'Free delivery ₹999+ (≤5 kg)'], ['💵', 'COD available'], ['✅', 'Vet approved'], ['↩️', '7-day returns']].map(([e, l]) => (
             <span key={l} className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-bold text-ink-700 bg-white ring-1 ring-ink-100 rounded-full px-3 py-1.5">{e} {l}</span>
           ))}
         </div>
