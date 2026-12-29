@@ -107,7 +107,7 @@ export default function OrderDetail() {
             <div className="border-t border-[#ecece7] my-2" />
             <Row k="Total" v={inr(order.total)} bold />
             <p className="text-xs text-ink-500 mt-3">
-              {order.payment.method === 'COD' ? 'Cash on Delivery' : `UPI · ref ${order.payment.utr || 'None'}`}
+              {order.payment.method === 'COD' ? (order.payment.advance ? `Delivery ₹${order.payment.advance} paid by UPI (ref ${order.payment.utr}) · ₹${order.total - order.payment.advance} cash on delivery` : 'Cash on Delivery') : `UPI · ref ${order.payment.utr || 'None'}`}
             </p>
           </section>
           <section className="card p-5 text-sm">
