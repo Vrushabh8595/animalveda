@@ -152,6 +152,8 @@ const orderSchema = new Schema(
     adminRemindedAt: Date,
     adminReminders: Number,
     shippingFee: Number,
+    // How the delivery charge was worked out (orders before Dec 2026 don't have it)
+    shipping: { weightKg: Number, chargedKg: Number, zone: String, byWeight: Boolean, pickupPincode: String },
     codFee: Number,
     total: Number,
     payment: {
@@ -162,6 +164,8 @@ const orderSchema = new Schema(
         default: 'pending_verification',
       },
       utr: String,
+      // COD orders above the weight limit: delivery charge paid by UPI up front (₹)
+      advance: Number,
       screenshotUrl: String,
       verifiedBy: { type: Schema.Types.ObjectId, ref: 'User' },
       verifiedAt: Date,
@@ -379,6 +383,8 @@ const settingsSchema = new Schema(
     adminLoginKey: { type: String, select: false }, // secret part of the admin sign-in link
     // Courier partner rate card: one charge per order by parcel weight
     courierRates: { slabs: [{ upToKg: Number, charge: Number, _id: false }], extraPerKg: Number },
+    // Customer delivery charges by weight and zone (see utils/shipping.js)
+    shippingRules: Schema.Types.Mixed,
   },
   { timestamps: true }
 )
