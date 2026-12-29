@@ -43,6 +43,7 @@ const Login = clerkPage(() => import('./pages/Login'))
 const Register = clerkPage(() => import('./pages/Register'))
 const Policy = page(() => import('./pages/Policy'))
 const Licences = page(() => import('./pages/Licences'))
+const DeliveryIndia = page(() => import('./pages/DeliveryIndia'))
 const Request = page(() => import('./pages/Request'))
 const FarmPage = page(() => import('./pages/FarmPage'))
 // Farm and wholesale landing pages (content in data/farmPages.js)
@@ -135,6 +136,7 @@ export const router = createBrowserRouter([
       ...['about-us', 'contact-us', 'shipping-policy', 'refund-policy', 'privacy-policy', 'terms-and-conditions']
         .map((slug) => ({ path: `/${slug}`, element: <Policy slug={slug} /> })),
       { path: '/licences-and-registrations', element: <Licences /> },
+      { path: '/delivery-across-india', element: <DeliveryIndia /> },
       { path: '/licences', element: <Navigate to="/licences-and-registrations" replace /> },
       { path: '/policy/:slug', element: <LegacyPolicy /> },
       { path: '/request', element: <Navigate to="/request-medicine" replace /> },
