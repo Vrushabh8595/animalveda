@@ -21,7 +21,10 @@ import { DEFAULT_GRAMS } from './courier.js'
 // ₹6,078 / Chennai ₹7,028 / Delhi ₹5,213 / Kolkata ₹8,257 / Kanyakumari ₹7,730 /
 // Guwahati ₹12,176; courier 10 kg → Delhi/Kanyakumari ₹570, Srinagar/Shimla ₹688.
 // Rates are set so the charge covers these quotes. Leh, Andaman and Lakshadweep
-// had no surface service, so those PIN codes get a phone quote.
+// had no surface service, so those PIN codes get a phone quote. Hills (no cargo
+// quote available) and the far North-East (calculator gave no price) are set
+// above the nearest measured routes (Shimla/Srinagar courier, Guwahati cargo).
+// Every state and union territory falls in one of these zones.
 // The admin edits them in Settings → Delivery charges.
 
 export const ZONES = {
@@ -31,7 +34,9 @@ export const ZONES = {
   south: 'Telangana, Andhra Pradesh, Karnataka',
   southFar: 'Tamil Nadu, Kerala (to Kanyakumari)',
   east: 'East India (West Bengal, Odisha, Bihar, Jharkhand)',
-  special: 'Hills & North-East (J&K, Himachal, Uttarakhand, Assam…)',
+  hills: 'Hills: Jammu & Kashmir, Himachal Pradesh, Uttarakhand',
+  special: 'North-East: Assam, Meghalaya, Sikkim',
+  northEastFar: 'Far North-East: Arunachal, Nagaland, Manipur, Mizoram, Tripura',
   quote: 'Ladakh, Andaman & Nicobar, Lakshadweep (delivery quote by phone)',
 }
 
@@ -50,7 +55,9 @@ export const DEFAULT_RULES = {
     south: { base: 175, perKg: 40, cargoBase: 150, cargoPerKg: 21, cargoMin: 1250 },
     southFar: { base: 180, perKg: 40, cargoBase: 200, cargoPerKg: 25.5, cargoMin: 1400 },
     east: { base: 200, perKg: 45, cargoBase: 200, cargoPerKg: 27, cargoMin: 1500 },
+    hills: { base: 200, perKg: 50, cargoBase: 250, cargoPerKg: 28, cargoMin: 1600 },
     special: { base: 200, perKg: 50, cargoBase: 300, cargoPerKg: 41, cargoMin: 2000 },
+    northEastFar: { base: 250, perKg: 60, cargoBase: 400, cargoPerKg: 52, cargoMin: 2600 },
   },
 }
 
@@ -81,8 +88,12 @@ export function zoneOf(pincode) {
   if (p3 === 194 || p3 === 744 || p5 === 68255) return 'quote' // Ladakh, Andaman & Nicobar, Lakshadweep
   if (p3 >= 440 && p3 <= 445) return 'local'
   if (p2 >= 40 && p2 <= 44) return 'state' // Maharashtra (400–445) and Goa (403)
-  // Hills and North-East: J&K, Himachal, Uttarakhand, Sikkim, NE states
-  if (p2 === 17 || p2 === 18 || p2 === 19 || p2 === 78 || p2 === 79 || p3 === 737 || (p3 >= 246 && p3 <= 249) || p3 === 262 || p3 === 263) return 'special'
+  // Hills: J&K (18–19), Himachal (17), Uttarakhand (246–249, 262–263)
+  if (p2 === 17 || p2 === 18 || p2 === 19 || (p3 >= 246 && p3 <= 249) || p3 === 262 || p3 === 263) return 'hills'
+  // Far North-East: Arunachal (790–792), Nagaland (797–798), Manipur (795), Mizoram (796), Tripura (799)
+  if (p3 >= 790 && p3 <= 799 && p3 !== 793 && p3 !== 794) return 'northEastFar'
+  // North-East: Assam (78), Meghalaya (793–794), Sikkim (737)
+  if (p2 === 78 || p3 === 793 || p3 === 794 || p3 === 737) return 'special'
   if (p2 >= 50 && p2 <= 59) return 'south' // Telangana, Andhra Pradesh, Karnataka
   if (p2 >= 60 && p2 <= 69) return 'southFar' // Tamil Nadu, Kerala, Puducherry
   if ((p2 >= 70 && p2 <= 77) || (p2 >= 80 && p2 <= 85)) return 'east' // WB, Odisha, Bihar, Jharkhand
