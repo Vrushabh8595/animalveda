@@ -32,6 +32,7 @@ export const STATIC_PAGES = {
   '/refund-policy': { title: 'Refund & Return Policy', desc: 'Return unopened products within 7 days. Damaged or wrong items are replaced or refunded.' },
   '/privacy-policy': { title: 'Privacy Policy', desc: 'How AnimalVeda collects, uses and protects your personal information.' },
   '/terms-and-conditions': { title: 'Terms & Conditions', desc: 'Terms of ordering, pricing and delivery at AnimalVeda.' },
+  '/delivery-across-india': { title: 'Pet & Veterinary Medicine Delivery Across India: All States', desc: 'AnimalVeda delivers pet food, veterinary medicines and farm supplies to all 28 states and 8 union territories, Kashmir to Kanyakumari. Check the delivery charge for your PIN code.' },
   '/licences-and-registrations': { title: 'Licences & Registrations: AnimalVeda by Gulhane Medical', desc: 'AnimalVeda is run by Gulhane Medical Stores, Ner (Yavatmal), licensed by FDA Maharashtra. Drug licences MH-YEO-460179 to 460182 and FSSAI registration 21522253000108.' },
 }
 
