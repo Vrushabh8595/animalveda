@@ -1,14 +1,17 @@
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react'
-import { useCart, detailCart, MAX_PER_PRODUCT, productQty } from '@/store/cart'
+import { useCart, detailCart, limitsFor, productQty } from '@/store/cart'
 import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE } from '@/lib/format'
+import { useDeliveryRules, packKg, isHeavy } from '@/lib/delivery'
 import OfferPicker from '@/components/OfferPicker'
 import { useOffer } from '@/store/offer'
 import { cartFeedback } from '@/lib/feedback'
 
 export default function Cart() {
   const rawItems = useCart((s) => s.items)
+  const rules = useDeliveryRules((s) => s.rules)
+  useEffect(() => { useDeliveryRules.getState().load() }, [])
   const setQty = useCart((s) => s.setQty)
   const remove = useCart((s) => s.remove)
   const items = useMemo(() => detailCart(rawItems), [rawItems])
@@ -32,7 +35,11 @@ export default function Cart() {
       </div>
     )
 
-  const shipping = subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
+  // Light parcels: flat fee, free above the limit. Heavier orders are charged by
+  // weight and distance, which needs the delivery PIN code (shown at checkout).
+  const weightKg = items.reduce((n, it) => n + (packKg(it.variant.size) || 0.5) * it.qty, 0)
+  const byWeight = weightKg > rules.lightMaxKg
+  const shipping = byWeight ? 0 : subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
   // Only the offer the customer picked (server-checked for codes); none = no discount
   const percent = coupon?.percent || 0
   const discount = Math.round((subtotal * percent) / 100)
@@ -56,14 +63,17 @@ export default function Cart() {
                 <p className="text-sm text-ink-500">{it.variant.size} · {it.variant.flavour}</p>
                 <div className="flex items-center justify-between mt-3">
                   <div className="flex items-center border border-[#e5e5e0] rounded-lg">
-                    <button onClick={(e) => { if (it.qty <= 1) { cartFeedback('remove', { button: e.currentTarget }); remove(it.id, it.sku) } else { cartFeedback('dec', { button: e.currentTarget }); setQty(it.id, it.sku, it.qty - 1) } }} aria-label="Decrease" className="p-2 active:scale-75 transition"><Minus size={14} /></button>
+                    <button onClick={(e) => { if (it.qty <= limitsFor(it.id, it.sku).min) { cartFeedback('remove', { button: e.currentTarget }); remove(it.id, it.sku) } else { cartFeedback('dec', { button: e.currentTarget }); setQty(it.id, it.sku, it.qty - 1) } }} aria-label="Decrease" className="p-2 active:scale-75 transition"><Minus size={14} /></button>
                     <span key={it.qty} className="animate-pop w-8 text-center text-sm font-bold">{it.qty}</span>
-                    <button onClick={(e) => { if (productQty(rawItems, it.id) >= MAX_PER_PRODUCT) return cartFeedback('limit', { button: e.currentTarget }); cartFeedback('inc', { button: e.currentTarget }); setQty(it.id, it.sku, it.qty + 1) }} aria-label="Increase" className="p-2 active:scale-75 transition"><Plus size={14} /></button>
+                    <button onClick={(e) => { if (productQty(rawItems, it.id) >= limitsFor(it.id, it.sku).max) return cartFeedback('limit', { button: e.currentTarget }); cartFeedback('inc', { button: e.currentTarget }); setQty(it.id, it.sku, it.qty + 1) }} aria-label="Increase" className="p-2 active:scale-75 transition"><Plus size={14} /></button>
                   </div>
                   <span className="font-extrabold">{inr(it.lineTotal)}</span>
                 </div>
-                {productQty(rawItems, it.id) >= MAX_PER_PRODUCT && (
-                  <p className="text-[11px] font-semibold text-brand-700 mt-2">Max {MAX_PER_PRODUCT} per order reached. Place this order to buy more.</p>
+                {isHeavy(it.variant, rules) && (
+                  <p className="text-[11px] font-semibold text-pine-800 mt-2">Bulk pack: sold in {rules.heavyMinQty}+ per order. Need fewer? Call 7620377278.</p>
+                )}
+                {productQty(rawItems, it.id) >= limitsFor(it.id, it.sku).max && (
+                  <p className="text-[11px] font-semibold text-brand-700 mt-2">Max {limitsFor(it.id, it.sku).max} per order reached. Place this order to buy more.</p>
                 )}
               </div>
             </div>
@@ -75,8 +85,10 @@ export default function Cart() {
           <OfferPicker id="offer-cart" ctx={{ subtotal }} discount={discount} className="mb-4 !shadow-none" />
           <Row label="Subtotal" value={inr(subtotal)} />
           {discount > 0 && <Row label={`Offer (${percent}% off)`} value={<span key={discount} className="nav-active-in inline-block text-green-700 font-semibold">− {inr(discount)}</span>} />}
-          <Row label="Shipping" value={shipping === 0 ? 'FREE' : inr(shipping)} />
-          {shipping > 0 && <p className="text-xs text-brand-600 mt-1">Add {inr(FREE_SHIP_ABOVE - subtotal)} more for free delivery</p>}
+          <Row label="Delivery" value={byWeight ? 'At checkout' : shipping === 0 ? 'FREE' : inr(shipping)} />
+          {byWeight
+            ? <p className="text-xs text-ink-500 mt-1">About {Math.round(weightKg)} kg: delivery is charged by weight and distance once you enter your PIN code.</p>
+            : shipping > 0 && <p className="text-xs text-brand-600 mt-1">Add {inr(FREE_SHIP_ABOVE - subtotal)} more for free delivery</p>}
           <div className="border-t border-[#ecece7] my-3" />
           <Row label="Total" value={inr(total)} big />
           <Link to="/checkout" onClick={(e) => { if (offerBusy) e.preventDefault() }} aria-disabled={offerBusy || undefined}
