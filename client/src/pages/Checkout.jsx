@@ -263,7 +263,7 @@ export default function Checkout() {
               </span>
               <span className="min-w-0">
                 <span className="block font-bold text-ink-900">{geo.status === 'busy' ? 'Finding your location…' : geo.status === 'done' ? 'Update from my current location' : 'Use my current location'}</span>
-                <span className="block text-xs text-ink-500">Fills in your area, city, state and pincode automatically</span>
+                <span className="block text-xs text-ink-500">Fills in your area, city, state and pincode. Your browser asks first, and we use it only for this address.</span>
               </span>
             </button>}
             {geo.msg && <p className={`-mt-2 mb-4 text-xs font-semibold rounded-lg px-3 py-2 ${geo.status === 'error' ? 'text-red-600 bg-red-50' : 'text-green-700 bg-green-50'}`} role={geo.status === 'error' ? 'alert' : 'status'}>{geo.msg}</p>}
