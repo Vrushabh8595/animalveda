@@ -18,7 +18,7 @@ const STATUS_COPY = {
   Delivered: ['Delivered, enjoy!', 'Your order has been delivered. We hope your pet loves it!'],
   Cancelled: ['Your order was cancelled', 'Your order has been cancelled. If you paid by UPI, the refund reaches your account in 5 to 7 working days.'],
   Returned: ['Return received', 'We have received your return. Any refund due will be processed in 5 to 7 working days.'],
-  'Payment Rejected': ['We could not verify your payment', 'We could not verify your UPI payment. Please contact us so we can sort it out.'],
+  'Payment Rejected': ['We could not verify your payment', 'We could not verify your UPI payment. If you have paid, call or WhatsApp 7620377278 with your payment screenshot and we will sort it out.'],
 }
 export const statusCopy = (s) => STATUS_COPY[s] || [`Order update: ${s}`, `Your order status is now “${s}”.`]
 
@@ -99,7 +99,7 @@ export async function notifyStatus(order, note) {
     if (order.user) {
       await Notification.create({
         audience: 'user', user: order.user._id || order.user, type: 'status', orderNo: order.orderNo, status: order.status,
-        amount: order.total, image: order.items?.[0]?.image, title, body: note ? `${text} Note: ${note}` : text,
+        amount: order.total, image: order.items?.[0]?.image, title, body: note ? `${text} ${order.status === 'Payment Rejected' ? 'Reason' : 'Note'}: ${note}` : text,
       })
     }
     const to = await customerEmailOf(order)
@@ -107,7 +107,7 @@ export async function notifyStatus(order, note) {
       await sendMail({
         to,
         subject: `${title} · ${order.orderNo}`,
-        html: emailLayout({ badge: order.status, heading: title, intro: esc(text) + (note ? `<br><br><b>Note from us:</b> ${esc(note)}` : ''), order, cta: order.user ? 'View order' : 'Visit AnimalVeda', ctaUrl: order.user ? `${SITE()}/account/orders/${order.orderNo}` : SITE() }),
+        html: emailLayout({ badge: order.status, heading: title, intro: esc(text) + (note ? `<br><br><b>${order.status === 'Payment Rejected' ? 'Reason' : 'Note from us'}:</b> ${esc(note)}` : ''), order, cta: order.user ? 'View order' : 'Visit AnimalVeda', ctaUrl: order.user ? `${SITE()}/account/orders/${order.orderNo}` : SITE() }),
       })
     }
   } catch (e) {
