@@ -338,20 +338,32 @@ router.get(
 
 router.patch(
   '/orders/:id/verify-payment',
-  validate(z.object({ action: z.enum(['approve', 'reject']) })),
+  validate(z.object({ action: z.enum(['approve', 'reject']), reason: z.string().trim().max(300).optional() })),
   asyncHandler(async (req, res) => {
     const order = await Order.findById(req.params.id)
     if (!order) return res.status(404).json({ message: 'Order not found' })
     const approved = req.body.action === 'approve'
+    const reason = (req.body.reason || '').trim()
+    // Rejecting needs a reason the customer can read (e.g. "UTR not found in our account")
+    if (!approved && reason.length < 3) return res.status(400).json({ message: 'Write the reason for rejecting this payment. The customer will see it.' })
+    // Already rejected: only update the reason and tell the customer again
+    if (!approved && order.payment.status === 'rejected') {
+      order.payment.rejectReason = reason
+      order.statusHistory.push({ status: order.status, note: `Reason updated: ${reason}` })
+      await order.save()
+      notifyStatus(order, reason)
+      return res.json(order)
+    }
     // COD order with a delivery advance: approving confirms the advance; the rest is still cash on delivery
     const codAdvance = order.payment.method === 'COD' && order.payment.advance > 0
     order.payment.status = approved ? (codAdvance ? 'cod_pending' : 'paid') : 'rejected'
+    order.payment.rejectReason = approved ? undefined : reason
     order.payment.verifiedBy = req.user._id
     order.payment.verifiedAt = new Date()
     order.status = approved ? 'Confirmed' : 'Payment Rejected'
-    order.statusHistory.push({ status: order.status, note: approved ? (codAdvance ? 'Delivery charge (advance) verified' : 'Payment verified') : (codAdvance ? 'Delivery charge payment rejected' : 'Payment rejected') })
+    order.statusHistory.push({ status: order.status, note: approved ? (codAdvance ? 'Delivery charge (advance) verified' : 'Payment verified') : `${codAdvance ? 'Delivery charge payment rejected' : 'Payment rejected'}: ${reason}` })
     await order.save()
-    notifyStatus(order)
+    notifyStatus(order, approved ? undefined : reason)
     onOrderStatus(order) // referral rewards
     res.json(order)
   })
