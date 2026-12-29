@@ -298,7 +298,7 @@ export default function Request() {
           {/* Delivery location */}
           <section className="card p-4 sm:p-6">
             <h2 className="font-extrabold text-base sm:text-lg">Delivery location</h2>
-            <p className="text-xs text-ink-500 mt-0.5 mb-3">Where should we deliver? Pick a saved address, use your current location, or type it.</p>
+            <p className="text-xs text-ink-500 mt-0.5 mb-3">Where should we deliver? Pick a saved address, use your current location (your browser asks first; the map pin is kept with this request only so we can find you), or type it. <a href="/privacy-policy" className="underline">Privacy policy</a></p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={useCurrent} disabled={geo.status === 'busy'}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-bold border-[1.5px] transition active:scale-95 ${loc.source === 'current' ? 'bg-pine-800 border-pine-800 text-white' : 'bg-white border-brand-300 text-brand-700'}`}>
