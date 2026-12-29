@@ -41,7 +41,7 @@ export default function OrderSuccess() {
             <span>Total</span><span>{inr(order.total)}</span>
           </div>
           <p className="text-sm text-ink-500 mt-3">
-            Payment: {order.payment.method === 'COD' ? 'Cash on Delivery' : `UPI (ref ${order.payment.utr})`}
+            Payment: {order.payment.method === 'COD' ? (order.payment.advance ? `Delivery ₹${order.payment.advance} paid by UPI (ref ${order.payment.utr}), ₹${order.total - order.payment.advance} in cash on delivery` : 'Cash on Delivery') : `UPI (ref ${order.payment.utr})`}
           </p>
         </div>
       )}
