@@ -163,7 +163,7 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
           <section className="card p-4 bg-white">
             <div className="flex items-center justify-between gap-2 mb-3">
               <p className="font-bold">Products ({o.items.reduce((n, i) => n + i.qty, 0)})</p>
-              <CopyDetails items={o.items} orderNo={o.orderNo} label="Copy all" />
+              {o.items.length > 1 && <CopyDetails items={o.items} orderNo={o.orderNo} address={a} label="Copy all items" />}
             </div>
             <div className="space-y-3">
               {o.items.map((it, k) => (
@@ -172,7 +172,7 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-ink-900 leading-snug line-clamp-2">{it.name}</p>
                     <p className="text-xs text-ink-500 mt-0.5">{it.size} · {inr(it.price)} each · <span className="font-mono">{it.variantSku}</span></p>
-                    {it.slug && <ProductLinks item={it} orderNo={o.orderNo} />}
+                    {it.slug && <ProductLinks item={it} orderNo={o.orderNo} address={a} />}
                   </div>
                   <div className="text-right shrink-0">
                     <span className="inline-block text-xs font-extrabold bg-pine-900 text-white rounded-full px-2 py-0.5">×{it.qty}</span>
@@ -184,7 +184,7 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
             <div className="border-t border-ink-100 mt-4 pt-3 space-y-1 text-ink-700">
               <Row l="Subtotal" r={inr(o.subtotal)} />
               {o.discount ? <Row l={`Discount: ${o.coupon || ''}`} r={<span className="text-green-700">− {inr(o.discount)}</span>} /> : null}
-              <Row l="Delivery" r={o.shippingFee ? inr(o.shippingFee) : 'Free'} />
+              <Row l={o.shipping?.byWeight ? `Delivery (${o.shipping.weightKg} kg, ${o.shipping.zone})` : 'Delivery'} r={o.shippingFee ? inr(o.shippingFee) : 'Free'} />
               {o.codFee ? <Row l="COD fee" r={inr(o.codFee)} /> : null}
               <Row l={<b className="text-ink-900">Total</b>} r={<b className="text-ink-900 text-base">{inr(o.total)}</b>} />
             </div>
@@ -203,10 +203,24 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
               ) : <p className="text-ink-500 mt-2">Payment {o.payment.status.replace('_', ' ')}.</p>}
             </section>
           ) : (
-            <section className="card p-4 bg-white flex items-center gap-3">
-              <span className="w-10 h-10 rounded-xl bg-green-50 text-green-600 grid place-items-center"><IndianRupee size={18} /></span>
-              <p className="flex-1"><b>Cash on delivery</b><br /><span className="text-ink-500 text-xs">Collect {inr(o.total)} at the door{o.payment.status === 'cod_collected' ? ', collected ✓' : ''}</span></p>
-            </section>
+            <>
+              {o.payment.advance > 0 && (
+                <section className={`card p-4 ${o.payment.status === 'pending_verification' ? 'bg-amber-50 border-amber-200' : 'bg-white'}`}>
+                  <p className="font-bold flex items-center gap-1.5"><IndianRupee size={15} /> Delivery charge paid by UPI: {inr(o.payment.advance)}</p>
+                  <p className="text-ink-700 mt-1">UTR / reference: <b className="font-mono">{o.payment.utr || 'None'}</b></p>
+                  {o.payment.status === 'pending_verification' ? (
+                    <div className="flex gap-2 mt-3">
+                      <button disabled={busy} onClick={() => verify.mutate('approve')} className="btn-primary !py-2 flex-1"><Check size={16} /> Delivery charge received</button>
+                      <button disabled={busy} onClick={() => verify.mutate('reject')} className="btn-ghost !py-2 flex-1 !text-red-600 !border-red-200">Reject</button>
+                    </div>
+                  ) : <p className="text-ink-500 mt-2">{o.payment.status === 'rejected' ? 'Delivery charge payment rejected.' : 'Delivery charge verified ✓'}</p>}
+                </section>
+              )}
+              <section className="card p-4 bg-white flex items-center gap-3">
+                <span className="w-10 h-10 rounded-xl bg-green-50 text-green-600 grid place-items-center"><IndianRupee size={18} /></span>
+                <p className="flex-1"><b>Cash on delivery</b><br /><span className="text-ink-500 text-xs">Collect {inr(o.total - (o.payment.advance || 0))} at the door{o.payment.advance > 0 ? ` (delivery ${inr(o.payment.advance)} paid by UPI)` : ''}{o.payment.status === 'cod_collected' ? ', collected ✓' : ''}</span></p>
+              </section>
+            </>
           )}
 
           {/* Customer return request */}
@@ -310,9 +324,15 @@ const Row = ({ l, r }) => <div className="flex justify-between"><span>{l}</span>
 // Under each product in an order: open it on the store, copy its link, or share it
 // (phone share sheet where available, otherwise WhatsApp).
 // Product details to send to a partner medical store: name, pack, quantity, SKU,
-// price and the store link, with the order number for reference. No customer details.
+// price and the store link, with the order number and the delivery location
+// (city, state, pin code) for reference. No customer name, phone or street address.
 const productUrl = (it) => `${window.location.origin}/product/${it.slug}`
-function detailsText(items, orderNo) {
+function locationText(a = {}) {
+  const place = [a.city, a.state].filter(Boolean).join(', ')
+  const pin = a.pincode ? `PIN ${a.pincode}` : ''
+  return [place, pin].filter(Boolean).join(' - ')
+}
+function detailsText(items, orderNo, address) {
   const lines = items.map((it, i) => [
     `${items.length > 1 ? `${i + 1}. ` : ''}${it.name}`,
     `Pack: ${it.size || '-'} · Qty: ${it.qty}`,
@@ -320,7 +340,13 @@ function detailsText(items, orderNo) {
     `Price: ${inr(it.price)} each`,
     it.slug ? `Link: ${productUrl(it)}` : '',
   ].filter(Boolean).join('\n'))
-  return [orderNo ? `AnimalVeda order ${orderNo}` : 'AnimalVeda', '', lines.join('\n\n')].join('\n')
+  const loc = locationText(address)
+  return [
+    orderNo ? `AnimalVeda order ${orderNo}` : 'AnimalVeda',
+    loc ? `Delivery location: ${loc}` : '',
+    '',
+    lines.join('\n\n'),
+  ].filter((l, i) => l !== '' || i === 2).join('\n')
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text) } catch {
@@ -328,17 +354,17 @@ async function copyText(text) {
     try { document.execCommand('copy') } catch { /* ignore */ } t.remove()
   }
 }
-function CopyDetails({ items, orderNo, label = 'Copy details', className = 'text-xs font-semibold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1' }) {
+function CopyDetails({ items, orderNo, address, label = 'Copy details', className = 'text-xs font-semibold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1' }) {
   const [done, setDone] = useState(false)
-  const copy = async () => { await copyText(detailsText(items, orderNo)); setDone(true); setTimeout(() => setDone(false), 1600) }
+  const copy = async () => { await copyText(detailsText(items, orderNo, address)); setDone(true); setTimeout(() => setDone(false), 1600) }
   return (
-    <button type="button" onClick={copy} className={className} title="Copy product name, pack, quantity, SKU, price and link (no customer details)">
+    <button type="button" onClick={copy} className={className} title="Copy product name, pack, quantity, SKU, price, link and delivery location with pin code (no customer name, phone or street address)">
       {done ? <><Check size={11} /> Copied</> : <><ClipboardList size={11} /> {label}</>}
     </button>
   )
 }
 
-function ProductLinks({ item, orderNo }) {
+function ProductLinks({ item, orderNo, address }) {
   const [copied, setCopied] = useState(false)
   const url = `${window.location.origin}/product/${item.slug}`
   const text = `${item.name}${item.size ? ` (${item.size})` : ''} on AnimalVeda`
@@ -361,7 +387,7 @@ function ProductLinks({ item, orderNo }) {
         {copied ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy link</>}
       </button>
       <button type="button" onClick={share} className={cls} aria-label={`Share ${item.name}`}><Share2 size={11} /> Share</button>
-      <CopyDetails items={[item]} orderNo={orderNo} className={cls} />
+      <CopyDetails items={[item]} orderNo={orderNo} address={address} className={cls} />
     </div>
   )
 }
