@@ -69,8 +69,9 @@ export default function OrderDetail() {
           )}
           {rejected && (
             <section className="card p-5 bg-red-50 border-red-200">
-              <p className="font-bold text-red-700">Payment was rejected</p>
-              <p className="text-sm text-red-600 mt-1">The UPI reference couldn't be verified. Please contact support to re-try payment.</p>
+              <p className="font-bold text-red-700">{order.payment?.advance ? 'Delivery charge payment was rejected' : 'Payment was rejected'}</p>
+              {order.payment?.rejectReason && <p className="text-sm text-red-800 mt-2 bg-white/70 rounded-lg px-3 py-2"><b>Reason:</b> {order.payment.rejectReason}</p>}
+              <p className="text-sm text-red-600 mt-2">We couldn’t verify the UPI reference (UTR) {order.payment?.utr ? <b className="font-mono">{order.payment.utr}</b> : null}. If you have paid, call or WhatsApp <a href="tel:+917620377278" className="font-bold underline">7620377278</a> with your payment screenshot and we’ll sort it out.</p>
             </section>
           )}
 
