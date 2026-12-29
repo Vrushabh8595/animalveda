@@ -130,7 +130,7 @@ export default function AdminOrders() {
 function OrderDrawer({ order: o, onClose, onChanged }) {
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState(null) // enlarged return photo
-  const verify = useMutation({ mutationFn: (action) => api.patch(`/admin/orders/${o._id}/verify-payment`, { action }), onSuccess: onChanged })
+  const verify = useMutation({ mutationFn: (body) => api.patch(`/admin/orders/${o._id}/verify-payment`, typeof body === 'string' ? { action: body } : body), onSuccess: onChanged })
   const status = useMutation({ mutationFn: (s) => api.patch(`/admin/orders/${o._id}/status`, { status: s, note: note.trim() || undefined }), onSuccess: () => { setNote(''); onChanged() } })
   const declineReturn = useMutation({ mutationFn: () => api.patch(`/admin/orders/${o._id}/return`, { action: 'decline', note: note.trim() || undefined }), onSuccess: () => { setNote(''); onChanged() } })
   const busy = verify.isPending || status.isPending || declineReturn.isPending
@@ -196,11 +196,10 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
               <p className="font-bold flex items-center gap-1.5"><IndianRupee size={15} /> UPI payment</p>
               <p className="text-ink-700 mt-1">UTR / reference: <b className="font-mono">{o.payment.utr || 'None'}</b></p>
               {o.payment.status === 'pending_verification' ? (
-                <div className="flex gap-2 mt-3">
-                  <button disabled={busy} onClick={() => verify.mutate('approve')} className="btn-primary !py-2 flex-1"><Check size={16} /> Mark paid</button>
-                  <button disabled={busy} onClick={() => verify.mutate('reject')} className="btn-ghost !py-2 flex-1 !text-red-600 !border-red-200">Reject</button>
-                </div>
-              ) : <p className="text-ink-500 mt-2">Payment {o.payment.status.replace('_', ' ')}.</p>}
+                <RejectablePayment busy={busy} verify={verify} approveLabel={<><Check size={16} /> Mark paid</>} />
+              ) : o.payment.status === 'rejected'
+                ? <RejectedReason o={o} busy={busy} verify={verify} label="Payment rejected." />
+                : <p className="text-ink-500 mt-2">Payment {o.payment.status.replace('_', ' ')}.</p>}
             </section>
           ) : (
             <>
@@ -209,11 +208,10 @@ function OrderDrawer({ order: o, onClose, onChanged }) {
                   <p className="font-bold flex items-center gap-1.5"><IndianRupee size={15} /> Delivery charge paid by UPI: {inr(o.payment.advance)}</p>
                   <p className="text-ink-700 mt-1">UTR / reference: <b className="font-mono">{o.payment.utr || 'None'}</b></p>
                   {o.payment.status === 'pending_verification' ? (
-                    <div className="flex gap-2 mt-3">
-                      <button disabled={busy} onClick={() => verify.mutate('approve')} className="btn-primary !py-2 flex-1"><Check size={16} /> Delivery charge received</button>
-                      <button disabled={busy} onClick={() => verify.mutate('reject')} className="btn-ghost !py-2 flex-1 !text-red-600 !border-red-200">Reject</button>
-                    </div>
-                  ) : <p className="text-ink-500 mt-2">{o.payment.status === 'rejected' ? 'Delivery charge payment rejected.' : 'Delivery charge verified ✓'}</p>}
+                    <RejectablePayment busy={busy} verify={verify} approveLabel={<><Check size={16} /> Delivery charge received</>} />
+                  ) : o.payment.status === 'rejected'
+                    ? <RejectedReason o={o} busy={busy} verify={verify} label="Delivery charge payment rejected." />
+                    : <p className="text-ink-500 mt-2">Delivery charge verified ✓</p>}
                 </section>
               )}
               <section className="card p-4 bg-white flex items-center gap-3">
@@ -388,6 +386,57 @@ function ProductLinks({ item, orderNo, address }) {
       </button>
       <button type="button" onClick={share} className={cls} aria-label={`Share ${item.name}`}><Share2 size={11} /> Share</button>
       <CopyDetails items={[item]} orderNo={orderNo} address={address} className={cls} />
+    </div>
+  )
+}
+
+// ---- Rejecting a UPI payment needs a reason; the customer sees it on their order and by email ----
+const REJECT_REASONS = [
+  'UTR not found in our bank account',
+  'The amount paid does not match the order',
+  'This UTR looks invalid or belongs to another payment',
+  'Payment not received yet. Please share the payment screenshot',
+]
+function ReasonBox({ initial = '', busy, onSave, onCancel, saveLabel }) {
+  const [reason, setReason] = useState(initial)
+  const ok = reason.trim().length >= 3
+  return (
+    <div className="mt-3 rounded-xl bg-white ring-1 ring-red-200 p-3">
+      <p className="text-xs font-bold text-red-700">Reason for rejecting (the customer will see this)</p>
+      <div className="flex flex-wrap gap-1.5 mt-2">
+        {REJECT_REASONS.map((r) => (
+          <button key={r} type="button" onClick={() => setReason(r)} className={`text-[11px] font-semibold rounded-full px-2.5 py-1 border transition ${reason === r ? 'bg-red-600 border-red-600 text-white' : 'border-red-200 text-red-700 hover:bg-red-50'}`}>{r}</button>
+        ))}
+      </div>
+      <textarea value={reason} onChange={(e) => setReason(e.target.value.slice(0, 300))} rows={2} placeholder="Or write your own reason…"
+        className="mt-2 w-full border border-ink-200 rounded-lg px-2.5 py-1.5 text-sm bg-white" />
+      <div className="flex gap-2 mt-2">
+        <button type="button" disabled={busy || !ok} onClick={() => onSave(reason.trim())} className="btn-primary !py-2 flex-1 !bg-red-600 hover:!bg-red-700 disabled:opacity-50">{saveLabel}</button>
+        <button type="button" disabled={busy} onClick={onCancel} className="btn-ghost !py-2 flex-1">Cancel</button>
+      </div>
+    </div>
+  )
+}
+function RejectablePayment({ busy, verify, approveLabel }) {
+  const [rejecting, setRejecting] = useState(false)
+  if (rejecting) return <ReasonBox busy={busy} saveLabel="Reject payment" onCancel={() => setRejecting(false)} onSave={(reason) => verify.mutate({ action: 'reject', reason })} />
+  return (
+    <div className="flex gap-2 mt-3">
+      <button disabled={busy} onClick={() => verify.mutate('approve')} className="btn-primary !py-2 flex-1">{approveLabel}</button>
+      <button disabled={busy} onClick={() => setRejecting(true)} className="btn-ghost !py-2 flex-1 !text-red-600 !border-red-200">Reject</button>
+    </div>
+  )
+}
+function RejectedReason({ o, busy, verify, label }) {
+  const [editing, setEditing] = useState(false)
+  const reason = o.payment.rejectReason
+  return (
+    <div className="mt-2">
+      <p className="text-ink-500">{label}</p>
+      {reason ? <p className="mt-1 text-sm text-red-700"><b>Reason:</b> {reason}</p> : <p className="mt-1 text-sm text-amber-700">No reason given yet. Add one so the customer knows why.</p>}
+      {editing
+        ? <ReasonBox initial={reason || ''} busy={busy} saveLabel="Save and tell customer" onCancel={() => setEditing(false)} onSave={(r) => verify.mutate({ action: 'reject', reason: r }, { onSuccess: () => setEditing(false) })} />
+        : <button type="button" disabled={busy} onClick={() => setEditing(true)} className="mt-2 text-xs font-bold text-brand-600">{reason ? 'Edit reason' : 'Add reason'}</button>}
     </div>
   )
 }
