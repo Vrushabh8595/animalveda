@@ -1,12 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Trash2, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react'
+import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Truck } from 'lucide-react'
+import { api } from '@/lib/api'
 import { useCart, detailCart, limitsFor, productQty } from '@/store/cart'
 import { inr, SHIPPING_FEE, FREE_SHIP_ABOVE } from '@/lib/format'
 import { useDeliveryRules, packKg, isHeavy } from '@/lib/delivery'
 import OfferPicker from '@/components/OfferPicker'
 import { useOffer } from '@/store/offer'
 import { cartFeedback } from '@/lib/feedback'
+
+const PIN_KEY = 'animalveda-pin'
 
 export default function Cart() {
   const rawItems = useCart((s) => s.items)
@@ -25,6 +29,23 @@ export default function Cart() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Delivery for heavier orders depends on weight and PIN code: ask for the PIN here
+  // so the real charge shows in the cart total (remembered for checkout).
+  const weightKg = items.reduce((n, it) => n + (packKg(it.variant.size) || 0.5) * it.qty, 0)
+  const byWeight = weightKg > rules.lightMaxKg
+  const [pin, setPinState] = useState(() => { try { return localStorage.getItem(PIN_KEY) || '' } catch { return '' } })
+  const setPin = (v) => { setPinState(v); try { localStorage.setItem(PIN_KEY, v) } catch { /* ignore */ } }
+  const pinOk = /^[1-9]\d{5}$/.test(pin)
+  const itemsKey = items.map((it) => `${it.product.slug}:${it.sku}:${it.qty}`).join('|')
+  const dq = useQuery({
+    queryKey: ['delivery-quote', itemsKey, pin],
+    queryFn: () => api.post('/store/delivery-quote', { items: items.map((it) => ({ slug: it.product.slug, sku: it.sku, qty: it.qty })), pincode: pin }),
+    enabled: byWeight && pinOk && items.length > 0, staleTime: 60_000, retry: 1, placeholderData: keepPreviousData,
+  })
+  const q = byWeight && pinOk && dq.data?.pincodeKnown ? dq.data : null
+  // Bulk packs below the minimum quantity can't be ordered online
+  const tooFew = items.filter((it) => isHeavy(it.variant, rules) && it.qty < rules.heavyMinQty)
+
   if (items.length === 0)
     return (
       <div className="container-x py-20 text-center">
@@ -35,11 +56,9 @@ export default function Cart() {
       </div>
     )
 
-  // Light parcels: flat fee, free above the limit. Heavier orders are charged by
-  // weight and distance, which needs the delivery PIN code (shown at checkout).
-  const weightKg = items.reduce((n, it) => n + (packKg(it.variant.size) || 0.5) * it.qty, 0)
-  const byWeight = weightKg > rules.lightMaxKg
-  const shipping = byWeight ? 0 : subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
+  // Light parcels: flat fee, free above the limit. Heavier orders: charged by weight and PIN code
+  const shipping = byWeight ? (q && !q.noDelivery ? q.shippingFee : 0) : subtotal >= FREE_SHIP_ABOVE ? 0 : SHIPPING_FEE
+  const shippingKnown = !byWeight || (q && !q.noDelivery)
   // Only the offer the customer picked (server-checked for codes); none = no discount
   const percent = coupon?.percent || 0
   const discount = Math.round((subtotal * percent) / 100)
@@ -69,9 +88,14 @@ export default function Cart() {
                   </div>
                   <span className="font-extrabold">{inr(it.lineTotal)}</span>
                 </div>
-                {isHeavy(it.variant, rules) && (
+                {isHeavy(it.variant, rules) && (it.qty < rules.heavyMinQty ? (
+                  <div role="alert" className="mt-2 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 flex flex-wrap items-center gap-2">
+                    <span className="flex-1 min-w-[12rem] font-semibold">Bulk pack: minimum {rules.heavyMinQty} per order. For fewer, call 7620377278.</span>
+                    <button type="button" onClick={() => setQty(it.id, it.sku, rules.heavyMinQty)} className="rounded-full bg-red-600 text-white font-bold px-3 py-1">Make it {rules.heavyMinQty}</button>
+                  </div>
+                ) : (
                   <p className="text-[11px] font-semibold text-pine-800 mt-2">Bulk pack: sold in {rules.heavyMinQty}+ per order. Need fewer? Call 7620377278.</p>
-                )}
+                ))}
                 {productQty(rawItems, it.id) >= limitsFor(it.id, it.sku).max && (
                   <p className="text-[11px] font-semibold text-brand-700 mt-2">Max {limitsFor(it.id, it.sku).max} per order reached. Place this order to buy more.</p>
                 )}
@@ -85,14 +109,30 @@ export default function Cart() {
           <OfferPicker id="offer-cart" ctx={{ subtotal }} discount={discount} className="mb-4 !shadow-none" />
           <Row label="Subtotal" value={inr(subtotal)} />
           {discount > 0 && <Row label={`Offer (${percent}% off)`} value={<span key={discount} className="nav-active-in inline-block text-green-700 font-semibold">− {inr(discount)}</span>} />}
-          <Row label="Delivery" value={byWeight ? 'At checkout' : shipping === 0 ? 'FREE' : inr(shipping)} />
-          {byWeight
-            ? <p className="text-xs text-ink-500 mt-1">About {Math.round(weightKg)} kg: delivery is charged by weight and distance once you enter your PIN code.</p>
-            : shipping > 0 && <p className="text-xs text-brand-600 mt-1">Add {inr(FREE_SHIP_ABOVE - subtotal)} more for free delivery</p>}
+          {byWeight ? (
+            <div className="mt-1 rounded-xl bg-sand-100 p-3">
+              <label className="flex items-center justify-between gap-2 text-sm text-ink-700">
+                <span className="flex items-center gap-1.5 font-semibold"><Truck size={15} /> Delivery PIN code</span>
+                <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="postal-code" placeholder="6 digits" aria-label="Delivery PIN code"
+                  className="w-24 border border-ink-200 rounded-lg px-2 py-1 bg-white text-right font-semibold" />
+              </label>
+              <div className="flex justify-between text-sm mt-2">
+                <span className="text-ink-700">Delivery ({Math.round(weightKg)} kg)</span>
+                <span className="font-semibold">{!pinOk ? 'Enter PIN' : q?.noDelivery ? 'Call for quote' : q ? inr(q.shippingFee) : dq.isError ? 'At checkout' : 'Checking…'}</span>
+              </div>
+              <p className="text-[11px] text-ink-500 mt-1">{q?.noDelivery ? 'This PIN code is reached only by air. Call or WhatsApp 7620377278 for a delivery quote.' : q ? `${q.zoneName}. Charged by weight and distance from Ner (445102).` : 'Heavier orders are charged by weight and distance. Enter your PIN code to see it.'}</p>
+            </div>
+          ) : (
+            <>
+              <Row label="Delivery" value={shipping === 0 ? 'FREE' : inr(shipping)} />
+              {shipping > 0 && <p className="text-xs text-brand-600 mt-1">Add {inr(FREE_SHIP_ABOVE - subtotal)} more for free delivery</p>}
+            </>
+          )}
           <div className="border-t border-[#ecece7] my-3" />
-          <Row label="Total" value={inr(total)} big />
-          <Link to="/checkout" onClick={(e) => { if (offerBusy) e.preventDefault() }} aria-disabled={offerBusy || undefined}
-            className={`btn-primary w-full mt-5 ${offerBusy ? 'opacity-60 pointer-events-none' : ''}`}>{offerBusy ? 'Checking your offer…' : <>Checkout <ArrowRight size={18} /></>}</Link>
+          <Row label="Total" value={shippingKnown ? inr(total) : `${inr(total)} + delivery`} big />
+          {tooFew.length > 0 && <p className="text-xs font-semibold text-red-600 mt-2">Bulk packs are sold {rules.heavyMinQty} or more per order. Update the quantity to continue.</p>}
+          <Link to="/checkout" onClick={(e) => { if (offerBusy || tooFew.length) e.preventDefault() }} aria-disabled={offerBusy || tooFew.length > 0 || undefined}
+            className={`btn-primary w-full mt-5 ${offerBusy || tooFew.length ? 'opacity-60 pointer-events-none' : ''}`}>{offerBusy ? 'Checking your offer…' : <>Checkout <ArrowRight size={18} /></>}</Link>
           <Link to="/products" className="block text-center text-sm text-brand-600 font-semibold mt-3">Continue shopping</Link>
         </aside>
       </div>
