@@ -28,7 +28,7 @@ export const STATIC_PAGES = {
   '/request-medicine': { title: 'Request Any Veterinary Medicine: Send a Photo, We Source It', desc: 'Can’t find a medicine, food or custom-compounded medicine for your dog, cat, cattle, goat, horse or poultry? Send a photo and details. AnimalVeda will source it.' },
   '/about-us': { title: 'About AnimalVeda by Gulhane Medical', desc: 'AnimalVeda is the online store of Gulhane Medical Stores, a licensed medical store in Ner, Yavatmal, supplying veterinary medicines and pet food across India.' },
   '/contact-us': { title: 'Contact AnimalVeda: Vet Medical Store in Ner, Yavatmal', desc: `Questions about an order or a medicine? Call ${PHONE} or email care@animalveda.com. Open all 7 days, weekends included.` },
-  '/shipping-policy': { title: 'Shipping Policy', desc: 'Delivery across India in 2 to 5 business days. Free shipping over ₹999, COD available.' },
+  '/shipping-policy': { title: 'Shipping Policy', desc: 'Delivery to every state in India. Free delivery over ₹999 on orders up to 5 kg; heavier orders charged by weight and distance. COD available.' },
   '/refund-policy': { title: 'Refund & Return Policy', desc: 'Return unopened products within 7 days. Damaged or wrong items are replaced or refunded.' },
   '/privacy-policy': { title: 'Privacy Policy', desc: 'How AnimalVeda collects, uses and protects your personal information.' },
   '/terms-and-conditions': { title: 'Terms & Conditions', desc: 'Terms of ordering, pricing and delivery at AnimalVeda.' },
@@ -91,7 +91,7 @@ const storeLd = {
 // Store FAQs: shown on the home page and in its FAQPage schema (keep both in sync via this list)
 export const STORE_FAQS = [
   ['Is AnimalVeda a licensed store?', 'Yes. AnimalVeda is the online store of Gulhane Medical Stores in Ner, Yavatmal (Maharashtra), licensed by FDA Maharashtra (drug licences MH-YEO-460179 to MH-YEO-460182) and registered with FSSAI (21522253000108).'],
-  ['Do you deliver veterinary medicines and pet food across India?', 'Yes. We deliver across India, usually in 2 to 5 business days. Delivery is free on orders over ₹999.'],
+  ['Do you deliver veterinary medicines and pet food across India?', 'Yes. We deliver to every state and union territory in India. Orders up to 5 kg get free delivery over ₹999; heavier orders are charged by weight and distance, shown at checkout before you pay.'],
   ['Can I pay cash on delivery?', 'Yes. You can pay by cash on delivery (COD) or UPI.'],
   ['What if the medicine I need is not listed?', 'Send a photo of the medicine or its prescription on the Request a medicine page and our team will source it for you.'],
   ['Do I need a prescription?', 'Prescription medicines (Schedule H and H1) are supplied only against a valid prescription from a registered veterinarian, checked by our registered pharmacist.'],
