@@ -9,6 +9,7 @@ import { seoFor, indexablePaths, SITE_URL, STORE_FAQS, CATEGORY_META } from './s
 import { products, categories } from './src/data/products.js'
 import { FARM_PAGES, LANDING_PAGES, seoPagesUnder } from './src/data/farmPages.js'
 import { LOCAL_TERMS } from './src/data/seoPages.js'
+import { STATES, REGIONS } from './src/data/indiaStates.js'
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), 'dist')
 const template = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -77,6 +78,11 @@ function staticBody(path, s) {
       // Home lists a short selection plus every category; the full catalogue lives on /products
       (path === '/' ? `<h2>Shop by category</h2><ul>${categories.map((c) => `<li><a href="/category/${esc(c.slug)}">${esc((CATEGORY_META[c.slug] || {}).h1 || c.name)}</a></li>`).join('')}</ul><h2>Popular products</h2><ul>${products.slice(0, 30).map(productLi).join('')}</ul>` : `<h2>Products</h2><ul>${products.map(productLi).join('')}</ul>`) +
       (path === '/' ? `<h2>Frequently asked questions</h2>${STORE_FAQS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p><a href="/licences-and-registrations">Licences and registrations</a></p>` : '')
+  } else if (path === '/delivery-across-india') {
+    main = `<h1>Pet &amp; veterinary medicine delivery across India</h1><p>${esc(s.description)}</p>` +
+      `<p>Orders up to 5 kg: free delivery over ₹999, ₹59 below. Heavier orders are charged by weight and distance from our store in Ner, Yavatmal (445102), shown at checkout.</p>` +
+      `<h2>States and union territories we deliver to</h2><table><tr><th>State / UT</th><th>Delivery region</th><th>Usual delivery time</th><th>Languages</th></tr>` +
+      STATES.map(([n, t, z, l]) => { const r = REGIONS.find(([k]) => k === z); return `<tr><td>${esc(n)}${t === 'UT' ? ' (UT)' : ''}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(l)}</td></tr>` }).join('') + '</table>'
   } else {
     main = `<h1>${esc(s.title)}</h1><p>${esc(s.description)}</p>`
   }
@@ -116,10 +122,18 @@ for (const p of paths) {
 }
 
 const today = new Date().toISOString().slice(0, 10)
-const prio = (p) => (p === '/' ? '1.0' : p.startsWith('/category/') ? '0.9' : p.startsWith('/product/') || LANDING_PAGES.some((f) => f.path === p) ? '0.8' : '0.5')
+const prio = (p) => (p === '/' ? '1.0' : p.startsWith('/category/') || p === '/delivery-across-india' ? '0.9' : p.startsWith('/product/') || LANDING_PAGES.some((f) => f.path === p) ? '0.8' : '0.5')
+const freq = (p) => (p === '/' || p === '/offers' || p === '/products' || p.startsWith('/category/') ? 'daily' : p.startsWith('/product/') || LANDING_PAGES.some((f) => f.path === p) ? 'weekly' : 'monthly')
+// Product pages also list their photos (image sitemap), so they can show in Google Images
+const imagesFor = (p) => {
+  if (!p.startsWith('/product/')) return ''
+  const pr = products.find((x) => `/product/${x.slug}` === p)
+  return (pr?.images || []).filter((u) => /^https:\/\//.test(u)).slice(0, 5)
+    .map((u) => `<image:image><image:loc>${esc(u)}</image:loc><image:title>${esc(pr.name)}</image:title></image:image>`).join('')
+}
 writeFileSync(join(dist, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  paths.map((p) => `  <url><loc>${SITE_URL}${p === '/' ? '/' : p}</loc><lastmod>${today}</lastmod><priority>${prio(p)}</priority></url>`).join('\n') +
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
+  paths.map((p) => `  <url><loc>${SITE_URL}${p === '/' ? '/' : p}</loc><lastmod>${today}</lastmod><changefreq>${freq(p)}</changefreq><priority>${prio(p)}</priority>${imagesFor(p)}</url>`).join('\n') +
   `\n</urlset>\n`)
 // Search engines and AI assistants (ChatGPT, Claude, Gemini, Perplexity, Copilot…)
 // are all welcome on public pages. Bots with their own group ignore the "*"
