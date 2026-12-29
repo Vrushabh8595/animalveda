@@ -36,7 +36,7 @@ export default function Footer() {
       <div className="container-x pt-8">
         {/* Trust strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pb-10 border-b border-white/10">
-          {[[Truck, 'Free delivery', 'On orders over ₹999'], [RotateCcw, 'Easy returns', 'Within 7 days'], [ShieldCheck, 'Secure payments', 'UPI & Cash on delivery'], [Stethoscope, 'Vet-approved', 'Genuine products only']].map(([Icon, h, s]) => (
+          {[[Truck, 'Free delivery', 'Over ₹999, up to 5 kg'], [RotateCcw, 'Easy returns', 'Within 7 days'], [ShieldCheck, 'Secure payments', 'UPI & Cash on delivery'], [Stethoscope, 'Vet-approved', 'Genuine products only']].map(([Icon, h, s]) => (
             <div key={h} className="flex items-center gap-3 rounded-2xl bg-white/5 ring-1 ring-white/10 p-3 sm:p-4">
               <span className="grid place-items-center w-10 h-10 rounded-xl bg-brand-500/15 text-brand-300 shrink-0"><Icon size={19} /></span>
               <div className="min-w-0"><p className="font-bold text-white text-sm">{h}</p><p className="text-white/55 text-xs">{s}</p></div>
