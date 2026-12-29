@@ -169,6 +169,8 @@ const orderSchema = new Schema(
       screenshotUrl: String,
       verifiedBy: { type: Schema.Types.ObjectId, ref: 'User' },
       verifiedAt: Date,
+      // Why the admin rejected the UPI payment (shown to the customer)
+      rejectReason: String,
     },
     status: {
       type: String,
