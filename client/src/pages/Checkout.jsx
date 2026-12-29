@@ -512,4 +512,5 @@ const fromSaved = (a) => ({
   name: a.name || '', phone: a.phone || '',
   line1: [a.line1, a.landmark].filter(Boolean).join(', '), city: a.city || '', state: a.state || '', pincode: a.pincode || '',
 })
-const blankAddress = (user) => ({ name: user?.name || '', phone: user?.phone || '', line1: '', city: '', state: '', pincode: '' })
+const cartPin = () => { try { const p = localStorage.getItem('animalveda-pin') || ''; return /^[1-9]\d{5}$/.test(p) ? p : '' } catch { return '' } }
+const blankAddress = (user) => ({ name: user?.name || '', phone: user?.phone || '', line1: '', city: '', state: '', pincode: cartPin() })
