@@ -7,7 +7,7 @@ const ALL_SLIDES = [
     // New Year 2027 offer: shows first, and hides itself after mid-January (see `until`)
     until: '2027-01-16T00:00:00+05:30',
     eyebrow: 'New Year 2027', title: ['Happy', 'New Year', '2027'], sub: 'Start the year healthy: food, medicines and care for every animal you love.',
-    cta: 'Shop New Year deals', ctaShort: 'Shop deals', to: '/offers', price: 'Free delivery over ₹999 (up to 5 kg)', sticker: ['Up to', '20%', 'OFF'],
+    cta: 'Shop New Year deals', ctaShort: 'Shop deals', to: '/offers', price: 'Free delivery over ₹999 (up to 5 kg)', priceShort: 'Free delivery ₹999+', sticker: ['Up to', '20%', 'OFF'],
     theme: { bg: 'bg-gradient-to-br from-[#0b1d3a] via-[#132f5c] to-[#0a1830]', text: 'text-white', sub: 'text-white/80', hi: 'text-[#ffd36b]', arch: 'bg-[#d9a441]', ring: 'border-[#ffd36b]/35', chip: 'bg-white/10 text-white ring-[#ffd36b]/30', sticker: 'bg-[#ffd36b] text-[#0b1d3a]', blob: 'bg-[#1f4a8a]' },
     img: 'https://images.unsplash.com/photo-1610632215073-0914404ff012?auto=format&fit=crop&w=1000&q=70',
     imgPos: 'center 40%',
@@ -34,14 +34,14 @@ const ALL_SLIDES = [
   },
   {
     eyebrow: 'Cows, buffaloes & goats', title: ['Healthy herd,', 'more', 'milk.'], sub: 'Vet medicines, mineral mixture, feed and farm supplies for dairy animals.',
-    cta: 'Shop farm supplies', to: '/dairy-farm-supplies', price: 'Farms get 20% off wholesale', sticker: ['Wholesale', '20% OFF', 'for farms'],
+    cta: 'Shop farm supplies', ctaShort: 'Farm supplies', to: '/dairy-farm-supplies', price: 'Farms get 20% off wholesale', priceShort: '20% off for farms', sticker: ['Wholesale', '20% OFF', 'for farms'],
     theme: { bg: 'bg-gradient-to-br from-[#f4ead6] via-[#f8f1e4] to-[#e6f0dc]', text: 'text-ink-900', sub: 'text-ink-700', hi: 'text-pine-600', arch: 'bg-pine-800', ring: 'border-pine-400/40', chip: 'bg-white text-pine-800 ring-ink-200', sticker: 'bg-brand-500 text-white', blob: 'bg-[#e8dcc0]' },
     img: 'https://images.unsplash.com/photo-1788783305171-1e71dd9a4d8a?auto=format&fit=crop&w=1000&h=740&q=72',
     imgAlt: 'Brown Indian cow grazing in green grass with an egret',
   },
   {
     eyebrow: 'For your fur baby', title: ['Love your', 'baby?', 'So do we.'], sub: 'The best for their health, made with love.',
-    cta: 'Shop baby’s health', to: '/category/health', price: 'Vet-approved care', sticker: ['Made with', 'LOVE', 'for babies'],
+    cta: 'Shop baby’s health', ctaShort: 'Shop health', to: '/category/health', price: 'Vet-approved care', sticker: ['Made with', 'LOVE', 'for babies'],
     theme: { bg: 'bg-gradient-to-br from-[#dff0fb] via-[#eef6fc] to-[#fff1e2]', text: 'text-ink-900', sub: 'text-ink-700', hi: 'text-brand-600', arch: 'bg-pine-800', ring: 'border-brand-300', chip: 'bg-white text-pine-800 ring-brand-200', sticker: 'bg-pine-800 text-white', blob: 'bg-brand-100' },
     img: 'https://images.unsplash.com/photo-1617895153857-82fe79adfcd4?auto=format&fit=crop&crop=faces,center&w=1000&q=75',
     imgAlt: 'Siberian husky puppy with bright blue eyes',
@@ -54,14 +54,14 @@ const ALL_SLIDES = [
   },
   {
     eyebrow: 'Birds, poultry & horses', title: ['Every animal,', 'well', 'cared for.'], sub: 'Food, supplements and medicines for parrots, poultry, horses and more.',
-    cta: 'Request any product', to: '/request-medicine', price: 'Not listed? We source it', sticker: ['Birds', 'HORSES', '& more'],
+    cta: 'Request any product', ctaShort: 'Request it', to: '/request-medicine', price: 'Not listed? We source it', priceShort: 'We source it', sticker: ['Birds', 'HORSES', '& more'],
     theme: { bg: 'bg-pine-800', text: 'text-white', sub: 'text-white/75', hi: 'text-brand-400', arch: 'bg-brand-400', ring: 'border-white/25', chip: 'bg-white/10 text-white ring-white/20', sticker: 'bg-brand-400 text-ink-900', blob: 'bg-pine-600' },
     img: 'https://images.unsplash.com/photo-1710014336765-e496227eea4c?auto=format&fit=crop&w=1000&h=740&q=72',
     imgAlt: 'Brown horse standing in a misty green field',
   },
   {
     eyebrow: 'Cats, dogs & every animal', title: ['Care for', 'every', 'paw.'], sub: 'Medicines & food for cats, dogs and every animal.',
-    cta: 'Shop health', to: '/category/health', price: 'Or request any medicine →', sticker: ['Send a', 'PHOTO', 'we source it'],
+    cta: 'Shop health', to: '/category/health', price: 'Or request any medicine →', priceShort: 'Or request any →', sticker: ['Send a', 'PHOTO', 'we source it'],
     theme: { bg: 'bg-gradient-to-br from-[#e4f4ec] via-[#f1f8f2] to-[#fff3e3]', text: 'text-ink-900', sub: 'text-ink-700', hi: 'text-pine-600', arch: 'bg-[#cfe9dc]', ring: 'border-pine-400/40', chip: 'bg-white text-ink-900 ring-ink-200', sticker: 'bg-pine-600 text-white', blob: 'bg-brand-100' },
     img: 'https://images.unsplash.com/photo-1574158622682-e40e69881006?auto=format&fit=crop&crop=faces,center&w=1000&q=72',
     imgAlt: 'Tabby cat looking up',
@@ -207,7 +207,7 @@ export default function HeroCarousel() {
                       {s.ctaShort ? <><span className="sm:hidden">{s.ctaShort}</span><span className="hidden sm:inline">{s.cta}</span></> : s.cta}
                       <span className="grid place-items-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-500 text-white group-hover:translate-x-1 transition"><ArrowRight size={17} /></span>
                     </Link>
-                    <span className={`text-xs sm:text-sm font-bold ${t.sub} ${s.collage ? 'lg:whitespace-nowrap' : ''}`}>{s.price}</span>
+                    <span className={`text-xs sm:text-sm font-bold ${t.sub} ${s.collage ? 'lg:whitespace-nowrap' : ''}`}>{s.priceShort ? <><span className="sm:hidden">{s.priceShort}</span><span className="hidden sm:inline">{s.price}</span></> : s.price}</span>
                   </div>
                 </div>
               </div>
