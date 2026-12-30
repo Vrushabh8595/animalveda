@@ -70,6 +70,7 @@ export function PaymentCheckNotice({ className = '' }) {
         Facing trouble? Call <a href="tel:+917620377278" className="font-bold text-brand-700 inline-flex items-center gap-1"><Phone size={12} />+91 76203 77278</a>, or email{' '}
         <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-brand-700 inline-flex items-center gap-1"><Mail size={12} />{SUPPORT_EMAIL}</a>.
       </p>
+      <p className="font-semibold text-ink-900">Your payment is safe: if your order can’t be confirmed, you get a full refund to the same UPI account.</p>
       <p className="text-ink-500">Sometimes it takes a little time, but our team will get back to you.</p>
     </div>
   )
