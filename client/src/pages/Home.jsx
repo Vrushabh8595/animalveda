@@ -434,11 +434,11 @@ function PromoBanners() {
     <section className="container-x pt-8 sm:pt-12" aria-label="Offers and services">
       <div className="flex sm:grid sm:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-1 px-1">
         {BANNERS.map((b) => (
-          <Link key={b.to} to={b.to} className={`group relative snap-start shrink-0 w-[82%] sm:w-auto overflow-hidden rounded-[1.4rem] p-4 sm:p-5 min-h-[132px] flex flex-col ${b.cls} active:scale-[.99] transition`}>
+          <Link key={b.to} to={b.to} className={`group relative snap-start shrink-0 w-[82%] sm:w-auto overflow-hidden rounded-[1.4rem] p-5 sm:p-6 min-h-[150px] sm:min-h-[172px] flex flex-col ${b.cls} active:scale-[.99] transition`}>
             <span aria-hidden="true" className="absolute -right-3 -bottom-4 text-[72px] sm:text-[84px] leading-none opacity-90 group-hover:scale-110 transition-transform">{b.emoji}</span>
             <span className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[.12em] ${b.eye}`}>{b.eyebrow}</span>
-            <span className="mt-1 font-display text-lg sm:text-xl font-semibold leading-snug max-w-[78%]">{b.title}</span>
-            <span className={`mt-auto pt-3 self-start inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold ${b.btn}`}>{b.cta} <ArrowRight size={14} /></span>
+            <span className="mt-1.5 font-display text-lg sm:text-xl font-semibold leading-snug max-w-[74%]">{b.title}</span>
+            <span className="mt-auto pt-4 relative"><span className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-[13px] font-extrabold leading-none ${b.btn}`}>{b.cta} <ArrowRight size={14} /></span></span>
           </Link>
         ))}
       </div>
