@@ -37,7 +37,7 @@ const content = {
         '- To create and secure your account, and keep you signed in.',
         '- To process, pack, deliver, track and support your orders, including calls or messages from us or the courier about delivery.',
         '- To calculate delivery charges and delivery times for your PIN code.',
-        '- To verify payments and prevent fraud and misuse (for example, blocking accounts or IP addresses that abuse cash on delivery).',
+        '- To verify payments and prevent fraud and misuse (for example, blocking accounts or IP addresses that abuse cash on delivery). After you place an order, our team checks your UPI reference (UTR) against the payment received, usually within 24 hours. If a payment cannot be verified, we tell you why by notification and email.',
         '- To source products you request and call you back with a price.',
         '- To check prescriptions for medicines that need one, as the drug laws require.',
         '- To send order updates by email and in-app notifications, and, unless you opt out, a pet-care email up to twice a month. You can stop marketing emails at any time with the unsubscribe link or from My profile.',
@@ -124,6 +124,7 @@ const content = {
       ]],
       ['4. Prices, orders and payment', [
         '- Prices are in Indian rupees and include applicable taxes. Delivery and cash-on-delivery fees are shown at checkout before you pay.',
+        '- After you place an order you get a notification and email right away. Confirmation takes up to 24 hours: our team checks your order and your UPI payment reference (UTR). Once everything is confirmed we start your order and deliver it to your doorstep as soon as possible. If a payment is rejected, we show the reason on your order page.',
         '- An order is confirmed when we accept it and, for UPI payments, verify your payment. We may cancel an order if a product is out of stock, a price is shown wrongly or a payment cannot be verified, and we refund any amount paid in full.',
         '- You can pay by UPI or cash on delivery (where available).',
       ]],
@@ -170,6 +171,7 @@ const content = {
     intro: 'We deliver across India through trusted courier partners.',
     sections: [
       ['1. Delivery time', [
+        '- Orders are confirmed within 24 hours of being placed, after we check the payment (UTR) and order details.',
         '- Most orders are dispatched within 1 business day of confirmation and delivered in 2 to 5 business days.',
         '- Remote areas may take a few extra days. Specially sourced products take longer; we will tell you the expected date when we confirm the order.',
       ]],
