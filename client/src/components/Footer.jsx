@@ -55,6 +55,7 @@ export default function Footer() {
               </li>
             ))}
           </ol>
+          <p className="mt-4 text-xs text-white/60 leading-relaxed max-w-3xl"><span className="font-bold text-white">Your payment is safe.</span> Our team checks every order and its UTR. Once everything is confirmed we start your order and deliver it to your doorstep as early as possible. If an order can’t be confirmed, you get a full refund.</p>
         </div>
 
         {/* Main grid */}
