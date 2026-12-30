@@ -1,6 +1,6 @@
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { playSound } from '@/lib/feedback'
-import { Package } from 'lucide-react'
+import { Package, Clock } from 'lucide-react'
 import { useOrders } from '@/store/orders'
 import { inr } from '@/lib/format'
 import { PaymentCheckNotice } from '@/components/UpiApps'
@@ -23,8 +23,12 @@ export default function OrderSuccess() {
       <h1 className="text-3xl sm:text-4xl">Order placed!</h1>
       <p className="text-ink-500 mt-2">
         Thank you. Your order <b className="text-ink-900">{orderNo}</b> has been received and is
-        <b> pending verification</b>. You'll get an update once it's confirmed.
+        <b> pending verification</b>.
       </p>
+      <div className="mt-5 text-left rounded-2xl bg-brand-50 ring-1 ring-brand-200 p-4 text-sm text-ink-700">
+        <p className="font-extrabold text-ink-900 flex items-center gap-2"><Clock size={16} className="text-brand-600" /> Confirmation takes up to 24 hours</p>
+        <p className="mt-1">{isUpi || order?.payment?.utr ? 'Our team checks your UPI payment (UTR).' : 'Our team checks your order details.'} Once everything is confirmed we start your order and deliver it to your doorstep as soon as possible. You’ll get a notification and email at every step.</p>
+      </div>
 
       {isUpi && <PaymentCheckNotice className="mt-6" />}
 
