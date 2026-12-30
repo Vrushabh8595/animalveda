@@ -67,7 +67,7 @@ export function emailLayout({ heading, intro, order, cta, ctaUrl, badge }) {
 
 // What happens after an order is placed (also shown on the order page and in the footer)
 const CONFIRM_NOTE = (o) => (o.payment?.utr
-  ? 'We have received your order. Confirmation takes up to 24 hours: our team checks your UPI payment (UTR), then starts your order and delivers it to your doorstep as soon as possible.'
+  ? 'We have received your order. Confirmation takes up to 24 hours: our team checks your UPI payment (UTR), then starts your order and delivers it to your doorstep as soon as possible. Your payment is safe with us: if we cannot confirm your order, or you cancel before it ships, you get a full refund to the same UPI account within 5 to 7 working days.'
   : 'We have received your order. Confirmation takes up to 24 hours: our team checks your order details, then starts your order and delivers it to your doorstep as soon as possible.')
 
 export async function notifyNewOrder(order) {
