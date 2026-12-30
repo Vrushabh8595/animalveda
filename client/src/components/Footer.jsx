@@ -44,6 +44,19 @@ export default function Footer() {
           ))}
         </div>
 
+        {/* How an order works, in short */}
+        <div className="py-6 border-b border-white/10">
+          <p className="text-white font-bold text-sm">How your order works</p>
+          <ol className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3 text-xs">
+            {[['Order placed', 'You get a notification right away'], ['We check your payment', 'Our team verifies your UTR, within 24 hours'], ['Order confirmed', 'Our team starts packing your order'], ['Delivered', 'To your doorstep as early as possible']].map(([h, t], k) => (
+              <li key={h} className="flex items-start gap-2.5">
+                <span className="grid place-items-center w-6 h-6 rounded-full bg-brand-500 text-white font-extrabold shrink-0">{k + 1}</span>
+                <span><span className="block font-bold text-white">{h}</span><span className="text-white/55 leading-snug">{t}</span></span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
         {/* Main grid */}
         <div className="py-12 grid gap-10 grid-cols-2 md:grid-cols-4 lg:grid-cols-[1.3fr_1fr_1.1fr_1fr_.8fr_1fr_1.2fr]">
           <div className="col-span-2 md:col-span-4 lg:col-span-1">
