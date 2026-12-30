@@ -9,12 +9,12 @@ const ALL_SLIDES = [
     eyebrow: 'New Year 2027', title: ['Happy', 'New Year', '2027'], sub: 'Start the year healthy: food, medicines and care for every animal you love.',
     cta: 'Shop New Year deals', ctaShort: 'Shop deals', to: '/offers', price: 'Free delivery over ₹999 (up to 5 kg)', priceShort: 'Free delivery ₹999+', sticker: ['Up to', '20%', 'OFF'],
     theme: { bg: 'bg-gradient-to-br from-[#0b1d3a] via-[#132f5c] to-[#0a1830]', text: 'text-white', sub: 'text-white/80', hi: 'text-[#ffd36b]', arch: 'bg-[#d9a441]', ring: 'border-[#ffd36b]/35', chip: 'bg-white/10 text-white ring-[#ffd36b]/30', sticker: 'bg-[#ffd36b] text-[#0b1d3a]', blob: 'bg-[#1f4a8a]' },
-    img: 'https://images.unsplash.com/photo-1610632215073-0914404ff012?auto=format&fit=crop&w=1000&q=70',
-    imgPos: 'center 40%',
-    imgAlt: 'Shiba Inu dog wrapped in warm fairy lights for the New Year',
+    img: 'https://images.unsplash.com/photo-1550348579-959785e820f7?auto=format&fit=crop&w=1000&q=70',
+    imgPos: '55% 30%',
+    imgAlt: 'Goat, cat, parrot, cow and rabbit for the New Year',
     // Several animals in gold frames instead of one photo (see HeroCollage)
     collage: [
-      { img: 'https://images.unsplash.com/photo-1610632215073-0914404ff012?auto=format&fit=crop&w=700&h=900&q=72', pos: 'center 40%', alt: 'Dog wrapped in warm fairy lights', shape: 'arch',
+      { img: 'https://images.unsplash.com/photo-1550348579-959785e820f7?auto=format&fit=crop&w=700&h=900&q=72', pos: '55% 30%', alt: 'Goat in warm golden evening light', shape: 'arch',
         cls: 'left-[16%] w-[68%] h-[70%] sm:left-[26%] sm:w-[46%] sm:h-[86%] bottom-0' },
       { img: 'https://images.unsplash.com/photo-1536589961747-e239b2abbec2?auto=format&fit=crop&w=400&h=400&q=72', alt: 'Orange and white cat', shape: 'circle', r: '-6deg', d: '0s',
         cls: 'left-0 top-[34%] w-[36%] sm:left-0 sm:top-[25%] sm:w-[27%]' },
