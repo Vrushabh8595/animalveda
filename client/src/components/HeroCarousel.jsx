@@ -7,11 +7,24 @@ const ALL_SLIDES = [
     // New Year 2027 offer: shows first, and hides itself after mid-January (see `until`)
     until: '2027-01-16T00:00:00+05:30',
     eyebrow: 'New Year 2027', title: ['Happy', 'New Year', '2027'], sub: 'Start the year healthy: food, medicines and care for every animal you love.',
-    cta: 'Shop New Year deals', to: '/offers', price: 'Free delivery over ₹999 (up to 5 kg)', sticker: ['Up to', '20%', 'OFF'],
+    cta: 'Shop New Year deals', ctaShort: 'Shop deals', to: '/offers', price: 'Free delivery over ₹999 (up to 5 kg)', sticker: ['Up to', '20%', 'OFF'],
     theme: { bg: 'bg-gradient-to-br from-[#0b1d3a] via-[#132f5c] to-[#0a1830]', text: 'text-white', sub: 'text-white/80', hi: 'text-[#ffd36b]', arch: 'bg-[#d9a441]', ring: 'border-[#ffd36b]/35', chip: 'bg-white/10 text-white ring-[#ffd36b]/30', sticker: 'bg-[#ffd36b] text-[#0b1d3a]', blob: 'bg-[#1f4a8a]' },
     img: 'https://images.unsplash.com/photo-1610632215073-0914404ff012?auto=format&fit=crop&w=1000&q=70',
     imgPos: 'center 40%',
     imgAlt: 'Shiba Inu dog wrapped in warm fairy lights for the New Year',
+    // Several animals in gold frames instead of one photo (see HeroCollage)
+    collage: [
+      { img: 'https://images.unsplash.com/photo-1610632215073-0914404ff012?auto=format&fit=crop&w=700&h=900&q=72', pos: 'center 40%', alt: 'Dog wrapped in warm fairy lights', shape: 'arch',
+        cls: 'left-[16%] w-[68%] h-[70%] sm:left-[26%] sm:w-[46%] sm:h-[86%] bottom-0' },
+      { img: 'https://images.unsplash.com/photo-1536589961747-e239b2abbec2?auto=format&fit=crop&w=400&h=400&q=72', alt: 'Orange and white cat', shape: 'circle', r: '-6deg', d: '0s',
+        cls: 'left-0 top-[34%] w-[36%] sm:left-0 sm:top-[25%] sm:w-[27%]' },
+      { img: 'https://images.unsplash.com/photo-1504579264001-833438f93df2?auto=format&fit=crop&w=400&h=400&q=72', alt: 'Blue and yellow macaw parrot', shape: 'circle', r: '8deg', d: '-1.2s',
+        cls: 'right-0 top-[6%] w-[36%] sm:right-[4%] sm:top-[8%] sm:w-[23%]' },
+      { img: 'https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=400&h=400&q=72', alt: 'Cow looking into the camera', shape: 'blob', r: '-4deg', d: '-2.1s',
+        cls: 'hidden sm:block sm:left-[9%] sm:bottom-[4%] sm:w-[21%]' },
+      { img: 'https://images.unsplash.com/photo-1591382386627-349b692688ff?auto=format&fit=crop&w=400&h=400&q=72', alt: 'Lop-eared rabbit', shape: 'circle', r: '5deg', d: '-3s',
+        cls: 'right-0 bottom-[5%] w-[36%] sm:right-0 sm:bottom-[6%] sm:w-[25%]' },
+    ],
   },
   {
     eyebrow: 'Everyday nutrition', title: ['Food they’ll', 'wag', 'for.'], sub: 'Vet-approved meals made with real meat, first.',
@@ -152,11 +165,11 @@ export default function HeroCarousel() {
                   h-[280px] min-[400px]:h-[300px] sm:h-[400px] lg:h-[460px] transition-[opacity,transform] duration-500 ${active ? 'opacity-100' : 'opacity-0 scale-[.97]'}`}>
                 {/* Decorations */}
                 <span aria-hidden="true" className={`absolute -left-16 -bottom-24 w-64 h-64 rounded-full ${t.blob} opacity-60`} />
-                <span aria-hidden="true" className={`absolute left-[44%] top-8 w-24 h-24 rounded-full border-2 border-dashed ${t.ring} animate-spin-slow hidden sm:block`} />
-                <PawPrint aria-hidden="true" className="absolute left-[38%] bottom-10 opacity-15 rotate-[-20deg] hidden sm:block" size={54} />
-                <PawPrint aria-hidden="true" className="absolute right-5 top-5 opacity-15 rotate-12 sm:hidden" size={34} />
+                {!s.collage && <span aria-hidden="true" className={`absolute left-[44%] top-8 w-24 h-24 rounded-full border-2 border-dashed ${t.ring} animate-spin-slow hidden sm:block`} />}
+                {!s.collage && <PawPrint aria-hidden="true" className="absolute left-[38%] bottom-10 opacity-15 rotate-[-20deg] hidden sm:block" size={54} />}
+                {!s.collage && <PawPrint aria-hidden="true" className="absolute right-5 top-5 opacity-15 rotate-12 sm:hidden" size={34} />}
 
-                {/* Arch image */}
+                {s.collage ? <HeroCollage s={s} first={i === 0} /> : (
                 <div className="absolute right-0 bottom-0 w-[46%] h-[78%] sm:w-[48%] sm:h-[92%] sm:right-[4%]">
                   <div className={`absolute inset-0 rounded-t-full ${t.arch}`} />
                   <div className="absolute inset-[6px] bottom-0 rounded-t-full overflow-hidden">
@@ -176,9 +189,10 @@ export default function HeroCarousel() {
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Copy */}
-                <div className="relative h-full flex flex-col p-5 sm:p-10 lg:p-14 sm:justify-center max-w-[60%] sm:max-w-[54%]">
+                <div className={`relative h-full flex flex-col p-5 sm:p-10 lg:p-14 sm:justify-center ${s.collage ? 'max-w-[62%] sm:max-w-[54%]' : 'max-w-[60%] sm:max-w-[54%]'}`}>
                   <span className={`reveal reveal-1 w-fit whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold uppercase tracking-[.14em] px-3 py-1.5 rounded-full ring-1 ${t.chip}`}>
                     <PawPrint size={12} /> {s.eyebrow}
                   </span>
@@ -186,14 +200,14 @@ export default function HeroCarousel() {
                     {s.title[0]}<br />
                     <span className={`italic ${t.hi}`}>{s.title[1]}</span> {s.title[2]}
                   </h2>
-                  <p className={`reveal reveal-3 mt-3 text-sm sm:text-lg max-w-[15rem] sm:max-w-sm hidden sm:block ${t.sub}`}>{s.sub}</p>
-                  <div className="reveal reveal-4 mt-auto sm:mt-7 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-4 w-fit">
+                  <p className={`reveal reveal-3 mt-3 text-sm sm:text-lg max-w-[15rem] sm:max-w-sm hidden ${s.collage ? 'lg:block' : 'sm:block'} ${t.sub}`}>{s.sub}</p>
+                  <div className={`reveal reveal-4 mt-auto sm:mt-7 flex flex-col gap-1.5 sm:gap-4 w-fit ${s.collage ? 'items-start lg:flex-row lg:items-center' : 'sm:flex-row sm:items-center'}`}>
                     <Link to={s.to} tabIndex={active ? 0 : -1} draggable="false"
-                      className="group inline-flex items-center gap-2 bg-white text-ink-900 font-extrabold text-sm sm:text-base pl-5 pr-2 py-2 rounded-full shadow-lg hover:shadow-xl active:scale-95 transition">
-                      {s.cta}
+                      className="group inline-flex items-center gap-2 whitespace-nowrap bg-white text-ink-900 font-extrabold text-sm sm:text-base pl-5 pr-2 py-2 rounded-full shadow-lg hover:shadow-xl active:scale-95 transition">
+                      {s.ctaShort ? <><span className="sm:hidden">{s.ctaShort}</span><span className="hidden sm:inline">{s.cta}</span></> : s.cta}
                       <span className="grid place-items-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-brand-500 text-white group-hover:translate-x-1 transition"><ArrowRight size={17} /></span>
                     </Link>
-                    <span className={`text-xs sm:text-sm font-bold ${t.sub}`}>{s.price}</span>
+                    <span className={`text-xs sm:text-sm font-bold ${t.sub} ${s.collage ? 'lg:whitespace-nowrap' : ''}`}>{s.price}</span>
                   </div>
                 </div>
               </div>
@@ -231,5 +245,69 @@ export default function HeroCarousel() {
         </div>
       </div>
     </section>
+  )
+}
+
+// New Year banner art: several animals in gold frames with sparkles and a string of lights.
+// Sizes are percentages of the box, so the same layout scales down to phones.
+const FRAME = {
+  arch: 'rounded-t-full',
+  circle: 'rounded-full aspect-square',
+  blob: 'rounded-[44%_56%_52%_48%/52%_44%_56%_48%] aspect-square',
+}
+function Sparkle({ className, style }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`absolute text-[#ffd36b] hero-twinkle ${className}`} style={style}>
+      <path fill="currentColor" d="M12 0c.6 6.2 5.8 11.4 12 12-6.2.6-11.4 5.8-12 12-.6-6.2-5.8-11.4-12-12C6.2 11.4 11.4 6.2 12 0z" />
+    </svg>
+  )
+}
+function HeroCollage({ s, first }) {
+  const t = s.theme
+  const bulbs = [8, 20, 32, 44, 56, 68, 80, 92]
+  return (
+    <div className="absolute right-0 bottom-0 w-[44%] h-[86%] sm:right-[3%] sm:w-[47%] sm:h-[94%]">
+      {/* Warm glow behind the animals */}
+      <span aria-hidden="true" className="absolute left-1/2 bottom-0 -translate-x-1/2 w-[90%] h-[70%] rounded-full bg-[#ffd36b]/20 blur-3xl" />
+      {/* String of lights across the top */}
+      <svg aria-hidden="true" viewBox="0 0 100 20" preserveAspectRatio="none" className="absolute left-0 top-0 w-full h-[14%] overflow-visible hidden sm:block">
+        <path d="M0 2 Q50 22 100 2" fill="none" stroke="#ffd36b" strokeOpacity=".45" strokeWidth=".5" vectorEffect="non-scaling-stroke" />
+        {bulbs.map((x, k) => {
+          const y = 2 + 20 * (x / 100) * (1 - x / 100) * 1.8
+          return <circle key={x} cx={x} cy={y} r="1.3" className="hero-bulb" style={{ animationDelay: `${-k * 0.35}s` }} fill={k % 2 ? '#ffd36b' : '#fff4d1'} />
+        })}
+      </svg>
+      {s.collage.map((f, k) => (
+        <div key={k} className={`absolute ${f.cls} ${f.shape === 'arch' ? '' : 'animate-float z-10'}`}
+          style={f.shape === 'arch' ? undefined : { '--r': f.r, animationDelay: f.d, animationDuration: `${4.5 + k * 0.4}s` }}>
+          <div className={`relative w-full h-full p-[3px] sm:p-1 bg-gradient-to-br from-[#fff1c2] via-[#e0a93f] to-[#a86d1c] shadow-[0_14px_34px_-10px_rgba(0,0,0,.6),0_0_26px_-6px_rgba(255,211,107,.55)] ${FRAME[f.shape]}`}>
+            <div className={`relative w-full h-full overflow-hidden bg-[#132f5c] ${FRAME[f.shape]}`}>
+              <img src={f.img} alt={f.alt} draggable="false" width={f.shape === 'arch' ? 700 : 400} height={f.shape === 'arch' ? 900 : 400}
+                loading={first ? 'eager' : 'lazy'} fetchPriority={first && f.shape === 'arch' ? 'high' : 'auto'} decoding="async"
+                className={`w-full h-full object-cover saturate-[1.12] contrast-[1.05] ${f.shape === 'arch' ? 'hero-img' : ''}`} style={f.pos ? { objectPosition: f.pos } : undefined} />
+              {/* Colour grade: warm gold light from the top, deep blue at the bottom edge */}
+              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#ffd36b]/25 via-transparent to-[#0b1d3a]/55 mix-blend-soft-light" />
+              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0b1d3a]/35 via-transparent to-transparent" />
+              {/* Glossy highlight */}
+              <span aria-hidden="true" className="absolute -left-1/4 -top-1/3 w-3/4 h-2/3 rounded-full bg-white/15 blur-xl" />
+            </div>
+          </div>
+        </div>
+      ))}
+      <Sparkle className="w-4 sm:w-6 left-[44%] top-[2%] sm:top-[4%]" />
+      <Sparkle className="w-3 sm:w-4 left-[6%] top-[12%]" style={{ animationDelay: '-.8s' }} />
+      <Sparkle className="w-3 sm:w-5 right-[30%] bottom-[30%] z-20" style={{ animationDelay: '-1.6s' }} />
+      <Sparkle className="w-2.5 sm:w-4 left-[36%] bottom-[16%] z-20" style={{ animationDelay: '-2.2s' }} />
+      <Sparkle className="w-3 right-[2%] top-[44%] hidden sm:block" style={{ animationDelay: '-1.1s' }} />
+      {/* Offer sticker */}
+      <div style={{ '--r': '-10deg' }}
+        className={`reveal reveal-4 animate-float absolute z-20 left-[-4%] top-[2%] sm:left-[20%] sm:top-[2%] w-[56px] h-[56px] sm:w-24 sm:h-24 rounded-full grid place-items-center text-center leading-none shadow-xl ring-4 ring-white/30 ${t.sticker}`}>
+        <div>
+          <p className="text-[7px] sm:text-[10px] font-bold uppercase tracking-wider opacity-85">{s.sticker[0]}</p>
+          <p className="font-display font-bold text-[13px] sm:text-xl my-0.5">{s.sticker[1]}</p>
+          <p className="text-[7px] sm:text-[10px] font-bold uppercase tracking-wide opacity-85">{s.sticker[2]}</p>
+        </div>
+      </div>
+    </div>
   )
 }
