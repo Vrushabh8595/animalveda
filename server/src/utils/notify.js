@@ -65,6 +65,11 @@ export function emailLayout({ heading, intro, order, cta, ctaUrl, badge }) {
   </table></td></tr></table></body></html>`
 }
 
+// What happens after an order is placed (also shown on the order page and in the footer)
+const CONFIRM_NOTE = (o) => (o.payment?.utr
+  ? 'We have received your order. Confirmation takes up to 24 hours: our team checks your UPI payment (UTR), then starts your order and delivers it to your doorstep as soon as possible.'
+  : 'We have received your order. Confirmation takes up to 24 hours: our team checks your order details, then starts your order and delivers it to your doorstep as soon as possible.')
+
 export async function notifyNewOrder(order) {
   try {
     const first = order.items?.[0]
@@ -74,6 +79,13 @@ export async function notifyNewOrder(order) {
       title: `New order ${order.orderNo} · ${inr(order.total)}`,
       body: `${order.customerName || order.shippingAddress?.name || 'Customer'} · ${count} item${count === 1 ? '' : 's'} · ${payLabel(order)} · ${order.shippingAddress?.city || ''}`,
     })
+    // The customer: in-app notification that confirmation takes up to 24 hours
+    if (order.user) {
+      await Notification.create({
+        audience: 'user', user: order.user._id || order.user, type: 'status', orderNo: order.orderNo, status: order.status,
+        amount: order.total, image: first?.image, title: `Order ${order.orderNo} placed`, body: CONFIRM_NOTE(order),
+      })
+    }
     const to = await customerEmailOf(order)
     const link = order.user ? `${SITE()}/account/orders/${order.orderNo}` : SITE()
     await Promise.all([
@@ -85,7 +97,7 @@ export async function notifyNewOrder(order) {
       to && sendMail({
         to,
         subject: `Your AnimalVeda order ${order.orderNo} is received`,
-        html: emailLayout({ badge: 'Order placed', heading: `Thanks, ${(order.customerName || '').split(' ')[0] || 'friend'}! Your order is in.`, intro: 'We have received your order and will confirm it shortly. You will get an email at every step.', order, cta: order.user ? 'Track your order' : 'Visit AnimalVeda', ctaUrl: link }),
+        html: emailLayout({ badge: 'Order placed', heading: `Thanks, ${(order.customerName || '').split(' ')[0] || 'friend'}! Your order is in.`, intro: esc(CONFIRM_NOTE(order)) + ' You will get an email at every step.', order, cta: order.user ? 'Track your order' : 'Visit AnimalVeda', ctaUrl: link }),
       }),
     ])
   } catch (e) {
