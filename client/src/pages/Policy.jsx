@@ -37,7 +37,7 @@ const content = {
         '- To create and secure your account, and keep you signed in.',
         '- To process, pack, deliver, track and support your orders, including calls or messages from us or the courier about delivery.',
         '- To calculate delivery charges and delivery times for your PIN code.',
-        '- To verify payments and prevent fraud and misuse (for example, blocking accounts or IP addresses that abuse cash on delivery). After you place an order, our team checks your UPI reference (UTR) against the payment received, usually within 24 hours. If a payment cannot be verified, we tell you why by notification and email.',
+        '- To verify payments and prevent fraud and misuse (for example, blocking accounts or IP addresses that abuse cash on delivery). After you place an order, our team checks your UPI reference (UTR) against the payment received, usually within 24 hours. If a payment cannot be verified, we tell you why by notification and email. We use your UTR and payment details only to verify the payment and, if needed, to refund it to the same UPI account.',
         '- To source products you request and call you back with a price.',
         '- To check prescriptions for medicines that need one, as the drug laws require.',
         '- To send order updates by email and in-app notifications, and, unless you opt out, a pet-care email up to twice a month. You can stop marketing emails at any time with the unsubscribe link or from My profile.',
@@ -163,7 +163,8 @@ const content = {
         '- Cash-on-delivery orders are refunded by UPI or bank transfer to an account you choose.',
         '- Delivery and cash-on-delivery fees are refunded only if the product was damaged, wrong or expired.',
       ]],
-      ['5. Cancellations', ['You can cancel an order any time before it is delivered, from My Orders in your account, or by calling or emailing us with your order number. If it has already shipped and the courier still arrives, please refuse the parcel.']],
+      ['5. Payments for orders we cannot confirm', ['Your payment is safe with us. If we cannot confirm your order (for example, a product is out of stock or the order cannot be delivered to your PIN code), or you cancel before it ships, we refund the full amount you paid, including delivery charges, to the same UPI account within 5 to 7 working days.']],
+      ['6. Cancellations', ['You can cancel an order any time before it is delivered, from My Orders in your account, or by calling or emailing us with your order number. If it has already shipped and the courier still arrives, please refuse the parcel.']],
     ],
   },
   'shipping-policy': {
