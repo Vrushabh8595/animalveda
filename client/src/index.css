@@ -145,6 +145,11 @@ h1 em, h2 em, .hero-accent { font-style: italic; }
 .animate-toast { animation: toast-in .35s cubic-bezier(.22,1,.36,1) both; }
 .animate-float { animation: float 4s ease-in-out infinite; }
 .animate-spin-slow { animation: spin-slow 14s linear infinite; }
+@keyframes twinkle { 0%,100% { opacity: .35; transform: scale(.7) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+.hero-twinkle { animation: twinkle 2.6s ease-in-out infinite; }
+@keyframes bulb { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+.hero-bulb { animation: bulb 1.8s ease-in-out infinite; filter: drop-shadow(0 0 1.5px #ffd36b); }
+@media (prefers-reduced-motion: reduce) { .hero-twinkle, .hero-bulb { animation: none; } }
 
 /* Hero slide content: staggered reveal on the active slide */
 .hero-slide .reveal { opacity: 0; }
