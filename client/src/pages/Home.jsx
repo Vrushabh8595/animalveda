@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Truck, ShieldCheck, Leaf, HeartHandshake, Camera, Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { LogoMark } from '@/components/Logo'
@@ -58,7 +58,6 @@ export default function Home() {
           search engines and screen readers a stable page heading. */}
       <h1 className="sr-only">AnimalVeda: Pet &amp; Animal Medicine, Food and Care Online</h1>
       <HeroCarousel />
-      <PromoBanners />
 
       {/* ---------- Category circles overlapping the banner ---------- */}
       <section className="container-x">
@@ -138,7 +137,10 @@ export default function Home() {
 
       {/* ---------- Pharmacy and farm rows ---------- */}
       {PHARMACY_ROWS.map((r) => (
-        <section key={r.slug} className="container-x pt-8 sm:pt-12" aria-labelledby={`home-${r.slug}`}>
+        <Fragment key={r.slug}>
+        {/* Farm wholesale, request a medicine and delivery cards sit just above the farm feeds row */}
+        {r.slug === 'feed-supplements' && <PromoBanners />}
+        <section className="container-x pt-8 sm:pt-12" aria-labelledby={`home-${r.slug}`}>
           <div className="flex items-end justify-between mb-3 sm:mb-5">
             <div>
               <p className="eyebrow mb-1">{r.eyebrow}</p>
@@ -148,6 +150,7 @@ export default function Home() {
           </div>
           <ProductRail products={r.items} scroll />
         </section>
+        </Fragment>
       ))}
 
       {/* ---------- Shop by need ---------- */}
@@ -428,7 +431,7 @@ const BANNERS = [
 ]
 function PromoBanners() {
   return (
-    <section className="container-x pt-4 sm:pt-5" aria-label="Offers and services">
+    <section className="container-x pt-8 sm:pt-12" aria-label="Offers and services">
       <div className="flex sm:grid sm:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-1 px-1">
         {BANNERS.map((b) => (
           <Link key={b.to} to={b.to} className={`group relative snap-start shrink-0 w-[82%] sm:w-auto overflow-hidden rounded-[1.4rem] p-4 sm:p-5 min-h-[132px] flex flex-col ${b.cls} active:scale-[.99] transition`}>
