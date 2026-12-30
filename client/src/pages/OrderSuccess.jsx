@@ -1,6 +1,6 @@
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { playSound } from '@/lib/feedback'
-import { Package, Clock } from 'lucide-react'
+import { Package, Clock, ShieldCheck } from 'lucide-react'
 import { useOrders } from '@/store/orders'
 import { inr } from '@/lib/format'
 import { PaymentCheckNotice } from '@/components/UpiApps'
@@ -29,6 +29,13 @@ export default function OrderSuccess() {
         <p className="font-extrabold text-ink-900 flex items-center gap-2"><Clock size={16} className="text-brand-600" /> Confirmation takes up to 24 hours</p>
         <p className="mt-1">{isUpi || order?.payment?.utr ? 'Our team checks your UPI payment (UTR).' : 'Our team checks your order details.'} Once everything is confirmed we start your order and deliver it to your doorstep as soon as possible. You’ll get a notification and email at every step.</p>
       </div>
+
+      {(isUpi || order?.payment?.utr) && (
+        <div className="mt-3 text-left rounded-2xl bg-pine-50 ring-1 ring-pine-200 p-4 text-sm text-ink-700">
+          <p className="font-extrabold text-ink-900 flex items-center gap-2"><ShieldCheck size={16} className="text-pine-600" /> Your payment is 100% safe</p>
+          <p className="mt-1">If we can’t confirm your order, or you cancel before it ships, you get a full refund to the same UPI account within 5 to 7 working days. No questions asked.</p>
+        </div>
+      )}
 
       {isUpi && <PaymentCheckNotice className="mt-6" />}
 
