@@ -41,11 +41,11 @@ export default function Home() {
   // More products on the home page: everything not already in Bestsellers
   const shown = new Set(bestsellers.map((p) => p.id))
   const more = products.filter((p) => !shown.has(p.id)).slice(0, 12)
-  // Pharmacy rows so medicines and farm products show on the home page, not only dog food
+  // Supplement and farm rows so they show on the home page, not only dog food
   const byCat = (slug, n = 12) => products.filter((p) => p.category === slug).slice(0, n)
-  const PHARMACY_ROWS = [
-    { slug: 'livestock-medicines', eyebrow: 'Animal pharmacy', title: 'Livestock medicines', items: byCat('livestock-medicines') },
-    { slug: 'health', eyebrow: 'Pet pharmacy', title: 'Pet health & recovery', items: byCat('health') },
+  const SUPPLEMENT_ROWS = [
+    { slug: 'livestock-medicines', eyebrow: 'Animal health', title: 'Livestock medicines', items: byCat('livestock-medicines') },
+    { slug: 'health', eyebrow: 'Recovery care', title: 'Pet health & recovery', items: byCat('health') },
     { slug: 'feed-supplements', eyebrow: 'For dairy & poultry farms', title: 'Feeds & supplements', items: byCat('feed-supplements') },
     // Accessories mix collars, clothes and beds, newest-first within each, so the row shows a bit of everything
     { slug: 'accessories', to: '/products?group=accessories', eyebrow: 'Walks, comfort & style', title: 'Pet accessories', items: [...byCat('collars-leashes', 5), ...byCat('apparel', 4), ...byCat('bedding', 4)] },
@@ -135,8 +135,8 @@ export default function Home() {
         </Link>
       </section>
 
-      {/* ---------- Pharmacy and farm rows ---------- */}
-      {PHARMACY_ROWS.map((r) => (
+      {/* ---------- Supplement and farm rows ---------- */}
+      {SUPPLEMENT_ROWS.map((r) => (
         <Fragment key={r.slug}>
         {/* Farm wholesale, request a medicine and delivery cards sit just above the farm feeds row */}
         {r.slug === 'feed-supplements' && <PromoBanners />}

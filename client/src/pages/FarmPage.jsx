@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { MessageCircle, Phone, Check, ArrowRight, ChevronDown, BadgeCheck, Percent, PackageSearch, Truck, Mail } from 'lucide-react'
 import { FARM_PAGES, FARM_WHATSAPP, FARM_PHONES, farmPageFor, seoPagesUnder } from '@/data/farmPages'
+import { getProduct } from '@/data/products'
 import { SEO_NOTE, LOCAL_TERMS } from '@/data/seoPages'
 
 // Landing pages for farms (dairy, poultry, goat, horse) and B2B buyers
@@ -15,6 +16,8 @@ function closeOtherFaqs(e) {
 
 export default function FarmPage({ path }) {
   const p = farmPageFor(path) || FARM_PAGES[0]
+  // Only link products that are on sale (hidden pharmacy items are skipped)
+  const stocked = (p.products || []).filter(([, slug]) => getProduct(slug))
   // Keyword pages (data/seoPages.js) have a parent farm page; they link to it
   // and to their sibling keyword pages instead of the full farm page list.
   const parent = p.parent ? farmPageFor(p.parent) : null
@@ -104,11 +107,11 @@ export default function FarmPage({ path }) {
       ))}
 
       {/* Products we stock (keyword pages) */}
-      {p.products?.length > 0 && (
+      {stocked.length > 0 && (
         <section className="container-x mt-12">
           <h2 className="text-2xl sm:text-3xl text-ink-900">Products we stock</h2>
           <ul className="mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {p.products.map(([label, slug]) => (
+            {stocked.map(([label, slug]) => (
               <li key={slug}>
                 <Link to={`/product/${slug}`} className="group flex items-center justify-between gap-3 rounded-2xl bg-white ring-1 ring-ink-100 hover:ring-brand-300 px-4 py-3.5 font-semibold text-ink-800 transition">
                   {label} <ArrowRight size={16} className="text-brand-600 shrink-0 group-hover:translate-x-0.5 transition" />

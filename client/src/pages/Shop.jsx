@@ -21,8 +21,8 @@ const CAT_EMOJI = {
 // Three easy groups for shoppers: Food, Medicines, Accessories (/products?group=food)
 export const SHOP_GROUPS = [
   { id: 'food', label: 'Food & Feeds', emoji: '🍖', tagline: 'Pet food, treats, poultry feed and supplements', cats: ['dry-food', 'wet-food', 'treats', 'feed-supplements'] },
-  { id: 'medicine', label: 'Medicines', emoji: '💊', tagline: 'Pet and livestock medicines from trusted brands', cats: ['health', 'livestock-medicines'] },
-  { id: 'accessories', label: 'Accessories', emoji: '🦮', tagline: 'Collars, leashes, clothes, beds and more', cats: ['collars-leashes', 'apparel', 'bedding'] },
+  // Medicines group is off while pharmacy products are hidden; recovery cones show under Accessories
+  { id: 'accessories', label: 'Accessories', emoji: '🦮', tagline: 'Collars, leashes, clothes, beds and more', cats: ['collars-leashes', 'apparel', 'bedding', 'health'] },
 ]
 const CAT_BANNER = {
   'dry-food': ['Complete everyday nutrition', 'from-brand-100 to-sand-100'],
