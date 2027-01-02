@@ -441,7 +441,7 @@ export const SEO_PAGES = [
     nav: 'Veterinary medicines online',
     title: 'Veterinary Medicine Online India: Cattle, Goat, Poultry',
     desc: 'Buy veterinary medicines online in India for cows, buffaloes, goats, sheep, poultry, horses and pets from a licensed medical store. 20% off wholesale.',
-    eyebrow: 'Licensed veterinary pharmacy',
+    eyebrow: 'Licensed animal supplements store',
     h1: 'Veterinary medicines online, from a licensed store',
     intro: 'AnimalVeda is the online store of Gulhane Medical, a licensed medical store. We supply veterinary medicines, dewormers, supplements and farm supplies for cows, buffaloes, goats, sheep, poultry, horses, dogs and cats, checked by our registered pharmacist and delivered across India.',
     image: SHOP,
