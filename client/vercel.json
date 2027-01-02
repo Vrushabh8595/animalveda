@@ -4,6 +4,16 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/category/livestock-medicines",
+      "destination": "/products",
+      "permanent": false
+    },
+    {
+      "source": "/:lang(hi|mr)/category/livestock-medicines",
+      "destination": "/:lang",
+      "permanent": false
+    },
+    {
       "source": "/contact",
       "destination": "/contact-us",
       "permanent": true

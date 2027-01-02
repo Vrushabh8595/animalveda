@@ -52,7 +52,7 @@ function staticBody(path, s) {
       `<h1>${esc(farm.h1)}</h1><p>${esc(farm.intro)}</p>`,
       `<ul>${farm.highlights.map(([h, t]) => `<li><strong>${esc(h)}</strong>: ${esc(t)}</li>`).join('')}</ul>`,
       ...farm.sections.map((sec) => `<h2>${esc(sec.h)}</h2>` + (sec.items ? `<ul>${sec.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '') + (sec.steps ? `<ol>${sec.steps.map(([h, t]) => `<li><strong>${esc(h)}</strong>: ${esc(t)}</li>`).join('')}</ol>` : '')),
-      farm.products ? `<h2>Products we stock</h2><ul>${farm.products.map(([l, slug]) => { const pr = products.find((x) => x.slug === slug); return `<li><a href="/product/${esc(slug)}">${esc(l)}</a>${pr ? ` ${esc(fromPrice(pr))}` : ''}</li>` }).join('')}</ul>` : '',
+      farm.products?.some(([, slug]) => products.some((x) => x.slug === slug)) ? `<h2>Products we stock</h2><ul>${farm.products.filter(([, slug]) => products.some((x) => x.slug === slug)).map(([l, slug]) => { const pr = products.find((x) => x.slug === slug); return `<li><a href="/product/${esc(slug)}">${esc(l)}</a>${pr ? ` ${esc(fromPrice(pr))}` : ''}</li>` }).join('')}</ul>` : '',
       `<h2>Helpful guides and links</h2><ul>${farm.links.map(([l, to]) => `<li><a href="${esc(to)}">${esc(l)}</a></li>`).join('')}</ul>`,
       `<h2>Frequently asked questions</h2>${farm.faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`,
       '<p>Get a quote: WhatsApp or call +91 7620377278, or email care@animalveda.com. 20% off on wholesale orders, delivery across India.</p>',
