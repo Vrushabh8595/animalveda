@@ -22,7 +22,6 @@ const catNav = [
   { to: '/category/treats', label: 'Treats', slug: 'treats', emoji: '🍪' },
   { to: '/category/health', label: 'Health', slug: 'health', emoji: '💊' },
   { to: '/products?group=accessories', label: 'Accessories', slug: 'group:accessories', emoji: '🦮' },
-  { to: '/category/livestock-medicines', label: 'Livestock Meds', slug: 'livestock-medicines', emoji: '💉' },
   { to: '/category/feed-supplements', label: 'Feeds & Supplements', slug: 'feed-supplements', emoji: '🐄' },
 ]
 
@@ -141,7 +140,7 @@ export default function Header() {
 
             {/* Small phones (under 380px): smaller icons and padding so nothing is cut off */}
             <div className="flex items-center ml-auto shrink-0 max-[379px]:[&_a]:p-1.5 max-[379px]:[&_button]:p-1.5 max-[379px]:[&_svg]:size-[19px]">
-              {/* Cart & pharmacy live in the bottom bar on phones; offers, wishlist and account stay up here */}
+              {/* Cart & supplements live in the bottom bar on phones; offers, wishlist and account stay up here */}
               <Link to="/offers" className={`relative p-2 sm:p-2.5 rounded-xl hover:bg-sand-100 ${pathname === '/offers' ? 'text-brand-600' : ''}`} aria-label="Offers">
                 <BadgePercent size={21} />
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-brand-500 ring-2 ring-white animate-pulse" aria-hidden="true" />

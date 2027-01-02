@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Home, LayoutGrid, BriefcaseMedical, ShoppingCart, PawPrint } from 'lucide-react'
+import { Home, LayoutGrid, Wheat, ShoppingCart, PawPrint } from 'lucide-react'
 import { useCart } from '@/store/cart'
 import { LogoMark } from './Logo'
 import { haptic } from '@/lib/feedback'
@@ -10,13 +10,14 @@ export default function BottomNav() {
   const count = useCart((s) => s.count())
   const { pathname } = useLocation()
 
-  // Exactly one tab is active: Pharmacy owns /category/livestock-medicines, Categories the rest
-  const pharmacy = pathname === '/category/livestock-medicines' || pathname.startsWith('/category/livestock-medicines/')
+  // Exactly one tab is active: Supplements owns /category/feed-supplements, Categories the rest
+  // (this tab was "Pharmacy"; medicines are hidden from the store for now)
+  const supplements = pathname === '/category/feed-supplements' || pathname.startsWith('/category/feed-supplements/')
   const items = [
     { to: '/', label: 'Home', Icon: Home, active: pathname === '/' },
-    { to: '/products', label: 'Categories', Icon: LayoutGrid, active: !pharmacy && (['/products', '/search'].includes(pathname) || pathname.startsWith('/category/') || pathname.startsWith('/product/')) },
+    { to: '/products', label: 'Categories', Icon: LayoutGrid, active: !supplements && (['/products', '/search'].includes(pathname) || pathname.startsWith('/category/') || pathname.startsWith('/product/')) },
     { to: '/request-medicine', label: 'Request', center: true, active: pathname === '/request-medicine' },
-    { to: '/category/livestock-medicines', label: 'Pharmacy', Icon: BriefcaseMedical, active: pharmacy },
+    { to: '/category/feed-supplements', label: 'Supplements', Icon: Wheat, active: supplements },
     { to: '/cart', label: 'Cart', Icon: ShoppingCart, active: pathname === '/cart' || pathname === '/checkout', badge: count, cartTarget: true },
   ]
   const activeIdx = items.findIndex((i) => i.active)
