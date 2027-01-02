@@ -11,7 +11,7 @@ export const TRANSLATED_PATHS = [
   '/delivery-across-india',
   '/farm-supplies', '/dairy-farm-supplies', '/poultry-farm-supplies', '/goat-farm-supplies', '/horse-care-supplies', '/wholesale-veterinary-medicines',
   '/category/dry-food', '/category/wet-food', '/category/treats', '/category/collars-leashes', '/category/health',
-  '/category/apparel', '/category/bedding', '/category/livestock-medicines', '/category/feed-supplements',
+  '/category/apparel', '/category/bedding', '/category/feed-supplements', // '/category/livestock-medicines' off while pharmacy is hidden
 ]
 export const langPath = (lang, path) => (lang === 'en' ? path : path === '/' ? `/${lang}` : `/${lang}${path}`)
 

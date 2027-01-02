@@ -3,7 +3,7 @@
 // product catalogue). Prices in INR. Images are branded placeholders — swap
 // for real product photos when available. Replace with API data (GET /products) later.
 
-export const categories = [
+const allCategories = [
   { slug: 'dry-food', name: 'Dry Food' },
   { slug: 'wet-food', name: 'Wet Food' },
   { slug: 'treats', name: 'Treats' },
@@ -22,7 +22,7 @@ export const filterOptions = {
   diet: ['chicken', 'egg', 'veg', 'milk'],
 }
 
-export const products = [
+const allProducts = [
   /* ----------------------------- DROOLS (food) ---------------------------- */
   {
     id: 'p1', slug: 'drools-chicken-egg-adult', name: 'Drools Chicken & Egg Adult Dry Dog Food',
@@ -714,7 +714,23 @@ export const products = [
   {"id": "p215", "slug": "calcimust-gel-300g-vet-mankind", "name": "Calcimust Gel 300 g, Oral Calcium & Phosphorus Gel with Vitamins for Cows & Buffaloes, Vet Mankind", "category": "feed-supplements", "brand": "Vet Mankind", "rating": 0, "reviews": 0, "lifeStage": "all", "breedSize": "large", "foodType": "accessory", "diet": [], "images": ["https://pawstore-awtw.onrender.com/api/blog/images/6b30de155192d67dcf1f31e9"], "short": "Oral calcium and phosphorus gel with added vitamins for dairy cows and buffaloes, for use before and after calving.", "description": "Calcimust Gel by Vet Mankind is an oral calcium and phosphorus gel with added vitamins for dairy cows and buffaloes. It helps keep calcium levels normal around calving, when a milking animal's need for calcium is highest, and supports strong bones, muscle function and milk production. The ready-to-use bottle with a long nozzle makes it easy to give by mouth.\n\nHow to use: give by mouth as per the dose on the pack or as directed by your veterinarian. Hold the head slightly raised and give slowly so the animal can swallow. Do not give to an animal that cannot swallow.\n\nLiquid feed supplement for use in livestock. Net quantity: 300 g.", "ingredients": "Oral calcium and phosphorus with added vitamins (see pack for full composition).", "feeding": "Give by mouth as per the dose on the pack or as directed by your veterinarian. Do not give to an animal that cannot swallow.", "nutrition": {}, "variants": [{"sku": "VM-CALCIMUST-GEL-300G", "size": "300 g", "price": 221, "mrp": 260, "stock": 10}], "tags": ["calcium gel", "calcimust", "vet mankind", "cow", "buffalo", "calving", "dairy", "phosphorus", "milk fever"]},
   {"id": "p216", "slug": "alivira-bovitop-czs", "name": "Bovitop-CZS Liquid Feed Supplement with Vitamin H (Biotin), Zinc & Selenium for Cattle, Sheep & Goats, Alivira", "category": "feed-supplements", "brand": "Alivira", "rating": 0, "reviews": 0, "lifeStage": "all", "breedSize": "large", "foodType": "accessory", "diet": [], "images": ["https://pawstore-awtw.onrender.com/api/blog/images/6b30de975192d67dcf1f325b"], "short": "Vitamins A, D3, E and biotin (vitamin H) with copper, zinc and selenium for immunity, hooves, skin, fertility and milk in livestock.", "description": "Bovitop-CZS by Alivira is a liquid feed supplement with vitamins A, D3 and E, biotin (vitamin H), and the trace minerals copper, zinc and selenium. It supports immunity, healthy hooves, skin and coat, fertility and reproductive performance, growth and productivity in cattle, buffaloes, calves, sheep and goats.\n\nHow to use: give by mouth or mix in feed as per the dose on the pack or as directed by your veterinarian.\n\nAnimal feed supplement for animal use only.", "ingredients": "Vitamin A, Vitamin D3, Vitamin E, Vitamin H (biotin), copper, zinc and selenium (see pack for full composition).", "feeding": "Give by mouth or mix in feed as per the dose on the pack or as directed by your veterinarian.", "nutrition": {}, "variants": [{"sku": "ALV-BOVITOP-CZS-1L", "size": "1 litre", "price": 1444, "mrp": 1699, "stock": 10}, {"sku": "ALV-BOVITOP-CZS-500ML", "size": "500 ml", "price": 841, "mrp": 990, "stock": 10}], "tags": ["bovitop czs", "alivira", "biotin", "vitamin h", "zinc", "selenium", "hoof", "cattle", "goat", "sheep", "fertility"]},
   {"id": "p217", "slug": "hindustan-bio-diet-liquid-500ml", "name": "Bio Diet Liquid Feed Supplement 500 ml, Vitamin C with Lactic Acid Bacillus for Poultry & Livestock, Hindustan Therapeutics", "category": "feed-supplements", "brand": "Hindustan Therapeutics", "rating": 0, "reviews": 0, "lifeStage": "all", "breedSize": "large", "foodType": "accessory", "diet": [], "images": ["https://pawstore-awtw.onrender.com/api/blog/images/6b30f4d55192d67dcf1f4502"], "short": "Vitamin C with lactic acid bacillus: an antioxidant liquid feed supplement for poultry and livestock.", "description": "Bio Diet by Hindustan Therapeutics (Hyderabad) is a liquid feed supplement that gives poultry and livestock vitamin C together with lactic acid bacillus. It works as an antioxidant and helps animals make up for vitamin C deficiencies, especially during stress such as heat, transport, vaccination or illness.\n\nHow to use: mix in drinking water or give by mouth as per the dose on the pack or as directed by your veterinarian.\n\nFeed supplement for animal use only. Net quantity: 500 ml. Pack design may vary.", "ingredients": "Vitamin C with lactic acid bacillus (see pack for full composition).", "feeding": "Mix in drinking water or give by mouth as per the dose on the pack or as directed by your veterinarian.", "nutrition": {}, "variants": [{"sku": "HT-BIODIET-500ML", "size": "500 ml", "price": 344, "mrp": 405, "stock": 10}], "tags": ["bio diet", "biodiet", "hindustan therapeutics", "vitamin c", "lactic acid bacillus", "poultry", "livestock", "antioxidant", "heat stress"]},
+
 ]
+
+// Pharmacy products are switched off for now (Jan 2027) while online sale of
+// veterinary medicines is checked with FDA Maharashtra. They stay in this file
+// so they can come back: delete the category / slugs below and redeploy.
+// (They are also set inactive in the admin database.)
+export const HIDDEN_CATEGORIES = ['livestock-medicines']
+export const HIDDEN_SLUGS = [
+  'aimil-amheal-vet-spray-75ml',
+  'ticknor-advance-shampoo-100ml-dogs-cats',
+  'cedox-pet-oral-suspension-hindustan-therapeutics',
+]
+const isHidden = (p) => HIDDEN_CATEGORIES.includes(p.category) || HIDDEN_SLUGS.includes(p.slug)
+
+export const products = allProducts.filter((p) => !isHidden(p))
+export const categories = allCategories.filter((c) => !HIDDEN_CATEGORIES.includes(c.slug))
 
 export const getProduct = (slug) => products.find((p) => p.slug === slug)
 export const getProductById = (id) => products.find((p) => p.id === id)
