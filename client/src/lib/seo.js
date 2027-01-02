@@ -78,7 +78,7 @@ const orgLd = {
 // Local business details (GEO): the licensed store behind AnimalVeda
 const ADDRESS = { '@type': 'PostalAddress', streetAddress: 'Shop No. 1, Property No. 35, Ward No. 9, Main Road, Nerparsopant', addressLocality: 'Ner', addressRegion: 'Maharashtra', postalCode: '445102', addressCountry: 'IN' }
 const storeLd = {
-  '@context': 'https://schema.org', '@type': ['Pharmacy', 'PetStore'], '@id': `${SITE_URL}/#store`,
+  '@context': 'https://schema.org', '@type': ['PetStore'], '@id': `${SITE_URL}/#store`,
   name: 'AnimalVeda by Gulhane Medical', legalName: 'Gulhane Medical Stores', url: SITE_URL, image: DEFAULT_IMAGE, logo: `${SITE_URL}/apple-touch-icon.png`,
   telephone: PHONE, email: 'care@animalveda.com', address: ADDRESS, areaServed: { '@type': 'Country', name: 'India' }, priceRange: '₹₹',
   paymentAccepted: 'Cash on delivery, UPI', currenciesAccepted: 'INR', hasMerchantReturnPolicy: RETURN_POLICY,
